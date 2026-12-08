@@ -388,3 +388,20 @@ class TestSidebarPanel:
             # Verifica che entry viene passato al dialog
             call_kwargs = mock_dialog.call_args[1]
             assert call_kwargs["request"].entry == entry
+
+
+@requires_display
+def test_refresh_entries_shows_every_entry_beyond_default_limit(
+    gtk_init, db_for_ui: Database
+) -> None:
+    from command_quiver.ui.sidebar import SidebarPanel
+
+    repo = EntryRepository(db_for_ui.connection)
+    total = EntryRepository.DEFAULT_LIMIT + 1
+    for i in range(total):
+        repo.create(EntryCreate(name=f"voce {i}", content="echo", section_id=1, type="shell"))
+    sidebar = SidebarPanel(db=db_for_ui, settings=Settings())
+
+    sidebar._refresh_entries()
+
+    assert len(sidebar._entry_list.entries) == total

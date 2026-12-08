@@ -47,7 +47,9 @@ class LibraryController:
 
     def open_editor(self, entry: Entry | None, initial_section_id: int | None) -> None:
         """Editor di una voce (o nuova), con i tag già usati come suggerimenti."""
-        all_entries = self._entries.get_all(section_id=None, search="", sort_order="alpha_asc")
+        all_entries = self._entries.get_all(
+            section_id=None, search="", sort_order="alpha_asc", limit=EntryRepository.UNLIMITED
+        )
         request = EditorRequest(
             sections=self._sections.get_all(),
             entry=entry,

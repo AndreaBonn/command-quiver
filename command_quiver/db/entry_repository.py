@@ -40,6 +40,8 @@ class EntryRepository:
     """Operazioni CRUD sulle voci per la UI."""
 
     DEFAULT_LIMIT = 500
+    # SQLite: un LIMIT negativo non pone alcun tetto (la UI deve mostrare tutte le voci)
+    UNLIMITED = -1
     _SORT_CLAUSES = {
         "alpha_asc": "e.name ASC",
         "alpha_desc": "e.name DESC",
@@ -65,7 +67,7 @@ class EntryRepository:
         Parameters
         ----------
         limit : int | None
-            Numero massimo di risultati; None usa DEFAULT_LIMIT.
+            Numero massimo di risultati; None usa DEFAULT_LIMIT, UNLIMITED nessun tetto.
         offset : int
             Numero di risultati da saltare.
         """

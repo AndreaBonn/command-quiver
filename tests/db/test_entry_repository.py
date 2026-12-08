@@ -565,3 +565,17 @@ def test_entry_without_section_reports_generale_as_section_name(
     by_name = {e.name: e.section_name for e in entries.get_all()}
 
     assert by_name == {"orphan": "Generale", "placed": "Git"}
+
+
+def test_get_all_unlimited_returns_every_entry_beyond_default_limit(
+    entries: EntryRepository, sections: SectionRepository
+) -> None:
+    section_id = sections.get_all()[0].id
+    total = EntryRepository.DEFAULT_LIMIT + 1
+    for i in range(total):
+        entries.create(
+            EntryCreate(name=f"voce {i}", content="echo", section_id=section_id, type="shell")
+        )
+
+    assert len(entries.get_all()) == EntryRepository.DEFAULT_LIMIT
+    assert len(entries.get_all(limit=EntryRepository.UNLIMITED)) == total

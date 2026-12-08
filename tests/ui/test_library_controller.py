@@ -205,3 +205,20 @@ def test_add_samples_notifies_data_change_once(harness) -> None:
     harness.controller.add_samples()
     assert harness.entries.count_all() == 6
     harness.view.notify_changed.assert_called_once_with()
+
+
+@requires_display
+def test_open_editor_suggests_tags_of_entries_beyond_default_limit(harness) -> None:
+    limit = EntryRepository.DEFAULT_LIMIT
+    for i in range(limit):
+        harness.add(f"a{i:04d}")
+    # Ultima in ordine alfabetico: oltre il limite di default se la lista è troncata
+    harness.entries.create(
+        EntryCreate(name="zzz", content="echo", section_id=1, type="shell", tags="tag-in-coda")
+    )
+
+    with patch("command_quiver.ui.library_controller.EntryEditorDialog") as dialog:
+        harness.controller.open_editor(entry=None, initial_section_id=1)
+
+    request = dialog.call_args.kwargs["request"]
+    assert "tag-in-coda" in request.known_tags
