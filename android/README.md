@@ -6,13 +6,22 @@ App companion di Command Quiver. Mostra sul telefono la stessa libreria di promp
 
 - Legge `vault.json`, lo stesso file che il PC sincronizza nel repository GitHub privato. Le voci sono quelle del desktop.
 - Copia una voce negli appunti con un tocco.
-- Crea voci nuove. Arrivano sul PC al sync successivo.
+- Crea voci nuove, le modifica e le elimina (con "Annulla" per 5 secondi, come sul PC). Le modifiche arrivano sul PC al sync successivo.
+- Interfaccia in italiano o inglese: al primo avvio segue la lingua del telefono, poi si sceglie dalle impostazioni.
 
-Cosa non fa, per scelta: non esegue comandi, non modifica e non elimina voci. Il telefono si limita ad aggiungere voci in coda al file, senza toccare il resto. Il motivo è nel commento di `app/src/main/kotlin/com/github/commandquiver/android/core/VaultCodec.kt`: così non serve il merge last-write-wins del desktop.
+Cosa non fa, per scelta: non esegue comandi.
 
 ## Funzionamento offline
 
-L'app tiene una copia locale della libreria, quindi si consulta anche senza rete. Le voci create offline restano in coda, segnate "Da inviare", e partono al sync successivo (`sync/VaultRepository.kt`).
+L'app tiene una copia locale della libreria, quindi si consulta anche senza rete. Le voci create, modificate o eliminate offline sono segnate "Da inviare" e partono al sync successivo (`sync/VaultRepository.kt`).
+
+I file locali sono due: `vault.json` è l'ultima copia del repository, `working.json` la stessa copia con le modifiche fatte sul telefono. Chi aggiorna dalla versione che aggiungeva solo voci non deve fare niente: al primo avvio le voci ancora in coda (`pending.json`) entrano in `working.json`. Se `working.json` risulta illeggibile, il sync lo sposta in `working.json.corrupt` e lo ricostruisce dal repository.
+
+## Conflitti con il PC
+
+Il telefono usa lo stesso merge del desktop (`core/SyncMerge.kt`, port di `command_quiver/core/sync_merge.py`): per ogni voce vince la modifica con `updated_at` più recente, e un'eliminazione vince se è più recente dell'ultima modifica. Se la stessa voce cambia sul telefono e sul PC fra due sync, resta solo una delle due versioni.
+
+Le eliminazioni viaggiano come tombstone, che si cancellano dopo 90 giorni. Un dispositivo rimasto senza sync per più di 90 giorni può far ricomparire voci eliminate nel frattempo.
 
 ## Requisiti
 
