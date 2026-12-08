@@ -201,7 +201,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   validazione restituiti come messaggio (it+en), sync dopo ogni scrittura se configurato. 25m.
   verify: JVM `*LibraryViewModelTest` nuovi: nome duplicato → messaggio, nessuna scrittura | livello unit |
   dip T023 | par seq | rollback revert | R10
-- [ ] T027 UI `A/ui/SectionsScreen.kt`: elenco, aggiungi, rinomina (dialog), elimina con conferma "Le N voci (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T026
+- [x] T027 UI `A/ui/SectionsScreen.kt`: elenco, aggiungi, rinomina (dialog), elimina con conferma "Le N voci (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T026
   andranno in Generale"; ingresso da menu della libreria; predefinita senza "Elimina". Stringhe it+en. 30m.
   verify: emulatore `SectionsScreenTest`: crea "Prova" → compare nel filtro sezioni; elimina → voci visibili in
   Generale | livello e2e | dip T026 | par seq | rollback revert | R10, R11
