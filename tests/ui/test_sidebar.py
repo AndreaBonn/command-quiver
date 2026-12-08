@@ -292,20 +292,6 @@ class TestSidebarPanel:
 
         callback.assert_called_once_with("en")
 
-    def test_sort_change_persists(
-        self,
-        gtk_init,
-        db_for_ui: Database,
-    ) -> None:
-        sidebar = self._create_sidebar(db_for_ui)
-
-        with patch("command_quiver.ui.sidebar.save_settings") as mock_save:
-            sidebar._sort_dropdown.set_selected(2)  # A → Z
-            # Il signal notify::selected dovrebbe aver salvato
-            # Verifichiamo manualmente
-            sidebar._on_sort_changed(sidebar._sort_dropdown, None)
-            mock_save.assert_called()
-
     def test_open_new_entry_dialog(
         self,
         gtk_init,

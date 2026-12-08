@@ -20,6 +20,18 @@ def _actions() -> dict[str, MagicMock]:
     }
 
 
+@requires_display
+def test_empty_section_add_button_calls_create(gtk_init) -> None:
+    widget, actions = _build(library_empty=False, section_name="Git")
+    button_labelled(widget, "Aggiungi in Git").emit("clicked")
+    assert {name: action.call_args_list for name, action in actions.items()} == {
+        "on_create": [call()],
+        "on_add_samples": [],
+        "on_search_all": [],
+        "on_clear_search": [],
+    }
+
+
 def _build(**context):
     from command_quiver.ui.empty_states import EmptyActions, EmptyContext, build_empty_state
 

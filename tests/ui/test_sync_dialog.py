@@ -74,7 +74,9 @@ class TestSyncDialog:
     def test_test_result_shows_specific_cause(self, gtk_init) -> None:
         dialog = self._dialog(Settings())
         dialog._on_test_result(ConnectionStatus.BAD_TOKEN)
-        assert "scaduto" in dialog._status_label.get_label()
+        assert dialog._status_label.get_label() == (
+            "GitHub rifiuta il token: è scaduto o non valido. Creane uno nuovo e incollalo qui."
+        )
 
     def test_sync_now_hidden_when_disabled(self, gtk_init) -> None:
         dialog = self._dialog(Settings())
@@ -295,3 +297,81 @@ class TestConnectionTest:
 
         client.assert_not_called()
         assert dialog._status_label.get_label() == "Compila repository e token."
+
+
+def _status_classes(dialog) -> tuple[bool, bool]:
+    """(ha success-label, ha error-label) della riga di stato."""
+    label = dialog._status_label
+    return label.has_css_class("success-label"), label.has_css_class("error-label")
+
+
+@requires_display
+class TestSyncDialogFeedback:
+    """La riga di stato riflette sempre l'ultimo esito, e la riga "ultima sync" dice il vero."""
+
+    def test_failed_then_successful_test_leaves_only_the_success_style(
+        self, gtk_init, isolated_config
+    ) -> None:
+        dialog = _real_dialog(Settings())
+
+        dialog._on_test_result(ConnectionStatus.BAD_TOKEN)
+        assert _status_classes(dialog) == (False, True)
+        dialog._on_test_result(ConnectionStatus.OK)
+
+        assert _status_classes(dialog) == (True, False)
+
+    def test_successful_then_failed_test_leaves_only_the_error_style(
+        self, gtk_init, isolated_config
+    ) -> None:
+        dialog = _real_dialog(Settings())
+
+        dialog._on_test_result(ConnectionStatus.OK)
+        assert _status_classes(dialog) == (True, False)
+        dialog._on_test_result(ConnectionStatus.NETWORK)
+
+        assert _status_classes(dialog) == (False, True)
+
+    def test_missing_fields_on_test_are_shown_as_error(self, gtk_init, isolated_config) -> None:
+        dialog = _real_dialog(Settings())
+        _fill(dialog, token="")
+
+        button_labelled(dialog, "Testa connessione").emit("clicked")
+
+        assert dialog._status_label.get_label() == "Compila repository e token."
+        assert _status_classes(dialog) == (False, True)
+
+    def test_missing_fields_on_enable_are_shown_as_error_then_enable_as_success(
+        self, gtk_init, isolated_config
+    ) -> None:
+        dialog = _real_dialog(Settings())
+        _fill(dialog, token="")
+
+        button_labelled(dialog, "Attiva sincronizzazione").emit("clicked")
+        assert _status_classes(dialog) == (False, True)
+
+        _fill(dialog, token="ghp_ok")
+        button_labelled(dialog, "Attiva sincronizzazione").emit("clicked")
+
+        assert _status_classes(dialog) == (True, False)
+
+    def test_last_sync_row_shows_elapsed_time_when_known(self, gtk_init, isolated_config) -> None:
+        from datetime import datetime, timedelta
+
+        settings = _enabled_settings()
+        settings.sync.last_sync = (datetime.now() - timedelta(minutes=5)).isoformat()
+
+        dialog = _real_dialog(settings)
+
+        assert dialog._last_sync_label.get_visible() is True
+        assert dialog._last_sync_label.get_label() == "Ultima sincronizzazione: 5 minuti fa"
+
+    def test_last_sync_row_says_never_when_no_sync_happened(
+        self, gtk_init, isolated_config
+    ) -> None:
+        settings = _enabled_settings()
+        settings.sync.last_sync = ""
+
+        dialog = _real_dialog(settings)
+
+        assert dialog._last_sync_label.get_visible() is True
+        assert dialog._last_sync_label.get_label() == "Non ancora sincronizzato"

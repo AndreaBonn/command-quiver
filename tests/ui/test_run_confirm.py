@@ -14,6 +14,26 @@ from tests.conftest import requires_display, wait_until
 _EXECUTE = "command_quiver.ui.entry_list.execute_in_terminal"
 
 
+@requires_display
+def test_request_run_dialog_confirmation_records_entry_id(gtk_init) -> None:
+    from gi.repository import Gtk
+
+    from command_quiver.ui.run_confirm import RunConfirmDialog, request_run
+
+    on_use = MagicMock()
+    before = set(Gtk.Window.list_toplevels())
+    with patch(_EXECUTE) as execute:
+        request_run(Gtk.Window(), _entry(), Settings(), on_use)
+        dialog = next(
+            w
+            for w in Gtk.Window.list_toplevels()
+            if isinstance(w, RunConfirmDialog) and w not in before
+        )
+        _button(dialog, "Esegui").emit("clicked")
+    execute.assert_called_once_with("echo hello")
+    on_use.assert_called_once_with(7)
+
+
 @pytest.fixture(autouse=True)
 def italian() -> None:
     i18n.init("it")

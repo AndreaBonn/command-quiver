@@ -68,3 +68,27 @@ class TestSectionRowIdentity:
         row = SectionRow(label="Tutti", count=5)
 
         assert (row.section_id, row.section) == (None, None)
+
+
+@requires_display
+class TestSectionRowLayout:
+    def test_menu_button_sits_between_name_and_count(self, gtk_init) -> None:
+        from gi.repository import Gtk
+
+        from command_quiver.ui.section_row import SectionRow, build_section_menu
+
+        i18n_init("it")
+        section = Section(id=3, name="Docker")
+        row = SectionRow(label="Docker", section=section, count=2)
+        row.add_menu(build_section_menu(section, on_rename=MagicMock(), on_delete=MagicMock()))
+
+        children = []
+        child = row.get_first_child()
+        while child is not None:
+            children.append(child)
+            child = child.get_next_sibling()
+
+        assert [type(c) for c in children] == [Gtk.Image, Gtk.Label, Gtk.MenuButton, Gtk.Label]
+        assert children[1].get_label() == "Docker"
+        assert children[3].get_label() == "2"
+        assert children[2] is row.menu_button

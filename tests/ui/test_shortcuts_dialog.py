@@ -112,7 +112,40 @@ def test_shortcuts_dialog_follows_current_language(gtk_init) -> None:
 
 @requires_display
 def test_shortcuts_dialog_uses_localized_title(gtk_init) -> None:
-    assert _dialog().get_title() == i18n.t("shortcuts.title")
+    assert _dialog().get_title() == "Scorciatoie da tastiera"
+
+
+@requires_display
+def test_shortcuts_dialog_rows_match_the_documented_shortcuts(gtk_init) -> None:
+    from gi.repository import Gtk
+
+    dialog = _dialog()
+    grid = dialog.get_child()
+    assert isinstance(grid, Gtk.Grid)
+    rows: dict[int, dict[int, str]] = {}
+    for label in (w for w in _widgets(dialog) if isinstance(w, Gtk.Label)):
+        column, row = grid.query_child(label)[:2]
+        rows.setdefault(row, {})[column] = label.get_label()
+
+    shown = [(rows[r][0], rows[r][1]) for r in sorted(rows)]
+
+    assert shown == [
+        ("Ctrl+F", "Vai alla ricerca"),
+        ("Ctrl+N", "Nuova voce"),
+        ("Invio / Enter", "Copia la prima voce trovata"),
+        ("Esc", "Svuota la ricerca"),
+        ("Alt+↑ / Alt+↓", "Sposta la voce selezionata (ordine Personale)"),
+        ("Ctrl+S", "Salva (nella finestra della voce)"),
+        ("Ctrl+Invio / Ctrl+Enter", "Salva e copia (nella finestra della voce)"),
+        ("Ctrl+?", "Mostra questo elenco"),
+        ("Ctrl+Q", "Esci"),
+    ]
+
+
+def _widgets(root):
+    from tests.conftest import descendants
+
+    return list(descendants(root))
 
 
 @requires_display

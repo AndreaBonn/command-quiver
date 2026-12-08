@@ -11,7 +11,8 @@ from command_quiver.core.sync_engine import SyncResult
 from command_quiver.db.database import Database
 from command_quiver.db.entry_repository import EntryRepository
 from command_quiver.db.models import EntryCreate
-from tests.conftest import requires_display
+from tests.conftest import button_labelled, requires_display
+from tests.ui.conftest import delete_from_editor, shown_names, toplevels
 
 
 @pytest.fixture(autouse=True)
@@ -48,6 +49,11 @@ def _add(db: Database, name: str, content: str, entry_type: str = "shell", secti
     return EntryRepository(db.connection).create(
         EntryCreate(name=name, content=content, section_id=section_id, type=entry_type)
     )
+
+
+def _section_count(sidebar, row_index: int) -> str:
+    row = sidebar._section_panel._section_list.get_row_at_index(row_index)
+    return row.get_child().count_label.get_label()
 
 
 @requires_display
@@ -223,10 +229,6 @@ def test_section_icon_falls_back_when_theme_lacks_it() -> None:
 class TestDeleteWithUndo:
     """E7: la voce sparisce subito, "Annulla" la riporta, la cancellazione vera arriva dopo."""
 
-    def _count(self, sidebar, row_index: int) -> str:
-        row = sidebar._section_panel._section_list.get_row_at_index(row_index)
-        return row.get_child().count_label.get_label()
-
     def test_delete_hides_entry_and_updates_counts(self, gtk_init, db_for_ui) -> None:
         entry = _add(db_for_ui, "Log", "git log", section_id=1)
         _add(db_for_ui, "Df", "df -h", section_id=1)
@@ -234,8 +236,8 @@ class TestDeleteWithUndo:
         sidebar._library.delete(entry.id)
 
         assert [e.name for e in sidebar._entry_list.entries] == ["Df"]
-        assert self._count(sidebar, 0) == "1"  # Tutti
-        assert self._count(sidebar, 1) == "1"  # sezione della voce
+        assert _section_count(sidebar, 0) == "1"  # Tutti
+        assert _section_count(sidebar, 1) == "1"  # sezione della voce
         assert EntryRepository(db_for_ui.connection).get_by_id(entry.id) is not None
         assert sidebar._toast.message == "Eliminata: Log"
 
@@ -327,3 +329,58 @@ class TestSecondReviewFixes:
         assert [e.name for e in sidebar._entry_list.entries] == ["A", "B"]
         sidebar._library.move(a.id, 1)
         assert [e.name for e in sidebar._entry_list.entries] == ["B", "A"]
+
+
+@requires_display
+def test_undo_toast_restores_entry_and_counts(make_sidebar, db_for_ui) -> None:
+    entry = _add(db_for_ui, "Log", "git log")
+    sidebar = make_sidebar()
+    delete_from_editor(sidebar, "Log")
+    assert shown_names(sidebar) == []
+    button_labelled(sidebar._toast, "Annulla").emit("clicked")
+    assert shown_names(sidebar) == ["Log"]
+    assert EntryRepository(db_for_ui.connection).get_by_id(entry.id).name == "Log"
+    assert (_section_count(sidebar, 0), _section_count(sidebar, 1)) == ("1", "1")
+
+
+@requires_display
+def test_commit_delete_updates_counts(make_sidebar, db_for_ui) -> None:
+    first = _add(db_for_ui, "First", "first")
+    _add(db_for_ui, "Second", "second")
+    sidebar = make_sidebar()
+    sidebar._library.delete(first.id)
+    sidebar._pending_delete.flush()
+    assert shown_names(sidebar) == ["Second"]
+    assert (_section_count(sidebar, 0), _section_count(sidebar, 1)) == ("1", "1")
+    assert sidebar._library.pending_entry is None
+
+
+@requires_display
+def test_welcome_buttons_create_editor_and_samples(make_sidebar, db_for_ui) -> None:
+    from command_quiver.ui.entry_editor import EntryEditorDialog
+
+    sidebar = make_sidebar()
+    before = toplevels()
+    button_labelled(_placeholder(sidebar), "Crea la prima voce").emit("clicked")
+    assert any(isinstance(w, EntryEditorDialog) for w in toplevels() - before)
+    button_labelled(_placeholder(sidebar), "Prova con 6 esempi").emit("clicked")
+    assert EntryRepository(db_for_ui.connection).count_all() == 6
+    assert len(shown_names(sidebar)) == 6
+
+
+@requires_display
+def test_empty_search_buttons_select_all_and_clear(make_sidebar, db_for_ui) -> None:
+    from tests.conftest import wait_until
+
+    _add(db_for_ui, "Docker", "docker", section_id=1)
+    sidebar = make_sidebar()
+    sidebar._section_panel.select_section(2)
+    sidebar._search_entry.set_text("docker")
+    assert wait_until(lambda: sidebar._search_text == "docker")
+    button_labelled(_placeholder(sidebar), "Cerca in tutte le sezioni").emit("clicked")
+    assert sidebar._section_panel.current_section_id is None
+    assert shown_names(sidebar) == ["Docker"]
+    sidebar._search_entry.set_text("missing")
+    assert wait_until(lambda: sidebar._search_text == "missing")
+    button_labelled(_placeholder(sidebar), "Cancella ricerca").emit("clicked")
+    assert sidebar._search_entry.get_text() == ""

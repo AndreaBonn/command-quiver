@@ -28,6 +28,20 @@ def _make_entry(
     )
 
 
+def _row_count(widget) -> int:
+    """Righe realmente presenti nel list box (non la lista logica ``.entries``)."""
+    count = 0
+    while widget._list_box.get_row_at_index(count) is not None:
+        count += 1
+    return count
+
+
+def _button_icons(root) -> list[str]:
+    from gi.repository import Gtk
+
+    return [w.get_icon_name() for w in descendants(root) if isinstance(w, Gtk.Button)]
+
+
 @requires_display
 class TestEntryRow:
     """Test widget riga voce."""
@@ -158,10 +172,13 @@ class TestEntryRow:
 
         entry = _make_entry()
         row = EntryRow(entry=entry, callbacks=RowCallbacks(on_edit=MagicMock()))
-        row._copy_btn.set_icon_name("object-select-symbolic")
+        with patch("command_quiver.ui.entry_list.copy_to_clipboard", return_value=True):
+            row._on_copy(None)
+        assert row._copy_btn.has_css_class("copy-success")
 
         result = row._reset_copy_icon()
         assert row._copy_btn.get_icon_name() == "edit-copy-symbolic"
+        assert not row._copy_btn.has_css_class("copy-success")
         # Deve restituire SOURCE_REMOVE per fermare il timer
         from gi.repository import GLib
 
@@ -204,6 +221,7 @@ class TestEntryListWidget:
 
         widget = EntryListWidget(RowCallbacks(on_edit=MagicMock()))
         assert widget.entries == []
+        assert _row_count(widget) == 0
 
     def test_update_entries_populates_list(self, gtk_init) -> None:
         from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
@@ -213,6 +231,7 @@ class TestEntryListWidget:
 
         widget.update_entries(entries)
         assert len(widget.entries) == 3
+        assert _row_count(widget) == 3
 
     def test_update_entries_clears_previous(self, gtk_init) -> None:
         from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
@@ -225,14 +244,29 @@ class TestEntryListWidget:
         entries = [_make_entry(entry_id=i) for i in range(5)]
         widget.update_entries(entries)
         assert len(widget.entries) == 5
+        assert _row_count(widget) == 5
+
+    def test_update_entries_with_fewer_entries_shrinks_rows(self, gtk_init) -> None:
+        from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
+
+        widget = EntryListWidget(RowCallbacks(on_edit=MagicMock()))
+        widget.update_entries([_make_entry(entry_id=i) for i in range(3)])
+        assert _row_count(widget) == 3
+
+        widget.update_entries([_make_entry(entry_id=9)])
+
+        assert _row_count(widget) == 1
+        assert widget._list_box.get_row_at_index(0).get_child().entry.id == 9
 
     def test_update_with_empty_list(self, gtk_init) -> None:
         from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
 
         widget = EntryListWidget(RowCallbacks(on_edit=MagicMock()))
         widget.update_entries([_make_entry()])
+        assert _row_count(widget) == 1
         widget.update_entries([])
         assert widget.entries == []
+        assert _row_count(widget) == 0
 
     def test_row_activated_copies_content(self, gtk_init) -> None:
         from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
@@ -243,12 +277,12 @@ class TestEntryListWidget:
 
         # Simula attivazione della prima riga -> deve copiare, non aprire editor
         row = widget._list_box.get_row_at_index(0)
-        if row:
-            with patch(
-                "command_quiver.ui.entry_list.copy_to_clipboard", return_value=True
-            ) as mock_copy:
-                widget._on_row_activated(widget._list_box, row)
-                mock_copy.assert_called_once_with(entry.content)
+        assert row is not None
+        with patch(
+            "command_quiver.ui.entry_list.copy_to_clipboard", return_value=True
+        ) as mock_copy:
+            widget._on_row_activated(widget._list_box, row)
+            mock_copy.assert_called_once_with(entry.content)
 
 
 @requires_display
@@ -279,15 +313,27 @@ class TestEntryRowTerminalError:
         # get_root() non restituisce una Window → noop
         row._show_terminal_error("Test error")
 
-    def test_update_entries_with_move_buttons(self, gtk_init) -> None:
+    def test_update_entries_with_show_move_builds_rows_without_arrow_buttons(
+        self, gtk_init
+    ) -> None:
+        """Lo spostamento è per maniglia e Alt+frecce: nessun bottone freccia nelle righe."""
         from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
 
-        mock_move = MagicMock()
-        widget = EntryListWidget(RowCallbacks(on_edit=MagicMock(), on_move=mock_move))
+        widget = EntryListWidget(
+            RowCallbacks(on_edit=MagicMock(), on_move=MagicMock(), on_reorder=MagicMock())
+        )
         entries = [_make_entry(entry_id=i, name=f"E{i}") for i in range(3)]
 
         widget.update_entries(entries, show_move=True)
-        assert len(widget.entries) == 3
+
+        assert _row_count(widget) == 3
+        for index in range(3):
+            row = widget._list_box.get_row_at_index(index).get_child()
+            icons = _button_icons(row)
+            assert "edit-copy-symbolic" in icons  # la ricerca vede davvero i pulsanti
+            assert "go-up-symbolic" not in icons
+            assert "go-down-symbolic" not in icons
+            assert row.drag_handle is not None
 
 
 @requires_display
@@ -456,3 +502,120 @@ class TestTerminalErrorDialog:
             entry_list.show_terminal_error(parent=None, message="x")
 
         alert.assert_not_called()
+
+
+@requires_display
+class TestKeyboardReorderEdges:
+    """Alt+frecce: focus dopo il riordino e casi senza on_move o con lista svuotata."""
+
+    def _press_up(self, widget) -> bool:
+        from gi.repository import Gdk
+
+        return widget._on_key_pressed(None, Gdk.KEY_Up, 0, Gdk.ModifierType.ALT_MASK)
+
+    def test_focus_follows_moved_row_after_list_rebuild(self, gtk_init) -> None:
+        from gi.repository import Gtk
+
+        from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
+        from tests.conftest import wait_until
+
+        entries = [_make_entry(entry_id=i, name=f"E{i}") for i in range(3)]
+        holder: dict = {}
+
+        def on_move(entry_id: int, direction: int) -> None:
+            # Come il contenitore: ricostruisce la lista con la voce spostata in alto
+            moved = [e for e in entries if e.id == entry_id]
+            rest = [e for e in entries if e.id != entry_id]
+            holder["widget"].update_entries(moved + rest, show_move=True)
+
+        widget = EntryListWidget(RowCallbacks(on_edit=MagicMock(), on_move=on_move))
+        holder["widget"] = widget
+        widget.update_entries(entries, show_move=True)
+        window = Gtk.Window(child=widget)
+        window.present()
+        try:
+            widget._list_box.set_focus_child(widget._list_box.get_row_at_index(2))
+
+            assert self._press_up(widget) is True
+
+            assert wait_until(lambda: window.get_focus() is not None)
+            focused = window.get_focus()
+            assert widget._list_box.get_row_at_index(0).get_child().entry.id == 2
+            assert focused is widget._list_box.get_row_at_index(0)
+        finally:
+            window.destroy()
+
+    def test_alt_up_without_on_move_does_not_raise(self, gtk_init) -> None:
+        from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
+
+        widget = EntryListWidget(RowCallbacks(on_edit=MagicMock(), on_move=None))
+        widget.update_entries([_make_entry(entry_id=i) for i in range(3)], show_move=True)
+        widget._list_box.set_focus_child(widget._list_box.get_row_at_index(1))
+
+        assert self._press_up(widget) is False
+
+    def test_alt_up_when_rebuild_drops_the_moved_entry_still_handles_key(self, gtk_init) -> None:
+        from command_quiver.ui.entry_list import EntryListWidget, RowCallbacks
+
+        holder: dict = {}
+        on_move = MagicMock(side_effect=lambda _id, _dir: holder["w"].update_entries([]))
+        widget = EntryListWidget(RowCallbacks(on_edit=MagicMock(), on_move=on_move))
+        holder["w"] = widget
+        widget.update_entries([_make_entry(entry_id=i) for i in range(3)], show_move=True)
+        widget._list_box.set_focus_child(widget._list_box.get_row_at_index(1))
+
+        assert self._press_up(widget) is True
+
+        on_move.assert_called_once_with(1, -1)
+        assert _row_count(widget) == 0
+
+
+@requires_display
+class TestRowDropTarget:
+    """Rilasciare una riga su un'altra chiama on_reorder(trascinata, destinazione)."""
+
+    def _drop_target(self, row):
+        from gi.repository import Gtk
+
+        controllers = row.observe_controllers()
+        targets = [
+            c
+            for c in (controllers.get_item(i) for i in range(controllers.get_n_items()))
+            if isinstance(c, Gtk.DropTarget)
+        ]
+        assert len(targets) == 1
+        return targets[0]
+
+    def test_drop_on_row_reports_dragged_and_target_ids(self, gtk_init) -> None:
+        from command_quiver.ui.entry_list import EntryRow, RowCallbacks
+        from tests.conftest import wait_until
+
+        on_reorder = MagicMock()
+        row = EntryRow(
+            entry=_make_entry(entry_id=4),
+            callbacks=RowCallbacks(on_edit=MagicMock(), on_reorder=on_reorder),
+            show_move=True,
+        )
+
+        accepted = self._drop_target(row).emit("drop", 9, 0.0, 0.0)
+
+        assert accepted is True
+        assert wait_until(lambda: on_reorder.called)
+        on_reorder.assert_called_once_with(9, 4)
+
+    def test_drop_of_row_on_itself_is_refused(self, gtk_init) -> None:
+        from command_quiver.ui.entry_list import EntryRow, RowCallbacks
+        from tests.conftest import run_loop_for
+
+        on_reorder = MagicMock()
+        row = EntryRow(
+            entry=_make_entry(entry_id=4),
+            callbacks=RowCallbacks(on_edit=MagicMock(), on_reorder=on_reorder),
+            show_move=True,
+        )
+
+        accepted = self._drop_target(row).emit("drop", 4, 0.0, 0.0)
+        run_loop_for(50)
+
+        assert not accepted
+        on_reorder.assert_not_called()

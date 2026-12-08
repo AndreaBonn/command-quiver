@@ -392,3 +392,23 @@ class TestRowIndexFor:
         from command_quiver.ui.section_panel import row_index_for
 
         assert row_index_for([None, 4, 7], current_id=99) == 0
+
+
+@requires_display
+def test_select_section_before_refresh_keeps_selection_without_notification(
+    gtk_init, db_for_ui
+) -> None:
+    from command_quiver.ui.section_panel import SectionPanelWidget
+
+    changed = MagicMock()
+    panel = SectionPanelWidget(
+        section_repo=SectionRepository(db_for_ui.connection),
+        entry_repo=EntryRepository(db_for_ui.connection),
+        on_section_changed=changed,
+    )
+    panel.select_section(2)
+    assert panel.current_section_id == 2
+    changed.assert_not_called()
+    panel.refresh()
+    panel.select_section(1)
+    changed.assert_called_with(1)
