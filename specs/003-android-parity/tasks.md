@@ -23,7 +23,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `tests/core/test_sync_vectors.py` parametrizzato sui file, chiama `merge_states`. 30m.
   verify: pytest verde con N casi = N file; mutazione `>=` → `>` in `merge_entities` fa fallire `tie_local_wins`;
   ripristino | livello unit | dip - | par ok | rollback revert | R1, I2, I3
-- [ ] T002 `A/core/SyncMerge.kt`: `mergeTombstones`, `tombstoneWins`, `mergeEntities`, `mergeStates(local,
+- [x] T002 `A/core/SyncMerge.kt`: `mergeTombstones`, `tombstoneWins`, `mergeEntities`, `mergeStates(local,
   remote, now): JSONObject` su `JSONObject` (conserva i campi sconosciuti), date via `Timestamps.parse`, costante
   `TOMBSTONE_MAX_AGE_DAYS = 90`. `AT/core/SyncMergeVectorTest.kt` legge `File("../../tests/fixtures/sync_vectors")`
   come `DesktopContractTest`. 30m.
