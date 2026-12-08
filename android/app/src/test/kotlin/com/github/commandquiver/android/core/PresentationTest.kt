@@ -24,6 +24,25 @@ class PresentationTest {
     }
 
     @Test
+    fun nameFromContent_truncatesOnlyBeyondOneHundredCharacters() {
+        assertEquals("a".repeat(100), Presentation.nameFromContent("a".repeat(100)))
+        assertEquals("a".repeat(99) + "…", Presentation.nameFromContent("a".repeat(101)))
+    }
+
+    @Test
+    fun preview_truncatesOnlyBeyondNinetyCharacters() {
+        assertEquals("a".repeat(90), Presentation.preview("a".repeat(90)))
+        assertEquals("a".repeat(89) + "…", Presentation.preview("a".repeat(91)))
+    }
+
+    @Test
+    fun parseRepoRef_rejectsIncompleteGithubAndOwnerWithDot() {
+        assertEquals("bonn" to "repo", Presentation.parseRepoRef("bonn/repo"))
+        assertNull(Presentation.parseRepoRef("github.com/bonn"))
+        assertNull(Presentation.parseRepoRef("a.b/repo"))
+    }
+
+    @Test
     fun nameFromContent_countsEmojiAsOneCharacterLikePython() {
         val name = Presentation.nameFromContent("😀".repeat(150))
         assertEquals(100, name.codePointCount(0, name.length))

@@ -217,4 +217,70 @@ class VaultRepositoryTest {
         )
         assertEquals(setOf(entry.uuid), repository().pendingUuids())
     }
+    @Test
+    fun sync_badTokenStopsAfterOneWriteWhileConflictRetries() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        repo.addEntry(draft())
+        github.putResponse = Triple(401, emptyMap(), "{}")
+        try {
+            repo.sync()
+            fail("Expected BAD_TOKEN")
+        } catch (err: GitHubException) {
+            assertEquals(GitHubErrorKind.BAD_TOKEN, err.kind)
+        }
+        assertEquals(1, github.putAttempts)
+        github.beforePut = { github.write("vault.json", pcVault) }
+        assertEquals(1, repo.sync().pushed)
+        assertEquals(3, github.putAttempts)
+    }
+
+    @Test
+    fun sync_forbiddenWriteIsNotRetried() {
+        val repo = repository()
+        repo.addEntry(draft())
+        github.putResponse = Triple(403, emptyMap(), "{}")
+        try {
+            repo.sync()
+            fail("Expected FORBIDDEN")
+        } catch (err: GitHubException) {
+            assertEquals(GitHubErrorKind.FORBIDDEN, err.kind)
+        }
+        assertEquals(1, github.putAttempts)
+        assertEquals(1, repo.sync().pushed)
+        assertEquals(2, github.putAttempts)
+    }
+
+    @Test
+    fun sync_corruptRemotePreservesCachedVault() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        repo.sync()
+        github.write("vault.json", "{broken")
+        try {
+            repo.sync()
+            fail("Expected VaultFormatException")
+        } catch (_: com.github.commandquiver.android.core.VaultFormatException) {
+            assertEquals(listOf("pc-1"), repo.library().entries.map { it.uuid })
+        }
+    }
+
+    @Test
+    fun sync_singleEntryUsesExpectedCommitMessage() {
+        val repo = repository()
+        repo.addEntry(draft())
+        repo.sync()
+        assertEquals("sync: add 1 entry from Android", github.lastMessage)
+    }
+
+    @Test
+    fun sync_fileDeletedBeforePutIsRecreatedWithPendingEntry() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        val entry = repo.addEntry(draft())
+        github.beforePut = { github.delete("vault.json") }
+        assertEquals(1, repo.sync().pushed)
+        assertEquals(2, github.putAttempts)
+        assertEquals(listOf(entry.uuid), remoteUuids())
+    }
 }

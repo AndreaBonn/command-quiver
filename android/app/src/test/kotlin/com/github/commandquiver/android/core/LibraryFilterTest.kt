@@ -27,6 +27,12 @@ class LibraryFilterTest {
     }
 
     @Test
+    fun noFilter_sortsLowercaseAlfaBeforeUppercaseBeta() {
+        val mixedCase = Library(sections = emptyList(), entries = listOf(entry("1", "Beta"), entry("2", "alfa")))
+        assertEquals(listOf("alfa", "Beta"), LibraryFilter.apply(mixedCase, query = "", sectionUuid = null).map { it.name })
+    }
+
+    @Test
     fun query_matchesNameContentAndTagsIgnoringCase() {
         assertEquals(listOf("zeta"), LibraryFilter.apply(library, query = "DOCKER", sectionUuid = null).map { it.name })
         assertEquals(listOf("Alfa"), LibraryFilter.apply(library, query = "rete", sectionUuid = null).map { it.name })
