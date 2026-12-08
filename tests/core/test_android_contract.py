@@ -34,7 +34,9 @@ def _phone_entry_row(device: Device):
 
 
 @pytest.mark.parametrize("golden", GOLDEN_FILES)
-def test_pc_sync_imports_entry_created_on_phone_with_every_field(tmp_path: Path, golden: str) -> None:
+def test_pc_sync_imports_entry_created_on_phone_with_every_field(
+    tmp_path: Path, golden: str
+) -> None:
     device = Device(db_path=tmp_path / "pc.db", remote=_remote_with_phone_entry(golden))
 
     result = device.engine.sync()
