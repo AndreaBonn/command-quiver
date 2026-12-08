@@ -110,4 +110,18 @@ class LibraryScreenTest {
         compose.onNodeWithText("Disco").assertIsDisplayed()
         compose.onNodeWithText("Annulla").assertDoesNotExist()
     }
+
+    @Test
+    fun pendingDelete_whileMessageIsShown_showsUndoRightAway() {
+        // Un messaggio breve (sync, «Copiato») è a schermo: l'Annulla non deve aspettare che scada
+        var state by mutableStateOf(LibraryUiState(loaded = true, message = "Sincronizzato"))
+        compose.setItalianContent {
+            LibraryScreen(state = state, actions = actions(onMessageShown = { state = state.copy(message = null) }), showCopyHint = false)
+        }
+        compose.onNodeWithText("Sincronizzato").assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        state = state.copy(pendingDeleteUuid = "e-1")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Annulla").assertIsDisplayed()
+    }
 }

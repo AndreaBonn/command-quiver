@@ -213,6 +213,8 @@ private fun UndoDeleteSnackbar(snackbar: SnackbarHostState, pendingUuid: String?
     // Chiave = uuid: una seconda eliminazione riavvia lo snackbar; quando la voce non è più in attesa l'effetto
     // viene annullato e showSnackbar toglie il messaggio dallo schermo
     LaunchedEffect(pendingUuid) {
+        // showSnackbar si serializza: un messaggio breve a schermo farebbe aspettare l'Annulla (fino a 4 s) o lo perderebbe
+        snackbar.currentSnackbarData?.dismiss()
         val result = snackbar.showSnackbar(message = message, actionLabel = undoLabel, duration = SnackbarDuration.Indefinite)
         if (result == SnackbarResult.ActionPerformed) onUndo()
     }
