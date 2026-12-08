@@ -189,7 +189,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: JVM: telefono crea "Server" offline, remoto ha "Server" → merged con una sola "Server" e le voci del
   telefono dentro; caso negativo appaiato: nome diverso → nessuna adozione | livello integrazione | dip T023 |
   par seq | rollback revert | R12
-- [ ] T025 Golden `vault_phone_sections.json` (crea "Telefono", rinomina "Server" → "Server prod", elimina una | dip: T024
+- [x] T025 Golden `vault_phone_sections.json` (crea "Telefono", rinomina "Server" → "Server prod", elimina una | dip: T024
   sezione con voci) + test Python col vero sync: il PC ha la sezione nuova e quella rinominata, le voci della
   sezione eliminata sono in Generale; più il caso R12 con un PC che ha già "Server". 30m.
   verify: pytest `tests/core/test_android_contract.py` verde; rosso se il golden scrive due "Server" | livello
