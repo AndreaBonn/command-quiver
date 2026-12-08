@@ -67,6 +67,17 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   15m.
   verify: JVM test sul messaggio con 1 e 3 cambi | livello unit | dip T006 | par seq | rollback revert | SIGNAL
 
+### F1 difetti e review (emersi dalla review di T001-T004)
+
+- [ ] R1 `code-reviewer` su d62b4b3..0af8f09 (sync sul working, lock, golden), finding bloccanti corretti prima di F3 | dip: T008
+  verify: ritorno del reviewer senza CRITICAL/HIGH aperti
+- [ ] B1 `Timestamps.kt`: suffisso "z" minuscolo letto come UTC, come `timestamps.py:38`; oggi cade su OLDEST | dip: T008
+  verify: vector `lowercase_z` verde in pytest e JVM, rosso in JVM prima del fix
+- [ ] B2 `SyncMerge.kt:84`: tombstone senza `deleted_at` solleva `VaultFormatException` (Python: KeyError), non sparisce in silenzio | dip: T008
+  verify: test JVM rosso prima (tombstone scartata), verde dopo
+- [ ] B3 Vector con `local_zone` (es. Europe/Rome) per timestamp "T" senza offset scritti dalle versioni vecchie del desktop: runner Python con TZ+tzset, runner Kotlin con ZoneId; casi ora legale e bordo dei 90 giorni | dip: B1
+  verify: pytest e JVM verdi sugli stessi file; mutazione ZoneOffset.UTC al posto della zona nel runner Kotlin -> rosso
+
 ## F2 Lingua
 
 - [ ] T009 Gate di parità `AT/ui/StringsParityTest.kt`: legge `src/main/res/values/strings.xml` e
