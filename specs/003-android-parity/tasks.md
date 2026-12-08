@@ -113,7 +113,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   callback `onConfigured` che avvia il sync. Comportamento invariato; test spostati. 30m.
   verify: JVM `*ViewModel*` tutti verdi con lo stesso conteggio di prima; `wc -l A/ui/LibraryViewModel.kt` < 220
   | livello unit | dip - | par ok | rollback revert | I5
-- [ ] T014 `VaultEdits.updateEntry(working, uuid, draft, now)`: conserva `uuid`, `created_at` e campi | dip: T006
+- [x] T014 `VaultEdits.updateEntry(working, uuid, draft, now)`: conserva `uuid`, `created_at` e campi | dip: T006
   sconosciuti, `updated_at = max(now, vecchio + 1 ms)`, nome di ripiego da contenuto, tag normalizzati come
   `addEntry`; contenuto vuoto o uuid sconosciuto → errore. 25m.
   verify: JVM `*VaultEditsTest` casi: modifica normale, orologio indietro (updated_at vecchio nel futuro →
