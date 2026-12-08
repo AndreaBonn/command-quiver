@@ -1,0 +1,58 @@
+{
+  "description": "A parità di updated_at vince la versione locale",
+  "local": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [
+      {
+        "uuid": "e1",
+        "name": "local",
+        "content": "echo local",
+        "type": "shell",
+        "tags": "",
+        "section_uuid": "s1",
+        "created_at": "2026-11-01T00:00:00+00:00",
+        "updated_at": "2026-12-02T10:00:00+00:00"
+      }
+    ],
+    "tombstones": []
+  },
+  "remote": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [
+      {
+        "uuid": "e1",
+        "name": "remote",
+        "content": "echo remote",
+        "type": "shell",
+        "tags": "",
+        "section_uuid": "s1",
+        "created_at": "2026-11-01T00:00:00+00:00",
+        "updated_at": "2026-12-02T10:00:00+00:00"
+      }
+    ],
+    "tombstones": []
+  },
+  "now": "2026-12-08T12:00:00+00:00",
+  "expected": {
+    "format_version": 1,
+    "last_modified": "2026-12-08T12:00:00+00:00",
+    "sections": [],
+    "entries": [
+      {
+        "uuid": "e1",
+        "name": "local",
+        "content": "echo local",
+        "type": "shell",
+        "tags": "",
+        "section_uuid": "s1",
+        "created_at": "2026-11-01T00:00:00+00:00",
+        "updated_at": "2026-12-02T10:00:00+00:00"
+      }
+    ],
+    "tombstones": []
+  }
+}

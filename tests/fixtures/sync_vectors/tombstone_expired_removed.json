@@ -1,0 +1,41 @@
+{
+  "description": "Una tombstone oltre i 90 giorni si applica all'entità e poi non si conserva",
+  "local": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [
+      {
+        "uuid": "e1",
+        "name": "old",
+        "content": "echo old",
+        "type": "shell",
+        "tags": "",
+        "section_uuid": "s1",
+        "created_at": "2026-11-01T00:00:00+00:00",
+        "updated_at": "2026-08-01T00:00:00+00:00"
+      }
+    ],
+    "tombstones": []
+  },
+  "remote": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "e1",
+        "deleted_at": "2026-09-09T11:59:59+00:00"
+      }
+    ]
+  },
+  "now": "2026-12-08T12:00:00+00:00",
+  "expected": {
+    "format_version": 1,
+    "last_modified": "2026-12-08T12:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": []
+  }
+}

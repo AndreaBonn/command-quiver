@@ -13,7 +13,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F1 Merge condiviso e stato locale (nessun cambiamento visibile)
 
-- [ ] T001 Vector condivisi del merge + runner Python. Formato di un file `tests/fixtures/sync_vectors/<caso>.json`:
+- [x] T001 Vector condivisi del merge + runner Python. Formato di un file `tests/fixtures/sync_vectors/<caso>.json`:
   `{"description", "local", "remote", "now", "expected"}`; confronto canonico (entità e tombstone ordinate per
   uuid, chiavi non ordinate). Casi: locale più recente, remoto più recente, pareggio (vince locale), tombstone
   più recente cancella, tombstone pari conserva, tombstone più vecchia conserva, tombstone duplicate (vince la

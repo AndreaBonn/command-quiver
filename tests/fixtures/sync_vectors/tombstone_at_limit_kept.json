@@ -1,0 +1,35 @@
+{
+  "description": "Una tombstone esattamente a 90 giorni si conserva",
+  "local": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": []
+  },
+  "remote": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "e1",
+        "deleted_at": "2026-09-09T12:00:00+00:00"
+      }
+    ]
+  },
+  "now": "2026-12-08T12:00:00+00:00",
+  "expected": {
+    "format_version": 1,
+    "last_modified": "2026-12-08T12:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "e1",
+        "deleted_at": "2026-09-09T12:00:00+00:00"
+      }
+    ]
+  }
+}
