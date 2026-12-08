@@ -107,14 +107,16 @@ class LibraryViewModel(
         viewModelScope.launch {
             _state.update { it.copy(syncing = true) }
             var text: String
+            // Il reload sta dentro il ciclo: una richiesta arrivata mentre ricarica non va persa,
+            // e il controllo del flag e il rilascio di syncing non hanno sospensioni in mezzo
             do {
                 resyncRequested = false
                 text = attempt { repository.sync() }.fold(
                     onSuccess = { outcome -> syncDoneMessage(outcome.pushed) },
                     onFailure = { failure(it) },
                 )
+                reload()
             } while (resyncRequested)
-            reload()
             _state.update { it.copy(syncing = false, message = text) }
         }
     }

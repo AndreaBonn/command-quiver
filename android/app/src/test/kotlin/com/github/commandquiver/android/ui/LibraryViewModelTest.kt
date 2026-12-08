@@ -217,6 +217,27 @@ class LibraryViewModelTest {
         assertFalse(vm.state.value.syncing)
     }
 
+    @Test
+    fun sync_requestedWhileTheRunIsFinishing_stillPushesTheNewEntry() {
+        val settings = FakeSettings(savedConfig)
+        val vm = newViewModel(settings)
+        settle()
+        val repository = repositoryFor(settings)
+
+        vm.sync()
+        scheduler.runCurrent()
+        io.runNext() // giro di sync a coda vuota
+        scheduler.runCurrent() // il giro finisce e parte il reload finale, con syncing ancora true
+        assertTrue(vm.state.value.syncing)
+        repository.addEntry(draft(name = "A fine giro"))
+        vm.sync()
+        settle()
+
+        assertEquals(listOf("Disco", "A fine giro"), remoteNames())
+        assertEquals(emptySet<String>(), vm.state.value.pending)
+        assertFalse(vm.state.value.syncing)
+    }
+
     // --- errori e cancellazione ---
 
     @Test
