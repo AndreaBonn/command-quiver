@@ -75,3 +75,77 @@ def test_undo_clicked_within_its_window_undoes(toast) -> None:
     button_labelled(toast, "Annulla").emit("clicked")
 
     undo.assert_called_once_with()
+
+
+@requires_display
+def test_new_message_restarts_the_timer(toast) -> None:
+    """Il timer del primo messaggio non nasconde il secondo prima del suo."""
+    from tests.conftest import run_loop_for
+
+    toast.show_message("Copiato: A", timeout_ms=30)
+    toast.show_message("Copiato: B", timeout_ms=5000)
+
+    run_loop_for(150)  # il timeout di A è scaduto da un pezzo
+
+    assert toast.message == "Copiato: B"
+
+
+@requires_display
+def test_second_message_hides_after_its_own_timeout(toast) -> None:
+    """Positivo appaiato: il secondo messaggio sparisce comunque alla sua scadenza."""
+    toast.show_message("Copiato: A", timeout_ms=5000)
+    toast.show_message("Copiato: B", timeout_ms=30)
+
+    assert wait_until(lambda: toast.message == "")
+
+
+def _action_widgets(toast):
+    from gi.repository import Gtk
+
+    from tests.conftest import descendants
+
+    widgets = list(descendants(toast))
+    button = next(w for w in widgets if isinstance(w, Gtk.Button))
+    revealer = next(w for w in widgets if isinstance(w, Gtk.Revealer))
+    return button, revealer
+
+
+@requires_display
+def test_plain_toast_has_no_action_button_and_lets_clicks_through(toast) -> None:
+    toast.show_message("Copiato: A")
+
+    button, revealer = _action_widgets(toast)
+
+    assert button.get_visible() is False
+    assert revealer.get_can_target() is False
+
+
+@requires_display
+def test_action_label_without_handler_shows_no_button(toast) -> None:
+    toast.show_message("Copiato: A", action_label="Annulla")
+
+    button, revealer = _action_widgets(toast)
+
+    assert button.get_visible() is False
+    assert revealer.get_can_target() is False
+
+
+@requires_display
+def test_action_toast_shows_button_and_is_targetable(toast) -> None:
+    toast.show_message("Eliminata: A", action_label="Annulla", on_action=MagicMock())
+
+    button, revealer = _action_widgets(toast)
+
+    assert button.get_visible() is True
+    assert button.get_label() == "Annulla"
+    assert revealer.get_can_target() is True
+
+
+def test_long_unbroken_name_wraps_inside_a_narrow_window(toast) -> None:
+    # "Copiato: <nome>" con un nome senza spazi non deve uscire dai bordi della finestra
+    from gi.repository import Gtk
+
+    toast.show_message("Copiato: " + "n" * 100)
+
+    assert toast._label.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 300
+    assert "insert-hyphens false" in toast._label.get_attributes().to_string()

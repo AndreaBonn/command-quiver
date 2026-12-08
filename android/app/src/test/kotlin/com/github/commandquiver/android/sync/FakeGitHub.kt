@@ -13,6 +13,13 @@ import org.json.JSONObject
 class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
 
     val files = mutableMapOf<String, String>()
+    var lastHeaders: Map<String, String> = emptyMap()
+    var lastMessage: String? = null
+    var putResponse: Triple<Int, Map<String, String>, String>? = null
+    var onRequest: (() -> Unit)? = null
+
+    /** Falso = repo inesistente o senza accesso per il token: GitHub risponde 404 su ogni indirizzo. */
+    var repoExists = true
     var putCount = 0
         private set
 
@@ -44,10 +51,17 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
         shas[path] = "sha-${++revision}"
     }
 
+    fun delete(path: String) {
+        files.remove(path)
+        shas.remove(path)
+    }
+
     // Un solo thread alla volta, come la serializzazione degli sha su GitHub
     @Synchronized
     private fun handle(exchange: HttpExchange) {
         lastBody = exchange.requestBody.readBytes()
+        lastHeaders = exchange.requestHeaders.entries.associate { it.key.lowercase() to it.value.first() }
+        onRequest?.invoke()
         nextResponse?.also { nextResponse = null }?.let { (status, headers, body) ->
             headers.forEach { (name, value) -> exchange.responseHeaders.add(name, value) }
             return reply(exchange, status = status, body = body)
@@ -56,6 +70,7 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
             return reply(exchange, status = 401, body = "{\"message\":\"Bad credentials\"}")
         }
         val path = exchange.requestURI.path
+        if (!repoExists) return reply(exchange, status = 404, body = "{\"message\":\"Not Found\"}")
         val contents = Regex("^/repos/$OWNER/$REPO/contents/(.+)$").find(path)?.groupValues?.get(1)
         when {
             path == "/repos/$OWNER/$REPO" -> reply(exchange, status = 200, body = "{\"id\":1}")
@@ -76,8 +91,13 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
 
     private fun put(exchange: HttpExchange, path: String) {
         putAttempts++
+        putResponse?.also { putResponse = null }?.let { (status, headers, body) ->
+            headers.forEach { (name, value) -> exchange.responseHeaders.add(name, value) }
+            return reply(exchange, status = status, body = body)
+        }
         beforePut?.also { beforePut = null }?.invoke()
         val request = JSONObject(String(lastBody))
+        lastMessage = request.getString("message")
         val sent = request.optString("sha")
         val current = shas[path]
         if (current == null && sent.isNotEmpty()) return reply(exchange, status = 404, body = "{}")

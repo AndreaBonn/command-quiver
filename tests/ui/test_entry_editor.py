@@ -8,6 +8,38 @@ from command_quiver.db.models import Entry, EntryCreate, EntryUpdate, Section
 from tests.conftest import button_labelled, descendants, key_press, requires_display
 
 
+@requires_display
+def test_save_buttons_show_matching_shortcut_hints(gtk_init) -> None:
+    from gi.repository import Gtk
+
+    from command_quiver.ui.editor_request import EditorRequest
+    from command_quiver.ui.entry_editor import EntryEditorDialog
+
+    dialog = EntryEditorDialog(
+        parent=Gtk.Window(), request=EditorRequest(sections=_make_sections())
+    )
+    for label, hint in [("Salva", "Ctrl+S"), ("Salva e Copia", "Ctrl+↵")]:
+        button = _button_showing(dialog, label)
+        assert hint in [w.get_label() for w in descendants(button) if isinstance(w, Gtk.Label)]
+
+
+@requires_display
+def test_content_error_class_clears_after_valid_submission(gtk_init) -> None:
+    from gi.repository import Gtk
+
+    from command_quiver.ui.editor_request import EditorRequest
+    from command_quiver.ui.entry_editor import EntryEditorDialog
+
+    dialog = EntryEditorDialog(
+        parent=Gtk.Window(), request=EditorRequest(sections=_make_sections())
+    )
+    dialog._submit(copy=False)
+    assert dialog._content_view.has_css_class("error")
+    dialog._content_view.get_buffer().set_text("valid content")
+    dialog._submit(copy=False)
+    assert not dialog._content_view.has_css_class("error")
+
+
 def _make_sections() -> list[Section]:
     """Helper per creare sezioni di test."""
     return [

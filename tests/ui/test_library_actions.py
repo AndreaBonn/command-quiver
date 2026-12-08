@@ -70,6 +70,11 @@ class TestExportImport:
             entry.name: (entry.type, entry.tags) for entry in entries.get_all(None, "", "alpha_asc")
         }
         assert actual == {sample["name"]: (sample["type"], sample["tags"]) for sample in catalog}
+        prompts = [
+            entry for entry in entries.get_all(None, "", "alpha_asc") if entry.type == "prompt"
+        ]
+        assert prompts
+        assert all(entry.section_id == 2 for entry in prompts)
 
     def test_roundtrip_moves_library_between_databases(self, gtk_init, tmp_path) -> None:
         from command_quiver.ui import library_actions
@@ -160,7 +165,7 @@ class TestExportImport:
         with patch.object(library_actions.Gtk, "FileDialog", _FakeDialog):
             _FakeDialog.path = target_file
             library_actions.export_library(MagicMock(), repo, messages.append)
-        assert messages == ["Esportate 1 voci"]
+        assert messages == ["Esportata 1 voce"]
         assert '"Uno"' in target_file.read_text(encoding="utf-8")
 
     def test_export_to_unwritable_path_reports_failure(self, gtk_init, tmp_path) -> None:
@@ -235,3 +240,45 @@ def test_section_for_sample_non_git_shell_ignores_git_section() -> None:
 
     sample = {"type": "shell", "content": "df -h"}
     assert section_for_sample(sample=sample, sections=sections) == 8
+
+
+@requires_display
+def test_import_directory_and_empty_export_report_failure_and_valid_reports_change(
+    gtk_init, db_for_ui, tmp_path
+) -> None:
+    from command_quiver.core.library_io import serialize_export
+    from command_quiver.ui import library_actions
+
+    empty = tmp_path / "empty.json"
+    empty.write_text(serialize_export([]), encoding="utf-8")
+    valid = tmp_path / "valid.json"
+    valid.write_text(
+        serialize_export([{"name": "Ping", "content": "ping -c1 host", "type": "shell"}]),
+        encoding="utf-8",
+    )
+    results = []
+    with patch.object(library_actions.Gtk, "FileDialog", _FakeDialog):
+        for path in (tmp_path, empty, valid):
+            _FakeDialog.path = path
+            library_actions.import_library(
+                window=MagicMock(),
+                entry_repo=EntryRepository(db_for_ui.connection),
+                section_repo=SectionRepository(db_for_ui.connection),
+                on_done=lambda message, changed: results.append((message, changed)),
+            )
+    invalid = "Il file non è un export valido di Command Quiver"
+    assert results[:2] == [(invalid, False), (invalid, False)]
+    assert results[2][1] is True
+    assert results[2][0] != invalid
+
+
+class TestToastPlural:
+    def test_export_with_zero_entries_uses_plural(self, gtk_init, tmp_path) -> None:
+        from command_quiver.ui import library_actions
+
+        messages: list[str] = []
+        repo = EntryRepository(_db(tmp_path, "p.db").connection)
+        with patch.object(library_actions.Gtk, "FileDialog", _FakeDialog):
+            _FakeDialog.path = tmp_path / "vuoto.json"
+            library_actions.export_library(MagicMock(), repo, messages.append)
+        assert messages == ["Esportate 0 voci"]

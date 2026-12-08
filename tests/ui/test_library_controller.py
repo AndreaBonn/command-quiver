@@ -89,6 +89,7 @@ class TestDelete:
         message = harness.view.toast.show_message.call_args
         assert message.args == ("Eliminata: Log",)
         assert message.kwargs["action_label"] == "Annulla"
+        assert message.kwargs["timeout_ms"] == 5000
         assert harness.controller.pending_entry.id == entry_id
 
 
@@ -129,6 +130,10 @@ class TestSave:
         harness.controller.save(data)
 
         harness.view.refresh_all.assert_called_once_with()
+        entries = harness.entries.get_all(None, "", "alpha_asc")
+        assert [(entry.name, entry.content, entry.section_id) for entry in entries] == [
+            ("After", "ls", 1)
+        ]
 
 
 @requires_display
@@ -151,7 +156,7 @@ class TestFiles:
         self._import(harness, source)
 
         assert [e.name for e in harness.entries.get_all(None, "", "alpha_asc")] == ["Da file"]
-        harness.view.toast.show_message.assert_called_once_with("Importate 1 voci")
+        harness.view.toast.show_message.assert_called_once_with("Importata 1 voce")
         harness.view.refresh_all.assert_called_once_with()
         harness.view.notify_changed.assert_called_once_with()
 
@@ -177,5 +182,43 @@ class TestFiles:
         with patch.object(library_actions.Gtk, "FileDialog", fake_file_dialog(target)):
             harness.controller.export_file()
 
-        harness.view.toast.show_message.assert_called_once_with("Esportate 1 voci")
+        harness.view.toast.show_message.assert_called_once_with("Esportata 1 voce")
         assert '"Uno"' in target.read_text(encoding="utf-8")
+
+
+@requires_display
+def test_move_last_down_is_noop_and_middle_down_moves(harness) -> None:
+    first = harness.add("First")
+    second = harness.add("Second")
+    last = harness.add("Last")
+    before = harness.positions()
+    harness.controller.move(entry_id=last, direction=1)
+    assert harness.positions() == before
+    harness.controller.move(entry_id=first, direction=1)
+    assert harness.positions()["First"] == before["Second"]
+    assert harness.positions()["Second"] == before["First"]
+    assert harness.entries.get_by_id(second).name == "Second"
+
+
+@requires_display
+def test_add_samples_notifies_data_change_once(harness) -> None:
+    harness.controller.add_samples()
+    assert harness.entries.count_all() == 6
+    harness.view.notify_changed.assert_called_once_with()
+
+
+@requires_display
+def test_open_editor_suggests_tags_of_entries_beyond_default_limit(harness) -> None:
+    limit = EntryRepository.DEFAULT_LIMIT
+    for i in range(limit):
+        harness.add(f"a{i:04d}")
+    # Ultima in ordine alfabetico: oltre il limite di default se la lista è troncata
+    harness.entries.create(
+        EntryCreate(name="zzz", content="echo", section_id=1, type="shell", tags="tag-in-coda")
+    )
+
+    with patch("command_quiver.ui.library_controller.EntryEditorDialog") as dialog:
+        harness.controller.open_editor(entry=None, initial_section_id=1)
+
+    request = dialog.call_args.kwargs["request"]
+    assert "tag-in-coda" in request.known_tags

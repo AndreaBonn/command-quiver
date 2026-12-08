@@ -6,12 +6,13 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gtk, Pango
 
 from command_quiver.core.i18n import t
 from command_quiver.core.settings import Settings, save_settings
 from command_quiver.db.models import Entry
 from command_quiver.ui.entry_list import run_entry
+from command_quiver.ui.label_wrap import without_hyphens
 
 _MAX_PREVIEW_CHARS = 600
 
@@ -58,15 +59,34 @@ class RunConfirmDialog(Gtk.Window):
         self._setup_keyboard_shortcuts()
 
     @staticmethod
-    def _build_preview(entry: Entry) -> tuple[Gtk.Label, Gtk.Label]:
-        """Nome della voce e comando, selezionabile per poterlo copiare."""
-        name = Gtk.Label(label=entry.name, xalign=0, wrap=True)
+    def _build_preview(entry: Entry) -> list[Gtk.Label]:
+        """Nome della voce, comando selezionabile e, se troncato, quanto resta nascosto."""
+        name = Gtk.Label(
+            label=entry.name,
+            xalign=0,
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            attributes=without_hyphens(),
+        )
         name.add_css_class("heading")
+        # WORD_CHAR: un URL o un base64 senza spazi va a capo invece di allargare il dialog
         command = Gtk.Label(
-            label=entry.content[:_MAX_PREVIEW_CHARS], xalign=0, wrap=True, selectable=True
+            label=entry.content[:_MAX_PREVIEW_CHARS],
+            xalign=0,
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            attributes=without_hyphens(),
+            selectable=True,
         )
         command.add_css_class("command-preview")
-        return name, command
+        labels = [name, command]
+        hidden = len(entry.content) - _MAX_PREVIEW_CHARS
+        if hidden > 0:
+            # L'esecuzione usa il contenuto intero: l'utente deve saperlo
+            note = Gtk.Label(label=t("run.truncated", count=hidden), xalign=0, wrap=True)
+            note.add_css_class("dim-label")
+            labels.append(note)
+        return labels
 
     def _build_buttons(self) -> Gtk.Box:
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)

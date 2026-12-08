@@ -47,7 +47,10 @@ Il token è cifrato con una chiave dell'Android Keystore che non lascia il dispo
 cd android
 ./gradlew testDebugUnitTest          # test JVM, senza emulatore
 ./gradlew connectedDebugAndroidTest  # richiede un emulatore o un telefono collegato
+./gradlew createDebugUnitTestCoverageReport  # coverage dei test JVM
 ```
+
+Il report di coverage è in `app/build/reports/coverage/test/debug/index.html` (e `report.xml`). Il primo giro scarica JaCoCo, quindi serve la rete.
 
 Il contratto col PC è fissato da due test che condividono un file atteso: `tests/core/test_android_contract.py` (lato Python) e `DesktopContractTest.kt` (lato Android). Se il formato scritto dal telefono cambia di proposito, il file atteso si rigenera con `CQ_UPDATE_GOLDEN=1 ./gradlew testDebugUnitTest`, poi si rilancia il test Python.
 

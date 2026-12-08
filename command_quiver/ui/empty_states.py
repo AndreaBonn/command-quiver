@@ -6,9 +6,10 @@ from dataclasses import dataclass
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from command_quiver.core.i18n import t
+from command_quiver.ui.label_wrap import without_hyphens
 
 _MARGIN = 24
 
@@ -82,13 +83,21 @@ def _welcome(actions: EmptyActions) -> Gtk.Widget:
 
 def _section_empty(section_name: str, actions: EmptyActions) -> Gtk.Widget:
     box = _centered_box()
-    title = Gtk.Label(label=t("empty.section_title", section=section_name), wrap=True)
+    title = Gtk.Label(
+        label=t("empty.section_title", section=section_name),
+        wrap=True,
+        wrap_mode=Pango.WrapMode.WORD_CHAR,
+        attributes=without_hyphens(),
+    )
     title.add_css_class("empty-title")
     box.append(title)
     hint = Gtk.Label(label=t("empty.section_hint"), wrap=True, justify=Gtk.Justification.CENTER)
     hint.add_css_class("dim-label")
     box.append(hint)
     add = _button(t("empty.section_add", section=section_name), actions.on_create, True)
+    # Il bottone non va a capo: con un nome lungo si accorcia, il testo intero resta nel tooltip
+    add.get_child().set_ellipsize(Pango.EllipsizeMode.END)
+    add.set_tooltip_text(add.get_label())
     add.set_halign(Gtk.Align.CENTER)
     box.append(add)
     return box
@@ -100,7 +109,14 @@ def _search_empty(context: EmptyContext, actions: EmptyActions) -> Gtk.Widget:
         text = t("empty.search_title_in", query=context.query, section=context.section_name)
     else:
         text = t("empty.search_title", query=context.query)
-    title = Gtk.Label(label=text, wrap=True, justify=Gtk.Justification.CENTER)
+    # WORD_CHAR: una URL incollata nella ricerca va a capo invece di allargare la finestra
+    title = Gtk.Label(
+        label=text,
+        wrap=True,
+        wrap_mode=Pango.WrapMode.WORD_CHAR,
+        attributes=without_hyphens(),
+        justify=Gtk.Justification.CENTER,
+    )
     title.add_css_class("empty-title")
     box.append(title)
 

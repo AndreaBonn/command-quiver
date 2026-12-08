@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from command_quiver.core.github_client import GitHubApiError, GitHubClient
-from command_quiver.core.settings import Settings
+from command_quiver.core.settings import Settings, load_settings
 from command_quiver.core.sync_engine import SyncEngine
 from command_quiver.db.database import Database
 
@@ -20,6 +20,40 @@ class _FakeClient:
 
     def put_file(self, path: str, content: str, sha: str = "") -> str:
         return "fakesha"
+
+
+def test_create_client_uses_all_configured_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings()
+    settings.sync.enabled = True
+    settings.sync.repo_owner = "owner"
+    settings.sync.repo_name = "repository"
+    monkeypatch.setattr("command_quiver.core.sync_engine.load_sync_token", lambda: "secret")
+    engine = SyncEngine(db=Database(db_path=tmp_path / "unused.db"), settings=settings)
+
+    client = engine._create_client()
+
+    assert isinstance(client, GitHubClient)
+    assert (client._owner, client._repo, client._token) == ("owner", "repository", "secret")
+
+
+def test_sync_persists_sha_and_timestamp(
+    tmp_path: Path, isolated_config: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = Database(db_path=tmp_path / "vault.db")
+    db.initialize()
+    engine = SyncEngine(db=db, settings=Settings())
+    monkeypatch.setattr(engine, "_create_client", lambda: _FakeClient())
+
+    result = engine.sync()
+    saved = load_settings()
+
+    assert result.success is True
+    assert saved.sync.last_sha == "fakesha"
+    assert saved.sync.last_sync == engine._settings.sync.last_sync
+    assert saved.sync.last_sync
+    db.close()
 
 
 @pytest.fixture

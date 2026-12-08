@@ -51,7 +51,8 @@ object VaultCodec {
     }
 
     private fun appendPending(root: JSONObject, pending: List<Entry>, now: String): String {
-        val entries = root.optJSONArray("entries") ?: JSONArray().also { root.put("entries", it) }
+        // parseRoot ha già garantito che "entries" sia un array
+        val entries = root.getJSONArray("entries")
         val known = objects(entries).map { it.getString("uuid") }.toMutableSet()
         // Una tombstone su una voce del telefono vuol dire che era già arrivata al PC ed è stata cancellata lì
         known += objects(root.optJSONArray("tombstones")).map { it.getString("uuid") }
@@ -74,6 +75,11 @@ object VaultCodec {
             JSONObject(json)
         } catch (err: JSONException) {
             throw VaultFormatException("vault.json non è JSON valido", err)
+        }
+        // Il desktop scrive sempre format_version e entries (anche vuota): senza, non è un vault
+        // di Command Quiver e il telefono non deve leggerlo né scriverci dentro
+        if (!root.has("format_version") || root.optJSONArray("entries") == null) {
+            throw VaultFormatException("vault.json senza format_version o senza elenco delle voci")
         }
         val version = root.optInt("format_version", FORMAT_VERSION)
         if (version > FORMAT_VERSION) {

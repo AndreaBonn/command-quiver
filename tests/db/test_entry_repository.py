@@ -467,3 +467,115 @@ def test_get_all_equal_usage_returns_most_recently_used_first(
     found = entries.get_all(sort_order="usage")
 
     assert [entry.name for entry in found] == ["Zulu", "Alpha"]
+
+
+def _insert_entries(db: Database, rows: list[tuple]) -> None:
+    """Inserisce voci con i campi che governano l'ordinamento (SQL diretto, oracolo esplicito)."""
+    db.connection.executemany(
+        "INSERT INTO entries (name, content, section_id, personal_pos, use_count, created_at, uuid)"
+        " VALUES (?, 'x', ?, ?, ?, ?, ?)",
+        [
+            (n, sec, pos, uses, created, f"u-{i}")
+            for i, (n, sec, pos, uses, created) in enumerate(rows)
+        ],
+    )
+    db.connection.commit()
+
+
+def test_get_all_personal_sort_breaks_position_ties_by_name(
+    db: Database, entries: EntryRepository, sections: SectionRepository
+) -> None:
+    sec = sections.get_all()[0].id
+    _insert_entries(
+        db,
+        [
+            ("B", sec, 0, 0, "2025-01-01T00:00:00+00:00"),
+            ("Z", sec, 1, 0, "2025-01-01T00:00:00+00:00"),
+            ("C", sec, 0, 0, "2025-01-01T00:00:00+00:00"),
+            ("A", sec, 0, 0, "2025-01-01T00:00:00+00:00"),
+        ],
+    )
+
+    result = entries.get_all(sort_order="personal")
+
+    assert [e.name for e in result] == ["A", "B", "C", "Z"]
+
+
+def test_get_all_usage_sort_orders_never_used_entries_by_name(
+    db: Database, entries: EntryRepository, sections: SectionRepository
+) -> None:
+    sec = sections.get_all()[0].id
+    _insert_entries(
+        db,
+        [
+            ("C", sec, 0, 0, "2025-01-01T00:00:00+00:00"),
+            ("A", sec, 1, 0, "2025-01-01T00:00:00+00:00"),
+            ("Used", sec, 2, 4, "2025-01-01T00:00:00+00:00"),
+            ("B", sec, 3, 0, "2025-01-01T00:00:00+00:00"),
+        ],
+    )
+
+    result = entries.get_all(sort_order="usage")
+
+    assert [e.name for e in result] == ["Used", "A", "B", "C"]
+
+
+def test_get_all_default_and_unknown_sort_show_newest_first(
+    db: Database, entries: EntryRepository, sections: SectionRepository
+) -> None:
+    sec = sections.get_all()[0].id
+    _insert_entries(
+        db,
+        [
+            ("middle", sec, 0, 0, "2025-02-01T00:00:00+00:00"),
+            ("oldest", sec, 1, 0, "2025-01-01T00:00:00+00:00"),
+            ("newest", sec, 2, 0, "2025-03-01T00:00:00+00:00"),
+        ],
+    )
+    newest_first = ["newest", "middle", "oldest"]
+
+    assert [e.name for e in entries.get_all()] == newest_first
+    assert [e.name for e in entries.get_all(sort_order="no_such_order")] == newest_first
+    # Positivo appaiato: l'ordine cronologico crescente è davvero l'inverso
+    assert [e.name for e in entries.get_all(sort_order="chronological_asc")] == newest_first[::-1]
+
+
+def test_get_all_without_limit_returns_at_most_500_entries(
+    db: Database, entries: EntryRepository, sections: SectionRepository
+) -> None:
+    sec = sections.get_all()[0].id
+    _insert_entries(db, [(f"n{i:03d}", sec, i, 0, "2025-01-01T00:00:00+00:00") for i in range(501)])
+
+    assert len(entries.get_all()) == 500
+    assert len(entries.get_all(limit=501)) == 501
+
+
+def test_entry_without_section_reports_generale_as_section_name(
+    db: Database, entries: EntryRepository, sections: SectionRepository
+) -> None:
+    git = next(s for s in sections.get_all() if s.name == "Git")
+    _insert_entries(
+        db,
+        [
+            ("orphan", None, 0, 0, "2025-01-01T00:00:00+00:00"),
+            ("placed", git.id, 0, 0, "2025-01-02T00:00:00+00:00"),
+        ],
+    )
+
+    by_name = {e.name: e.section_name for e in entries.get_all()}
+
+    assert by_name == {"orphan": "Generale", "placed": "Git"}
+
+
+def test_get_all_unlimited_returns_every_entry_beyond_default_limit(
+    entries: EntryRepository, sections: SectionRepository
+) -> None:
+    section_id = sections.get_all()[0].id
+    total = EntryRepository.DEFAULT_LIMIT + 1
+    for i in range(total):
+        entries.create(
+            EntryCreate(name=f"voce {i}", content="echo", section_id=section_id, type="shell")
+        )
+
+    assert len(entries.get_all()) == EntryRepository.DEFAULT_LIMIT
+    assert len(entries.get_all(limit=EntryRepository.UNLIMITED)) == total

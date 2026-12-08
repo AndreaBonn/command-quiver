@@ -8,7 +8,7 @@ from command_quiver.core.i18n import init as i18n_init
 from command_quiver.core.settings import Settings
 from command_quiver.db.entry_repository import EntryRepository
 from command_quiver.db.models import EntryCreate
-from tests.conftest import button_labelled, key_press, requires_display, run_loop_for, wait_until
+from tests.conftest import button_labelled, key_press, requires_display, wait_until
 from tests.ui.conftest import add_shell_entry, delete_from_editor, shown_names, toplevels
 
 
@@ -48,17 +48,20 @@ class TestSearch:
     def test_cancel_pending_timers_drops_a_search_still_debouncing(
         self, make_sidebar, db_for_ui
     ) -> None:
-        from command_quiver.ui.search_bar import _SEARCH_DEBOUNCE_MS
+        from gi.repository import GLib
 
         add_shell_entry(db_for_ui, "Alpha")
         add_shell_entry(db_for_ui, "Beta")
         sidebar = make_sidebar()
         sidebar._search_entry.set_text("alp")
-        run_loop_for(sidebar._search_entry.get_search_delay() + 60)
+        source_id = sidebar._sort_bar._debounce_id
+        assert source_id != 0
+        assert GLib.MainContext.default().find_source_by_id(source_id) is not None
 
         sidebar.cancel_pending_timers()
 
-        run_loop_for(_SEARCH_DEBOUNCE_MS + 200)
+        assert sidebar._sort_bar._debounce_id == 0
+        assert GLib.MainContext.default().find_source_by_id(source_id) is None
         assert sorted(shown_names(sidebar)) == ["Alpha", "Beta"]
 
     def test_cancel_pending_timers_makes_a_pending_delete_final(
@@ -183,3 +186,17 @@ class TestEntrySignals:
 
         repo = EntryRepository(db_for_ui.connection)
         assert (repo.get_by_id(first).use_count, repo.get_by_id(second).use_count) == (0, 1)
+
+
+@requires_display
+def test_enable_sync_without_callback_updates_status(make_sidebar) -> None:
+    from command_quiver.ui.sync_dialog import SyncSetupDialog
+
+    sidebar = make_sidebar()
+    before = toplevels()
+    sidebar.activate_action("win.sync", None)
+    dialog = next(w for w in toplevels() - before if isinstance(w, SyncSetupDialog))
+    dialog._repo_entry.set_text("mrossi/vault")
+    dialog._token_entry.set_text("ghp_x")
+    button_labelled(dialog, "Attiva sincronizzazione").emit("clicked")
+    assert sidebar._status_bar.text == "Non ancora sincronizzato"

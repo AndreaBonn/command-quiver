@@ -6,6 +6,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -29,6 +30,8 @@ class SyncSettingsTest {
     fun token_isNotStoredInPlainText() {
         settings.save(config)
         val raw = context.getSharedPreferences("sync", Context.MODE_PRIVATE).all.values.joinToString()
+        // Positiva: il file letto è quello giusto, i campi non segreti sono in chiaro
+        assertTrue(raw.contains("bonn"))
         assertFalse(raw.contains("ghp_segreto123"))
     }
 

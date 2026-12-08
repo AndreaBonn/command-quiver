@@ -10,6 +10,7 @@ from command_quiver.core.settings import (
     save_settings,
 )
 from command_quiver.core.sync_merge import (
+    TOMBSTONE_MAX_AGE_DAYS,
     RemoteChangePlan,
     build_sync_state,
     count_pushed,
@@ -155,7 +156,7 @@ class SyncEngine:
         self._settings.sync.last_sha = new_sha
         self._settings.sync.last_sync = datetime.now().isoformat()
         save_settings(self._settings)
-        self._tombstone_repo.cleanup(max_age_days=90)
+        self._tombstone_repo.cleanup(max_age_days=TOMBSTONE_MAX_AGE_DAYS)
         if not result.message:
             result.message = "Sync completato"
         logger.info(

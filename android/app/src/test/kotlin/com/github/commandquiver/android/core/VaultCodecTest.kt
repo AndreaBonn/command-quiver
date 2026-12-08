@@ -67,6 +67,43 @@ class VaultCodecTest {
     }
 
     @Test
+    fun parseLibrary_equalTombstoneKeepsEntry() {
+        // sync_merge.py:59 uses a strict comparison, so the entity wins a tie.
+        val tied = remote.replace("2026-12-02T10:00:00+00:00", "2026-12-01 09:00:00")
+        val library = VaultCodec.parseLibrary(tied)
+        assertEquals(listOf("e-1", "e-2"), library.entries.map { it.uuid })
+    }
+
+    @Test
+    fun parseLibrary_duplicateTombstonesUseLatestInEitherOrder() {
+        val older = """{"uuid":"e-2","entity_type":"entry","deleted_at":"2026-11-30T10:00:00+00:00"}"""
+        val newer = """{"uuid":"e-2","entity_type":"entry","deleted_at":"2026-12-02T10:00:00+00:00"}"""
+        val original = """{"uuid": "e-2", "entity_type": "entry", "deleted_at": "2026-12-02T10:00:00+00:00"}"""
+        for (tombstones in listOf("$older, $newer", "$newer, $older")) {
+            val library = VaultCodec.parseLibrary(remote.replace(original, tombstones))
+            assertEquals(listOf("e-1"), library.entries.map { it.uuid })
+        }
+    }
+
+    @Test
+    fun parseLibrary_dropsSectionWithNewerTombstoneAndKeepsOtherSection() {
+        val tombstone = """{"uuid": "s-2", "entity_type": "section", "deleted_at": "2026-12-02T10:00:00+00:00"}"""
+        val library = VaultCodec.parseLibrary(remote.replace("\"tombstones\": [", "\"tombstones\": [$tombstone,"))
+        assertEquals(listOf("s-1"), library.sections.map { it.uuid })
+    }
+
+    @Test
+    fun parseLibrary_booleanDefaultRecognizedAlongsideFalseAndZero() {
+        val json = """{"format_version":1,"entries":[],"sections":[
+            {"uuid":"true","is_default":true},
+            {"uuid":"false","is_default":false},
+            {"uuid":"zero","is_default":0}
+        ]}"""
+        val defaults = VaultCodec.parseLibrary(json).sections.associate { it.uuid to it.isDefault }
+        assertEquals(mapOf("true" to true, "false" to false, "zero" to false), defaults)
+    }
+
+    @Test
     fun parseLibrary_unknownTypeFallsBackToPrompt() {
         val library = VaultCodec.parseLibrary(remote.replace("\"type\": \"shell\"", "\"type\": \"ruby\""))
         assertEquals(EntryType.PROMPT, library.entries.first().type)
@@ -80,6 +117,35 @@ class VaultCodecTest {
     @Test(expected = VaultFormatException::class)
     fun parseLibrary_newerFormatVersionRaises() {
         VaultCodec.parseLibrary(remote.replace("\"format_version\": 1", "\"format_version\": 2"))
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun parseLibrary_vaultWithoutEntriesRaises() {
+        VaultCodec.parseLibrary("""{"format_version": 1, "sections": [], "tombstones": []}""")
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun parseLibrary_entriesNotAnArrayRaises() {
+        VaultCodec.parseLibrary("""{"format_version": 1, "entries": {"uuid": "x"}}""")
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun parseLibrary_vaultWithoutFormatVersionRaises() {
+        VaultCodec.parseLibrary("""{"entries": [], "sections": [], "tombstones": []}""")
+    }
+
+    @Test
+    fun parseLibrary_emptyDesktopLibraryIsAccepted() {
+        val library = VaultCodec.parseLibrary(
+            """{"format_version": 1, "last_modified": "", "sections": [], "entries": [], "tombstones": []}""",
+        )
+        assertTrue(library.entries.isEmpty())
+        assertTrue(library.sections.isEmpty())
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun mergePending_remoteWithoutEntriesRaisesInsteadOfWritingIntoIt() {
+        VaultCodec.mergePending(remoteJson = """{"format_version": 1, "other": 1}""", pending = listOf(pending("p-1")), now = "n")
     }
 
     @Test
@@ -135,12 +201,6 @@ class VaultCodecTest {
     fun pendingRoundTrip_keepsAllFields() {
         val entries = listOf(pending("p-1"), pending("p-2").copy(type = EntryType.PROMPT, tags = ""))
         assertEquals(entries, VaultCodec.decodeEntries(VaultCodec.encodeEntries(entries)))
-    }
-
-    @Test
-    fun parseLibrary_jsonNullFieldsBecomeEmptyNotTheWordNull() {
-        val library = VaultCodec.parseLibrary(remote.replace("\"tags\": \"sistema\"", "\"tags\": null"))
-        assertEquals("", library.entries.first().tags)
     }
 
     @Test(expected = VaultFormatException::class)

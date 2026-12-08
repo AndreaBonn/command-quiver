@@ -84,6 +84,25 @@ def test_failure_offers_details() -> None:
     assert view.action == "Dettagli"
 
 
+def test_pending_wins_over_previous_failure() -> None:
+    """Voluto: durante una nuova sync l'errore precedente non resta in primo piano."""
+    failed = SyncResult(success=False, entries_pulled=0, entries_pushed=0)
+
+    view = _describe(pending=True, last_sync=FIVE_MIN_AGO, outcome=failed)
+
+    assert view.state is SyncState.PENDING
+    assert view.action == ""
+
+
+def test_failure_returns_once_the_new_sync_is_no_longer_pending() -> None:
+    """Appaiato: finita la sync, lo stesso esito fallito torna visibile."""
+    failed = SyncResult(success=False, entries_pulled=0, entries_pushed=0)
+
+    view = _describe(pending=False, last_sync=FIVE_MIN_AGO, outcome=failed)
+
+    assert view.state is SyncState.ERROR
+
+
 def test_disabled_while_pending_still_says_local() -> None:
     view = _describe(enabled=False, pending=True)
 

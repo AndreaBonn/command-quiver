@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk
 
-from command_quiver.core.i18n import get_language, t
+from command_quiver.core.i18n import get_language, t, t_plural
 from command_quiver.core.library_io import InvalidExportError, parse_import, serialize_export
 from command_quiver.core.samples import sample_entries
 from command_quiver.db.entry_import import import_entries
@@ -83,7 +83,7 @@ def export_library(
             logger.exception("Export fallito: %s", path)
             on_message(t("toast.export_failed"))
             return
-        on_message(t("toast.exported", count=len(entries)))
+        on_message(t_plural("toast.exported", count=len(entries)))
 
     dialog.save(window, None, on_chosen)
 
@@ -109,6 +109,6 @@ def import_library(
             on_done(t("toast.import_failed"), False)
             return
         count = import_entries(data=entries, entry_repo=entry_repo, section_repo=section_repo)
-        on_done(t("toast.imported", count=count), count > 0)
+        on_done(t_plural("toast.imported", count=count), count > 0)
 
     dialog.open(window, None, on_chosen)

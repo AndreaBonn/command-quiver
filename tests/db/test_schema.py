@@ -143,3 +143,20 @@ def test_seed_if_empty_populated_sections_keep_original_names(
     assert [
         row[0] for row in connection.execute("SELECT name FROM sections ORDER BY position")
     ] == ["Comandi shell", "Prompt AI", "Git", "Generale"]
+
+
+def test_build_schema_legacy_v0_marks_generale_as_default(
+    connection: sqlite3.Connection,
+) -> None:
+    """Libreria precedente al flag is_default: dopo la migrazione "Generale" è la predefinita."""
+    connection.executescript(
+        "CREATE TABLE sections (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,"
+        " icon TEXT DEFAULT 'folder', position INTEGER NOT NULL DEFAULT 0,"
+        " created_at DATETIME DEFAULT CURRENT_TIMESTAMP);"
+        "INSERT INTO sections (name, position) VALUES ('Git', 0), ('Generale', 1);"
+    )
+
+    build_schema(connection, language="it")
+
+    flags = dict(connection.execute("SELECT name, is_default FROM sections").fetchall())
+    assert flags == {"Git": 0, "Generale": 1}

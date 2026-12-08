@@ -14,6 +14,26 @@ from tests.conftest import requires_display, wait_until
 _EXECUTE = "command_quiver.ui.entry_list.execute_in_terminal"
 
 
+@requires_display
+def test_request_run_dialog_confirmation_records_entry_id(gtk_init) -> None:
+    from gi.repository import Gtk
+
+    from command_quiver.ui.run_confirm import RunConfirmDialog, request_run
+
+    on_use = MagicMock()
+    before = set(Gtk.Window.list_toplevels())
+    with patch(_EXECUTE) as execute:
+        request_run(Gtk.Window(), _entry(), Settings(), on_use)
+        dialog = next(
+            w
+            for w in Gtk.Window.list_toplevels()
+            if isinstance(w, RunConfirmDialog) and w not in before
+        )
+        _button(dialog, "Esegui").emit("clicked")
+    execute.assert_called_once_with("echo hello")
+    on_use.assert_called_once_with(7)
+
+
 @pytest.fixture(autouse=True)
 def italian() -> None:
     i18n.init("it")
@@ -258,6 +278,56 @@ class TestRunConfirmDialog:
         assert 0 < len(previews[0]) < 2000
         assert set(previews[0]) == {"x"}  # prefisso del comando, non altro testo
 
+    def test_dialog_long_token_without_spaces_wraps_like_spaced_text(self, gtk_init) -> None:
+        # Un URL o un base64 senza spazi non deve allargare il dialog oltre lo schermo
+        from gi.repository import Gtk
+
+        token, _ = self._dialog(content="curl https://x.example/" + "a" * 680)
+        spaced, _ = self._dialog(content="echo " + " ".join(["parola"] * 100))
+
+        def minimum_width(dialog) -> int:
+            # La finestra resta a default_width (460) solo se il contenuto ci sta al minimo
+            return dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+
+        assert minimum_width(spaced) <= 460
+        assert minimum_width(token) <= 460
+
+    @pytest.mark.parametrize("shown", ["name", "command"])
+    def test_dialog_breaks_long_text_without_showing_hyphens(self, gtk_init, shown) -> None:
+        # Un trattino a fine riga sembrerebbe parte del comando che sta per essere eseguito
+        from gi.repository import Gtk
+
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        name, content = "n" * 100, "curl https://x.example/" + "a" * 680
+        dialog = RunConfirmDialog(
+            parent=Gtk.Window(),
+            entry=Entry(id=7, name=name, content=content, type="shell"),
+            on_confirm=MagicMock(),
+        )
+        text = name if shown == "name" else content[:600]
+
+        label = next(
+            w for w in _descendants(dialog) if isinstance(w, Gtk.Label) and w.get_label() == text
+        )
+        attributes = label.get_attributes()
+
+        assert attributes is not None
+        assert "insert-hyphens false" in attributes.to_string()
+
+    def test_dialog_long_name_without_spaces_keeps_default_width(self, gtk_init) -> None:
+        from gi.repository import Gtk
+
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        dialog = RunConfirmDialog(
+            parent=Gtk.Window(),
+            entry=Entry(id=7, name="n" * 100, content="ls", type="shell"),
+            on_confirm=MagicMock(),
+        )
+
+        assert dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 460
+
     def test_dialog_confirm_without_checkbox_reports_remember_false(self, gtk_init) -> None:
         dialog, on_confirm = self._dialog()
 
@@ -336,3 +406,46 @@ class TestRunConfirmDialog:
         dialog.confirm()
 
         assert not dialog.get_visible()
+
+
+@requires_display
+class TestPreviewTruncation:
+    def test_long_command_shows_exact_count_of_hidden_characters(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        content = "a" * 650
+        dialog = RunConfirmDialog(
+            parent=None, entry=_entry(content=content), on_confirm=MagicMock()
+        )
+        labels = _labels(dialog)
+        assert "a" * 600 in labels
+        assert "… (+50 caratteri non mostrati)" in labels
+
+    def test_long_command_indicator_in_english(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        i18n.init("en")
+        dialog = RunConfirmDialog(
+            parent=None, entry=_entry(content="b" * 601), on_confirm=MagicMock()
+        )
+        assert "… (+1 more characters)" in _labels(dialog)
+
+    def test_command_at_limit_has_no_indicator(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        dialog = RunConfirmDialog(
+            parent=None, entry=_entry(content="a" * 600), on_confirm=MagicMock()
+        )
+        labels = _labels(dialog)
+        assert "a" * 600 in labels
+        assert not any("non mostrati" in label for label in labels)
+
+    def test_confirm_executes_full_content_not_preview(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        on_confirm = MagicMock()
+        entry = _entry(content="c" * 650)
+        dialog = RunConfirmDialog(parent=None, entry=entry, on_confirm=on_confirm)
+        dialog.confirm()
+        confirmed = on_confirm.call_args.args[0]
+        assert len(confirmed.content) == 650

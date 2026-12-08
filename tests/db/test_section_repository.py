@@ -351,3 +351,38 @@ def test_get_by_name_accented_name_ignores_case(sections: SectionRepository) -> 
     found = sections.get_by_name(name="élite")
 
     assert found.id == created.id
+
+
+def test_get_all_counts_zero_entries_for_empty_section_and_real_count_otherwise(
+    sections: SectionRepository, entries: EntryRepository
+) -> None:
+    empty = sections.create("Vuota")
+    full = sections.create("Piena")
+    for name in ("uno", "due"):
+        entries.create(EntryCreate(name=name, content="x", section_id=full.id))
+
+    counts = {s.name: s.entry_count for s in sections.get_all()}
+
+    assert counts["Vuota"] == 0
+    assert counts["Piena"] == 2
+    assert empty.id != full.id
+
+
+def test_rename_to_same_name_with_different_case_succeeds(sections: SectionRepository) -> None:
+    docker = sections.create("Docker")
+
+    assert sections.rename(section_id=docker.id, new_name="DOCKER") is True
+
+    assert sections.get_by_id(section_id=docker.id).name == "DOCKER"
+    # Positivo appaiato: il nome di un'altra sezione resta vietato
+    with pytest.raises(DuplicateSectionError):
+        sections.rename(section_id=docker.id, new_name="git")
+
+
+def test_rename_unknown_section_returns_false(sections: SectionRepository) -> None:
+    existing = sections.create("Docker")
+
+    assert sections.rename(section_id=999_999, new_name="Altro") is False
+
+    assert sections.rename(section_id=existing.id, new_name="Podman") is True
+    assert sections.get_by_id(section_id=existing.id).name == "Podman"

@@ -209,7 +209,7 @@ def _apply_migration(connection: sqlite3.Connection, version: int, sql: str) -> 
     """Applica una migrazione tollerando le colonne già presenti."""
     if version == 2:
         migrate_v2(connection)
-    elif sql:
+    else:
         try:
             connection.executescript(sql)
         except sqlite3.OperationalError as err:

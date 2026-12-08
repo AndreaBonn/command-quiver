@@ -627,3 +627,143 @@ def test_sync_success_records_parseable_last_sync(device: Device, remote: FakeRe
         result.success
         and before <= datetime.fromisoformat(settings.sync.last_sync) <= datetime.now()
     )
+
+
+def test_sync_keeps_89_day_tombstone(device: Device) -> None:
+    tombstones = TombstoneRepository(connection=device.db.connection)
+    deleted_at = (datetime.now(timezone.utc) - timedelta(days=89)).isoformat()
+    tombstones.add(tombstone_uuid="kept", entity_type="entry", deleted_at=deleted_at)
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert [(item["uuid"], item["deleted_at"]) for item in tombstones.get_all()] == [
+        ("kept", deleted_at)
+    ]
+
+
+def test_sync_uses_custom_path_for_read_and_write(device: Device) -> None:
+    class RecordingRemote(FakeRemote):
+        def __init__(self) -> None:
+            super().__init__()
+            self.paths: list[tuple[str, str]] = []
+
+        def get_file(self, path: str) -> FileContent | None:
+            self.paths.append(("read", path))
+            return super().get_file(path=path)
+
+        def put_file(self, path: str, content: str, sha: str = "") -> str:
+            self.paths.append(("write", path))
+            return super().put_file(path=path, content=content, sha=sha)
+
+    remote = RecordingRemote()
+    device.engine._create_client = lambda: remote
+    device.engine._settings.sync.file_path = "x/y.json"
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert remote.paths == [("read", "x/y.json"), ("write", "x/y.json")]
+
+
+def test_sync_preserves_remote_tombstone_timestamp(device: Device, remote: FakeRemote) -> None:
+    device.engine.sync()
+    remote.edit(tombstones=[{"uuid": "deleted", "entity_type": "entry", "deleted_at": _PAST}])
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    tombstones = TombstoneRepository(connection=device.db.connection).get_all()
+    assert [(item["uuid"], item["deleted_at"]) for item in tombstones] == [("deleted", _PAST)]
+
+
+def test_sync_remote_entry_without_type_defaults_to_prompt(
+    device: Device, remote: FakeRemote
+) -> None:
+    device.engine.sync()
+    entry = _remote_entry(entry_uuid="untyped", updated_at=_PAST)
+    del entry["type"]
+    remote.edit(entries=[entry])
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert device.sync_repo.get_entry_by_uuid(entry_uuid="untyped").type == "prompt"
+
+
+def test_sync_drops_expired_remote_tombstone_from_pushed_vault(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P3: il vault non conserva per sempre le tombstone oltre i 90 giorni."""
+    now = datetime.now(timezone.utc)
+    device.engine.sync()
+    remote.edit(
+        tombstones=[
+            {
+                "uuid": "old",
+                "entity_type": "entry",
+                "deleted_at": (now - timedelta(days=120)).isoformat(),
+            },
+            {
+                "uuid": "recent",
+                "entity_type": "entry",
+                "deleted_at": (now - timedelta(days=10)).isoformat(),
+            },
+        ]
+    )
+
+    device.engine.sync()
+
+    assert _remote_tombstone_uuids(remote) == {"recent"}
+    assert _local_tombstone_uuids(device) == {"recent"}
+
+
+def test_sync_recent_remote_tombstone_still_deletes_entry_and_stays_in_vault(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P3, caso positivo: una tombstone recente continua a propagare la cancellazione."""
+    entry_uuid = device.add_entry("da cancellare")
+    old_edit = (datetime.now(timezone.utc) - timedelta(days=20)).isoformat()
+    device.set_entry_updated_at(entry_uuid=entry_uuid, updated_at=old_edit)
+    device.engine.sync()
+    deleted_at = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    remote.edit(tombstones=[{"uuid": entry_uuid, "entity_type": "entry", "deleted_at": deleted_at}])
+
+    device.engine.sync()
+
+    assert entry_uuid not in device.entry_uuids()
+    assert entry_uuid not in _remote_entry_uuids(remote)
+    assert _remote_tombstone_uuids(remote) == {entry_uuid}
+
+
+def test_sync_remote_section_named_like_local_one_with_other_case_does_not_crash(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P4: una sezione remota 'DOCKER' con uuid diverso da 'docker' locale."""
+    device.sections.create(name="docker")
+    device.engine.sync()
+    sections = remote.state["sections"]
+    remote.edit(sections=[*sections, _remote_section("s-up", "DOCKER", _PAST_LATER)])
+
+    result = device.engine.sync()
+
+    assert result.success is True
+
+
+def test_sync_remote_rename_onto_local_name_with_other_case_does_not_crash(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P4: rinomina remota 'Utility' -> 'DOCKER' mentre in locale esiste 'docker'."""
+    device.sections.create(name="docker")
+    utility = device.sections.create(name="Utility")
+    device.engine.sync()
+    sections = [
+        {**s, "name": "DOCKER", "updated_at": _PAST_LATER} if s["uuid"] == utility.uuid else s
+        for s in remote.state["sections"]
+    ]
+    remote.edit(sections=sections)
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert device.sync_repo.get_section_by_uuid(utility.uuid).name == "Utility"

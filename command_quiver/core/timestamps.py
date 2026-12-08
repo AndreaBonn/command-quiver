@@ -34,7 +34,9 @@ def parse_timestamp(value: str | None) -> datetime:
     if not value:
         return _OLDEST
     try:
-        moment = datetime.fromisoformat(value)
+        # Python 3.10 non legge il suffisso "Z" (UTC): lo riscrive come offset
+        normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+        moment = datetime.fromisoformat(normalized)
     except ValueError:
         # Un valore corrotto perde ogni confronto last-write-wins: va lasciata traccia
         logger.warning("Timestamp non leggibile, trattato come il più vecchio: %r", value)

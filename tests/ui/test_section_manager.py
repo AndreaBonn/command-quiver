@@ -66,6 +66,32 @@ class TestSectionCreateDialog:
         assert dialog._error_label.get_visible() is True
         assert "già esistente" in dialog._error_label.get_label()
 
+    def test_enter_in_the_name_field_confirms_and_closes(self, gtk_init) -> None:
+        mock_create = MagicMock(return_value=None)
+        dialog = self._create_dialog(on_create=mock_create)
+        dialog.present()
+        dialog._name_entry.set_text("Docker")
+        assert dialog.get_visible() is True
+
+        dialog._name_entry.emit("activate")
+
+        mock_create.assert_called_once_with("Docker")
+        assert dialog.get_visible() is False
+
+    def test_cancel_button_closes_without_creating(self, gtk_init) -> None:
+        from tests.conftest import button_labelled
+
+        mock_create = MagicMock()
+        dialog = self._create_dialog(on_create=mock_create)
+        dialog.present()
+        dialog._name_entry.set_text("Docker")
+        assert dialog.get_visible() is True
+
+        button_labelled(dialog, "Annulla").emit("clicked")
+
+        assert dialog.get_visible() is False
+        mock_create.assert_not_called()
+
 
 @requires_display
 class TestSectionRenameDialog:
@@ -114,9 +140,11 @@ class TestSectionRenameDialog:
         mock_rename = MagicMock()
         section = Section(id=1, name="Same", position=0)
         dialog = self._create_dialog(section=section, on_rename=mock_rename)
+        dialog.present()
         # Nome invariato
-        dialog._do_confirm()
+        dialog._name_entry.emit("activate")
         mock_rename.assert_not_called()
+        assert dialog.get_visible() is False
 
     def test_does_not_rename_empty_name(self, gtk_init) -> None:
         mock_rename = MagicMock()

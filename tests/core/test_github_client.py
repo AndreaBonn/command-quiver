@@ -30,8 +30,16 @@ def _client_raising(monkeypatch: pytest.MonkeyPatch, error: Exception | None, re
     return client
 
 
-def test_check_connection_missing_fields() -> None:
-    client = GitHubClient(token="", owner="mrossi", repo="vault")
+@pytest.mark.parametrize("field", ["token", "owner", "repo"])
+def test_check_connection_missing_fields(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
+    values = {"token": "tok", "owner": "mrossi", "repo": "vault"}
+    values[field] = ""
+    client = GitHubClient(**values)
+
+    def no_network(method: str, path: str, body: dict | None = None):
+        raise AssertionError("a client without credentials must not call GitHub")
+
+    monkeypatch.setattr(client, "_request", no_network)
     assert client.check_connection() is ConnectionStatus.MISSING_FIELDS
 
 
@@ -81,13 +89,19 @@ def test_check_connection_unexpected_errors_do_not_escape(
     assert client.check_connection() is ConnectionStatus.NETWORK
 
 
-def _fake_urlopen(monkeypatch: pytest.MonkeyPatch, *responses: dict | Exception | None) -> list:
+def _fake_urlopen(
+    monkeypatch: pytest.MonkeyPatch,
+    *responses: dict | Exception | None,
+    timeouts: list[int | None] | None = None,
+) -> list:
     """Sostituisce urlopen: registra le richieste e risponde con i JSON (o errori) dati."""
     requests: list[Request] = []
     replies = iter(responses)
 
     def fake_urlopen(request: Request, *, timeout: int) -> BytesIO:
         requests.append(request)
+        if timeouts is not None:
+            timeouts.append(timeout)
         reply = next(replies)
         if isinstance(reply, Exception):
             raise reply
@@ -95,6 +109,23 @@ def _fake_urlopen(monkeypatch: pytest.MonkeyPatch, *responses: dict | Exception 
 
     monkeypatch.setattr("command_quiver.core.github_client.urlopen", fake_urlopen)
     return requests
+
+
+def test_requests_use_30_second_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    timeouts: list[int | None] = []
+    _fake_urlopen(
+        monkeypatch,
+        {"id": 1},
+        {"content": "e30=", "sha": "s"},
+        {"content": {"sha": "new"}},
+        timeouts=timeouts,
+    )
+    client = GitHubClient(token="tok", owner="bonn", repo="vault")
+
+    assert client.check_connection() is ConnectionStatus.OK
+    assert client.get_file(path="vault.json") == FileContent(content="{}", sha="s")
+    assert client.put_file(path="vault.json", content="{}") == "new"
+    assert timeouts == [30, 30, 30]
 
 
 def _http_error(code: int, body: BytesIO | None = None) -> HTTPError:

@@ -85,3 +85,11 @@ def t(key: str, **kwargs: str | int) -> str:
             return text
 
     return text
+
+
+def t_plural(key: str, count: int, **kwargs: str | int) -> str:
+    """Traduce ``key`` al plurale, o ``key + "_one"`` quando ``count`` vale 1.
+
+    Il conteggio è disponibile nel testo come ``{count}``.
+    """
+    return t(f"{key}_one" if count == 1 else key, count=count, **kwargs)

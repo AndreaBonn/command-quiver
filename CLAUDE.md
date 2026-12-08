@@ -74,6 +74,8 @@ command_quiver/
 - Single instance: GtkApplication + D-Bus (FLAGS_NONE)
 - Backup auto DB: ogni 5 avvii, max 3 copie
 - Chiusura finestra (X o Ctrl+Q) = termina l'app, con sync finale e salvataggio stato.
+  Se una sync è già in corso la attende (stesso timeout di 5 s, mai interrotta), poi fa la finale
+  col tempo che resta; a timeout scaduto esce senza avviarne un'altra (warning nel log)
   Esc svuota la ricerca e non chiude l'app (proposta UX M15, 2026-10-19)
 - Sezioni iniziali create solo su DB vuoto, nella lingua delle impostazioni; "Generale"
   non si traduce (il codice la usa come fallback per nome)
@@ -84,7 +86,8 @@ command_quiver/
 Sincronizzazione via GitHub private repo (Contents API, solo stdlib urllib).
 - UUID su ogni entry/section per identita cross-device
 - Merge strategy: last-write-wins basato su updated_at
-- Tombstones per propagare cancellazioni (cleanup 90gg)
+- Tombstones per propagare cancellazioni (cleanup 90gg, anche nel vault remoto: un dispositivo
+  offline per più di 90 giorni può far ricomparire voci cancellate nel frattempo)
 - Sync: all'avvio (pull+merge), debounced 30s dopo CRUD, alla chiusura
 - Token GitHub in file separato con permessi 600
 

@@ -83,3 +83,49 @@ def test_parse_timestamp_missing_value_is_not_logged(
         parse_timestamp(value)
 
     assert caplog.records == []
+
+
+def test_parse_timestamp_z_suffix_is_read_as_utc() -> None:
+    # "Z" è UTC in ISO 8601: Python 3.10 non lo legge con fromisoformat
+    parsed = parse_timestamp("2026-01-02T00:00:00Z")
+
+    assert parsed == datetime(2026, 1, 2, tzinfo=timezone.utc)
+
+
+def test_parse_timestamp_z_suffix_wins_last_write_wins_against_older_offset_form() -> None:
+    newer_z = parse_timestamp("2026-01-02T00:00:00Z")
+    older_offset = parse_timestamp("2026-01-01T00:00:00+00:00")
+
+    assert newer_z > older_offset
+
+
+def test_parse_timestamp_z_suffix_is_not_logged_as_unreadable(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="command_quiver.core.timestamps"):
+        parse_timestamp("2026-01-02T00:00:00Z")
+
+    assert caplog.records == []
+
+
+class _Py310Datetime(datetime):
+    """fromisoformat come su Python 3.10, il minimo supportato: rifiuta il suffisso "Z"."""
+
+    @classmethod
+    def fromisoformat(cls, date_string: str) -> datetime:
+        if date_string.endswith(("Z", "z")):
+            raise ValueError(f"Invalid isoformat string: {date_string!r}")
+        return super().fromisoformat(date_string)
+
+
+def test_parse_timestamp_z_suffix_is_read_as_utc_on_python_310(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # CI e sviluppo girano su 3.12, dove "Z" è già accettato: senza simulare la 3.10
+    # la regressione non andrebbe mai rossa in nessun ambiente
+    from command_quiver.core import timestamps
+
+    monkeypatch.setattr(timestamps, "datetime", _Py310Datetime)
+
+    assert parse_timestamp("2026-01-02T00:00:00Z") == datetime(2026, 1, 2, tzinfo=timezone.utc)
+    assert parse_timestamp("2026-01-02T00:00:00+00:00") == datetime(2026, 1, 2, tzinfo=timezone.utc)

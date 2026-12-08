@@ -173,6 +173,7 @@ class SidebarPanel(Gtk.Window):
             section_id=self._section_panel.current_section_id,
             search=self._search_text,
             sort_order=sort_order,
+            limit=EntryRepository.UNLIMITED,
         )
         entries = [e for e in entries if e.id != self._library.pending_delete.entry_id]
         empty_state = None if entries else self._build_empty_state()

@@ -4,8 +4,12 @@ import com.github.commandquiver.android.sync.FakeGitHub.Companion.TARGET
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class GitHubClientTest {
 
@@ -131,5 +135,70 @@ class GitHubClientTest {
         github.close()
         val offline = GitHubClient(baseUrl = "http://127.0.0.1:$port", token = FakeGitHub.TOKEN, timeoutMs = 2_000)
         assertFailsWith(GitHubErrorKind.NETWORK) { offline.getFile(TARGET) }
+    }
+
+    @Test
+    fun getFile_unresponsiveServerTimesOut() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        github.onRequest = { entered.countDown(); release.await() }
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val result = executor.submit<GitHubErrorKind> {
+                try {
+                    GitHubClient(github.baseUrl, FakeGitHub.TOKEN, timeoutMs = 200).getFile(TARGET)
+                    throw AssertionError("Expected network error")
+                } catch (err: GitHubException) { err.kind }
+            }
+            assertTrue(entered.await(2, TimeUnit.SECONDS))
+            assertEquals(GitHubErrorKind.NETWORK, result.get(3, TimeUnit.SECONDS))
+        } finally {
+            release.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun getFile_nonBase64EncodingIsTooLarge() {
+        github.nextResponse = Triple(200, emptyMap(), """{"encoding":"none","content":"eA==","sha":"s"}""")
+        assertFailsWith(GitHubErrorKind.TOO_LARGE) { client.getFile(TARGET) }
+        github.write("vault.json", "x")
+        assertEquals("x", client.getFile(TARGET)!!.content)
+    }
+
+    @Test
+    fun getFile_invalidResponsesAreUnknown() {
+        val bodies = listOf("<html>bad</html>",
+            """{"encoding":"base64","content":"a","sha":"s"}""",
+            """{"encoding":"base64","content":"eA=="}""")
+        bodies.forEach { body ->
+            github.nextResponse = Triple(200, emptyMap(), body)
+            assertFailsWith(GitHubErrorKind.UNKNOWN) { client.getFile(TARGET) }
+        }
+        github.write("vault.json", "x")
+        assertEquals("x", client.getFile(TARGET)!!.content)
+    }
+
+    @Test
+    fun forbiddenWithRetryAfterIsRateLimited() {
+        github.nextResponse = Triple(403, mapOf("Retry-After" to "60"), "{}")
+        assertFailsWith(GitHubErrorKind.RATE_LIMITED) { client.getFile(TARGET) }
+        github.nextResponse = Triple(403, emptyMap(), "{}")
+        assertFailsWith(GitHubErrorKind.FORBIDDEN) { client.getFile(TARGET) }
+    }
+
+    @Test
+    fun redirectsAreReportedAsMoved() {
+        listOf(301, 307, 308).forEach { status ->
+            github.nextResponse = Triple(status, mapOf("Location" to github.baseUrl), "")
+            assertFailsWith(GitHubErrorKind.MOVED) { client.getFile(TARGET) }
+        }
+    }
+
+    @Test
+    fun requestsSendGitHubHeaders() {
+        client.checkRepo(TARGET)
+        assertEquals("CommandQuiver-Android/0.1", github.lastHeaders["user-agent"])
+        assertEquals("application/vnd.github+json", github.lastHeaders["accept"])
     }
 }

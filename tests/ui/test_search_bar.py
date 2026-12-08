@@ -1,6 +1,6 @@
 """Riga di ricerca: debounce del testo e ordinamento scelto."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -81,18 +81,75 @@ class TestSearchDebounce:
 
 
 @requires_display
-@pytest.mark.parametrize("order", ["chronological_desc", "alpha_desc", "personal", "usage"])
-def test_sort_order_reflects_the_initial_choice(gtk_init, order: str) -> None:
+@pytest.mark.parametrize(
+    ("order", "index"),
+    [("chronological_desc", 0), ("alpha_desc", 3), ("personal", 4), ("usage", 5)],
+)
+def test_sort_order_reflects_the_initial_choice(gtk_init, order: str, index: int) -> None:
     from command_quiver.ui.search_bar import SearchBar
 
-    assert SearchBar(sort_order=order, on_search=MagicMock()).sort_order == order
+    bar = SearchBar(sort_order=order, on_search=MagicMock())
+    assert (bar.sort_dropdown.get_selected(), bar.sort_order) == (index, order)
 
 
 @requires_display
 def test_sort_order_follows_the_dropdown_selection(gtk_init) -> None:
-    from command_quiver.ui.search_bar import SORT_VALUES, SearchBar
+    from command_quiver.ui.search_bar import SearchBar
 
     bar = SearchBar(sort_order="alpha_asc", on_search=MagicMock())
-    bar.sort_dropdown.set_selected(SORT_VALUES.index("usage"))
+    bar.sort_dropdown.set_selected(5)
 
     assert bar.sort_order == "usage"
+
+
+@requires_display
+def test_sort_labels_match_their_values(gtk_init) -> None:
+    from command_quiver.ui.search_bar import SearchBar
+
+    bar = SearchBar(sort_order="alpha_asc", on_search=MagicMock())
+    model = bar.sort_dropdown.get_model()
+    expected = [
+        ("Più recenti", "chronological_desc"),
+        ("Meno recenti", "chronological_asc"),
+        ("Nome A-Z", "alpha_asc"),
+        ("Nome Z-A", "alpha_desc"),
+        ("Personale", "personal"),
+        ("Più usati", "usage"),
+    ]
+    actual = []
+    for index in range(model.get_n_items()):
+        bar.sort_dropdown.set_selected(index)
+        actual.append((model.get_string(index), bar.sort_order))
+    assert actual == expected
+
+
+@requires_display
+def test_cancel_after_search_does_not_remove_expired_source(gtk_init) -> None:
+    from command_quiver.ui.search_bar import SearchBar
+
+    received = []
+    bar = SearchBar(sort_order="alpha_asc", on_search=received.append)
+    bar.entry.set_text("docker")
+    assert wait_until(lambda: received == ["docker"])
+    with patch("command_quiver.ui.search_bar.GLib.source_remove") as remove:
+        bar.cancel()
+        remove.assert_not_called()
+        bar.entry.set_text("git")
+        remove.reset_mock()  # set_text emette changed due volte (cancella+inserisce)
+        bar.cancel()
+        remove.assert_called_once()
+
+
+@requires_display
+def test_second_cancel_does_not_remove_the_same_source_twice(gtk_init) -> None:
+    from command_quiver.ui.search_bar import SearchBar
+
+    received = []
+    bar = SearchBar(sort_order="alpha_asc", on_search=received.append)
+    bar.entry.set_text("docker")
+    with patch("command_quiver.ui.search_bar.GLib.source_remove") as remove:
+        bar.cancel()
+        assert remove.call_count >= 1
+        remove.reset_mock()
+        bar.cancel()
+        remove.assert_not_called()
