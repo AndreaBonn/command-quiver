@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,13 +51,29 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun pendingEntry_showsBadge() {
+    fun pendingEntry_showsBadgeOnlyOnQueuedEntry() {
+        val synced = entry.copy(uuid = "e-2", name = "Rete")
         val state = LibraryUiState(
             loaded = true,
-            library = Library(sections = emptyList(), entries = listOf(entry)),
+            library = Library(sections = emptyList(), entries = listOf(entry, synced)),
             pending = setOf("e-1"),
         )
         compose.setContent { LibraryScreen(state = state, actions = actions()) }
+        compose.onNodeWithText("Rete").assertIsDisplayed()
+        // Caso positivo + negativo: un solo badge, quello della voce in coda, non uno per voce
         compose.onNodeWithText("Da inviare").assertIsDisplayed()
+        assertEquals(1, compose.onAllNodesWithText("Da inviare").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun syncedEntry_hasNoPendingBadge() {
+        val state = LibraryUiState(
+            loaded = true,
+            library = Library(sections = emptyList(), entries = listOf(entry)),
+            pending = emptySet(),
+        )
+        compose.setContent { LibraryScreen(state = state, actions = actions()) }
+        compose.onNodeWithText("Disco").assertIsDisplayed()
+        compose.onNodeWithText("Da inviare").assertDoesNotExist()
     }
 }

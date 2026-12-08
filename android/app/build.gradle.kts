@@ -106,4 +106,6 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    // Already on the test runtime classpath via ui-test-junit4; declared to close the keyboard in tests
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
 }
