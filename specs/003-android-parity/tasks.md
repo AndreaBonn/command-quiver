@@ -166,7 +166,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 - [ ] B6 Lo snackbar Annulla aspetta un messaggio già a schermo sullo stesso `SnackbarHostState` e può non comparire mai (CR-D6). Fix: chiudere il messaggio corrente prima di mostrare l'Annulla | dip: T020
   verify: test Compose: messaggio a schermo, poi eliminazione, lo snackbar Annulla compare subito; rosso prima
 
-- [ ] B7 Gemello di B5 sul desktop: `insert_tombstone` (`command_quiver/db/tombstone_repository.py:13`) scrive `deleted_at = utc_now_iso()`; con `updated_at` della voce o sezione nel futuro (orologio del telefono avanti) la cancellazione del PC perde il merge e l'entità risorge. Fix: `deleted_at` = max(now, updated_at + 1 ms) nelle eliminazioni di voci e sezioni | dip: B5
+- [x] B7 Gemello di B5 sul desktop: `insert_tombstone` (`command_quiver/db/tombstone_repository.py:13`) scrive `deleted_at = utc_now_iso()`; con `updated_at` della voce o sezione nel futuro (orologio del telefono avanti) la cancellazione del PC perde il merge e l'entità risorge. Fix: `deleted_at` = max(now, updated_at + 1 ms) nelle eliminazioni di voci e sezioni | dip: B5
   verify: pytest: voce con updated_at fra un'ora, eliminata sul PC, merge col remoto che la contiene: resta eliminata; rosso prima
 
 ## F4 Sezioni
