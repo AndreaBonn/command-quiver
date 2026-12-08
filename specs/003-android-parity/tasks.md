@@ -211,7 +211,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F5 Ordinamento e riordino locali
 
-- [ ] T029 `A/core/LocalOrder.kt`: enum `SortMode { NAME_ASC (predefinito), NAME_DESC, RECENT, OLDEST, PERSONAL }`,
+- [x] T029 `A/core/LocalOrder.kt`: enum `SortMode { NAME_ASC (predefinito), NAME_DESC, RECENT, OLDEST, PERSONAL }`,
   ordinamento puro (date via `Timestamps.parse` su `created_at`, come `chronological_*` del PC; personale =
   posizione poi nome, voci senza posizione in fondo per nome). `LibraryFilter.apply` riceve il modo con default
   `NAME_ASC`. 25m.
