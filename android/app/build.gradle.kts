@@ -57,6 +57,8 @@ android {
 
     buildTypes {
         debug {
+            // https://developer.android.com/studio/test/coverage-report
+            enableUnitTestCoverage = true
             buildConfigField("String", "GITHUB_API_BASE", "\"$debugApiBase\"")
         }
         release {
