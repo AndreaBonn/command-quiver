@@ -74,3 +74,126 @@ def test_phone_entry_survives_pc_push_back(tmp_path: Path, golden: str) -> None:
     uuids = {entry["uuid"] for entry in remote.state["entries"]}
     assert PHONE_ENTRY_UUID in uuids
     assert len(uuids) == len(remote.state["entries"])
+
+
+# --- modifica ed eliminazione fatte sul telefono (R7, R8, R9) ---
+
+PC_ENTRY_UUID = "33333333-3333-4333-8333-333333333333"
+OLD_PC_STAMP = "2026-12-01 09:00:00"
+
+
+def _pc_with_base_entry(tmp_path: Path, remote: FakeRemote) -> Device:
+    """PC che ha già sincronizzato il vault di base: conosce la voce nella versione vecchia."""
+    remote.content = (FIXTURES / "vault_base.json").read_text(encoding="utf-8")
+    remote.sha = "1"
+    device = Device(db_path=tmp_path / "pc.db", remote=remote)
+    assert device.engine.sync().success
+    return device
+
+
+def _pc_entry(device: Device):
+    return device.db.connection.execute(
+        "SELECT name, content, tags, created_at, updated_at FROM entries WHERE uuid = ?",
+        (PC_ENTRY_UUID,),
+    ).fetchone()
+
+
+def _phone_wrote(remote: FakeRemote, golden: str) -> None:
+    remote.content = (FIXTURES / golden).read_text(encoding="utf-8")
+    remote.sha = str(int(remote.sha) + 1)
+
+
+def test_phone_edit_golden_is_strictly_newer_than_the_pc_version() -> None:
+    state = json.loads((FIXTURES / "vault_phone_edit.json").read_text(encoding="utf-8"))
+    edited = next(e for e in state["entries"] if e["uuid"] == PC_ENTRY_UUID)
+
+    assert parse_timestamp(edited["updated_at"]) > parse_timestamp(OLD_PC_STAMP)
+    assert edited["created_at"] == OLD_PC_STAMP
+
+
+def test_pc_sync_applies_phone_edit_keeping_uuid_and_created_at(tmp_path: Path) -> None:
+    remote = FakeRemote()
+    device = _pc_with_base_entry(tmp_path, remote)
+    assert _pc_entry(device)["content"] == "df -h"
+    _phone_wrote(remote, "vault_phone_edit.json")
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    row = _pc_entry(device)
+    assert row is not None
+    assert row["name"] == "Disco e inode"
+    assert row["content"] == 'df -hi\n# perché "così"'
+    assert row["tags"] == "sistema, disco"
+    assert row["created_at"] == OLD_PC_STAMP
+    count = device.db.connection.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
+    assert count == 1
+
+
+def test_pc_sync_applies_phone_delete_and_records_tombstone(tmp_path: Path) -> None:
+    remote = FakeRemote()
+    device = _pc_with_base_entry(tmp_path, remote)
+    _phone_wrote(remote, "vault_phone_delete.json")
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    assert _pc_entry(device) is None
+    tombstone = device.db.connection.execute(
+        "SELECT entity_type FROM sync_tombstones WHERE uuid = ?", (PC_ENTRY_UUID,)
+    ).fetchone()
+    assert tombstone is not None
+    assert tombstone["entity_type"] == "entry"
+
+
+def test_pc_edit_made_after_phone_delete_wins_and_restores_the_entry(tmp_path: Path) -> None:
+    """R9, primo ordine: cancellazione sul telefono, poi modifica più recente sul PC."""
+    remote = FakeRemote()
+    device = _pc_with_base_entry(tmp_path, remote)
+    _phone_wrote(remote, "vault_phone_delete.json")
+    device.set_entry_updated_at(PC_ENTRY_UUID, "2099-01-01 00:00:00")
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    assert _pc_entry(device) is not None
+    assert PC_ENTRY_UUID in {e["uuid"] for e in remote.state["entries"]}
+
+
+def test_phone_edit_made_after_pc_delete_wins_over_the_older_tombstone(tmp_path: Path) -> None:
+    """R9, secondo ordine: cancellazione sul PC (vecchia), modifica del telefono più recente."""
+    remote = FakeRemote()
+    device = _pc_with_base_entry(tmp_path, remote)
+    entry_id = device.sync_repo.get_entry_by_uuid(PC_ENTRY_UUID).id
+    device.entries.delete(entry_id)
+    # Orologio del PC fissato prima della modifica del telefono (2026-12-08T10:15:30Z)
+    device.db.connection.execute(
+        "UPDATE sync_tombstones SET deleted_at = ? WHERE uuid = ?",
+        ("2026-12-05 12:00:00", PC_ENTRY_UUID),
+    )
+    device.db.connection.commit()
+    _phone_wrote(remote, "vault_phone_edit.json")
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    assert _pc_entry(device)["content"] == 'df -hi\n# perché "così"'
+
+
+def test_pc_delete_made_after_phone_edit_wins_over_the_edit(tmp_path: Path) -> None:
+    """R9, controprova: il PC cancella dopo la modifica del telefono, la cancellazione vince."""
+    remote = FakeRemote()
+    device = _pc_with_base_entry(tmp_path, remote)
+    _phone_wrote(remote, "vault_phone_edit.json")
+    state = remote.state
+    for entry in state["entries"]:
+        entry["updated_at"] = "2020-01-01T00:00:00.000000+00:00"
+    remote.content = json.dumps(state)
+    entry_id = device.sync_repo.get_entry_by_uuid(PC_ENTRY_UUID).id
+    device.entries.delete(entry_id)
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    assert _pc_entry(device) is None
+    assert PC_ENTRY_UUID not in {e["uuid"] for e in remote.state["entries"]}
