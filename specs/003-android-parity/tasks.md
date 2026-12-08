@@ -98,7 +98,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `it*` → it, tutto il resto → en). 20m.
   verify: JVM `*UiPrefsTest`: `(null,"it-IT")→it`, `(null,"de-DE")→en`, `("it","en-US")→it` | livello unit |
   dip - | par ok | rollback revert | R5
-- [ ] T012 Applicazione: `MainActivity.attachBaseContext` con `createConfigurationContext` sulla lingua (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T010,T011
+- [x] T012 Applicazione: `MainActivity.attachBaseContext` con `createConfigurationContext` sulla lingua (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T010,T011
   risolta; `AndroidUiTexts` riceve lo stesso contesto localizzato (non l'`Application` nuda); selettore
   Italiano/English in `SettingsScreen`, `recreate()` al cambio. Prima di tutto la prova che
   `stringResource` segue il contesto (UNVERIFIED in plan). Test su emulatore: scegli English → la barra mostra
