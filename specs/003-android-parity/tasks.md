@@ -123,7 +123,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   entity_type: "entry", deleted_at}` (sempre, anche per voci mai inviate, come il PC). 20m.
   verify: JVM test: voce assente da `parseLibrary(working)`, tombstone presente, `changedUuids` la contiene |
   livello unit | dip T006 | par ok | rollback revert | R8
-- [ ] T016 `VaultRepository.updateEntry/deleteEntry` sotto `store.lock`, scrittura atomica del working. 20m. | dip: T014,T015
+- [x] T016 `VaultRepository.updateEntry/deleteEntry` sotto `store.lock`, scrittura atomica del working. 20m. | dip: T014,T015
   verify: JVM `*VaultRepositoryTest` nuovi: modifica poi sync → il PUT contiene la versione nuova; elimina poi
   sync → PUT con tombstone | livello integrazione | dip T014, T015 | par seq | rollback revert | R7, R8
 - [ ] T017 Golden `vault_phone_edit.json` e `vault_phone_delete.json` (Kotlin, `CQ_UPDATE_GOLDEN=1`) + test | dip: T016
