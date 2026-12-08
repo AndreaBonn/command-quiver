@@ -50,6 +50,7 @@ private class FakeSettings(var config: SyncConfig? = null) : SettingsStore {
 private class FakeTexts : UiTexts {
     override fun string(id: Int): String = "string:$id"
     override fun syncPushed(count: Int): String = "pushed:$count"
+    override fun newFromPc(count: Int): String = "new:$count"
     override fun failure(error: Throwable): String = "failure:${error::class.simpleName}"
 }
 
@@ -148,7 +149,7 @@ class LibraryViewModelTest {
         assertFalse(state.syncing)
         assertEquals(listOf("Disco"), state.library.entries.map { it.name })
         assertEquals(emptySet<String>(), state.pending)
-        assertEquals(text(R.string.sync_done), state.message)
+        assertEquals(texts.newFromPc(1), state.message)
         assertEquals(0, github.putCount)
     }
 

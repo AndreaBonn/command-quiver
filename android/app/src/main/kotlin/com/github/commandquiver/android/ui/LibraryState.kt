@@ -1,0 +1,74 @@
+package com.github.commandquiver.android.ui
+
+import android.app.Application
+import android.util.Log
+import com.github.commandquiver.android.R
+import com.github.commandquiver.android.core.Library
+import com.github.commandquiver.android.settings.SyncConfig
+import com.github.commandquiver.android.settings.SyncSettings
+
+/** Quanto resta visibile «Copiato» sulla voce appena copiata. */
+internal const val COPIED_VISIBLE_MS = 2_000L
+
+data class LibraryUiState(
+    val loaded: Boolean = false,
+    val library: Library = Library.EMPTY,
+    val pending: Set<String> = emptySet(),
+    val query: String = "",
+    val sectionUuid: String? = null,
+    val configured: Boolean = false,
+    val syncing: Boolean = false,
+    val loadError: String? = null,
+    val message: String? = null,
+    /** Voce creata in questa sessione, mostrata in cima alla lista. */
+    val pinnedUuid: String? = null,
+    /** Ora dell'ultimo sync riuscito, nel formato di [com.github.commandquiver.android.core.Timestamps]. */
+    val lastSyncAt: String? = null,
+    /** Vero mentre si vedono le voci di esempio, che vivono solo in memoria. */
+    val showingDemo: Boolean = false,
+    val copiedUuid: String? = null,
+)
+
+/** Campo del modulo a cui appartiene l'errore; null quando l'errore non dipende da un campo. */
+enum class SettingsField { REPO, TOKEN }
+
+data class SettingsUiState(
+    val repo: String = "",
+    val path: String = SyncSettings.DEFAULT_PATH,
+    val hasToken: Boolean = false,
+    val checking: Boolean = false,
+    val error: String? = null,
+    val errorField: SettingsField? = null,
+)
+
+/** Impostazioni del sync: il Keystore sta dietro questo confine, così il ViewModel gira anche su JVM. */
+interface SettingsStore {
+    fun load(): SyncConfig?
+    fun save(config: SyncConfig)
+}
+
+/** Testi mostrati all'utente e log degli errori: le risorse Android restano fuori dal ViewModel. */
+interface UiTexts {
+    fun string(id: Int): String
+    fun syncPushed(count: Int): String
+    fun newFromPc(count: Int): String
+    fun failure(error: Throwable): String
+}
+
+internal class AndroidUiTexts(private val app: Application) : UiTexts {
+    override fun string(id: Int): String = app.getString(id)
+
+    override fun syncPushed(count: Int): String = app.resources.getQuantityString(R.plurals.sync_pushed, count, count)
+
+    override fun newFromPc(count: Int): String = app.resources.getQuantityString(R.plurals.sync_new_from_pc, count, count)
+
+    override fun failure(error: Throwable): String {
+        // Solo tipo e messaggio: i messaggi del client non contengono mai il token
+        Log.w(TAG, "Operazione fallita: ${error::class.simpleName}: ${error.message}")
+        return errorMessage(app.resources, error)
+    }
+
+    private companion object {
+        const val TAG = "CommandQuiver"
+    }
+}

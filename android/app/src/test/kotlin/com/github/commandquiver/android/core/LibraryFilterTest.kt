@@ -59,4 +59,25 @@ class LibraryFilterTest {
         assertEquals("Server", LibraryFilter.sectionName(library, "s-2"))
         assertEquals("Generale", LibraryFilter.sectionName(library, "sparita"))
     }
+
+    @Test
+    fun hashQuery_matchesOnlyThatExactTag() {
+        val withTags = Library(
+            sections = emptyList(),
+            entries = listOf(entry("1", "Disco pieno", tags = "sistema"), entry("2", "du", tags = "Disco, spazio"), entry("3", "x", tags = "dischi")),
+        )
+        assertEquals(listOf("du"), LibraryFilter.apply(withTags, query = "#disco", sectionUuid = null).map { it.name })
+    }
+
+    @Test
+    fun plainQuery_stillMatchesNamesContainingTheWord() {
+        val withTags = Library(sections = emptyList(), entries = listOf(entry("1", "Disco pieno", tags = "sistema")))
+        assertEquals(listOf("Disco pieno"), LibraryFilter.apply(withTags, query = "disco", sectionUuid = null).map { it.name })
+    }
+
+    @Test
+    fun hashQuery_alsoFindsTextThatStartsWithHash() {
+        val shell = Library(sections = emptyList(), entries = listOf(entry("1", "Script", content = "#!/bin/bash\necho ok")))
+        assertEquals(listOf("Script"), LibraryFilter.apply(shell, query = "#!/bin", sectionUuid = null).map { it.name })
+    }
 }

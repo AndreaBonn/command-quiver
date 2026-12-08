@@ -5,6 +5,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -25,11 +27,14 @@ class EntryEditorScreenTest {
     private val saved = mutableListOf<EntryDraft>()
     private val requiredMessage = "Scrivi il prompt o il comando da salvare"
 
+    // Due «Salva»: in alto nella barra e in fondo al modulo; questi test usano quello in fondo
+    private val bottomSave = hasText("Salva") and hasAnyAncestor(hasScrollAction())
+
     private fun showEditor() {
         compose.setContent {
             EntryEditorScreen(
                 library = Library.EMPTY,
-                initialSection = null,
+                start = EditorStart(sectionUuid = null),
                 onSave = { draft, _ -> saved += draft },
                 onBack = {},
             )
@@ -46,7 +51,7 @@ class EntryEditorScreenTest {
 
     // The column scrolls: without scrolling first, "Salva" can sit outside the viewport.
     private fun tapSave() {
-        compose.onNodeWithText("Salva").performScrollTo().performClick()
+        compose.onNode(bottomSave).performScrollTo().performClick()
     }
 
     @Test
@@ -86,8 +91,8 @@ class EntryEditorScreenTest {
     fun save_tappedTwiceQuickly_callsOnSaveOnce() {
         showEditor()
         typeContent("df -h")
-        compose.onNodeWithText("Salva").performScrollTo()
-        val save = compose.onNodeWithText("Salva")
+        compose.onNode(bottomSave).performScrollTo()
+        val save = compose.onNode(bottomSave)
         save.performClick()
         save.performClick()
         compose.waitForIdle()
