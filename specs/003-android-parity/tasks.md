@@ -159,7 +159,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ### F3 difetti (review di 179ca47^..0df1194)
 
-- [ ] B4 Rotazione o cambio lingua confermano l'eliminazione in attesa e tolgono l'Annulla: `MainActivity.onStop` chiama `flushPendingDelete` anche con `isChangingConfigurations` (CR-D4) | dip: T020
+- [x] B4 Rotazione o cambio lingua confermano l'eliminazione in attesa e tolgono l'Annulla: `MainActivity.onStop` chiama `flushPendingDelete` anche con `isChangingConfigurations` (CR-D4) | dip: T020
   verify: test strumentale: elimina, `recreate()` dell'Activity, lo snackbar Annulla c'è ancora e Annulla riporta la voce; rosso prima del fix
 - [x] B5 `deleteEntry` scrive `deleted_at = now` senza floor: con `updated_at` della voce nel futuro la tombstone perde e la voce risorge al sync (CR-D5). Fix: `deleted_at` monotono come `updateEntry` | dip: T016
   verify: test JVM `deleteEntry` + `SyncMerge.mergeStates` con `updated_at` = now + 1 h: la voce resta eliminata; rosso prima
