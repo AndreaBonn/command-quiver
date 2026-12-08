@@ -164,7 +164,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   posizione nuova = max + 1. Prima leggere `command_quiver/ui/section_manager.py` per i messaggi. 25m.
   verify: JVM `*SectionRulesTest`: "git" vs "Git" rifiutato, rinomina a sé stessa ammessa, predefinita rifiutata
   | livello unit | dip T006 | par ok | rollback revert | R10, I8
-- [ ] T023 `VaultEdits.createSection/renameSection/deleteSection`: nuova sezione `{uuid, name, icon: "folder", | dip: T022
+- [x] T023 `VaultEdits.createSection/renameSection/deleteSection`: nuova sezione `{uuid, name, icon: "folder", | dip: T022
   position, is_default: 0, updated_at}`; rinomina aggiorna nome e `updated_at` conservando i campi
   sconosciuti; elimina = rimozione + tombstone `entity_type: "section"`, voci invariate (in lettura vanno nella
   predefinita, come fa già `LibraryFilter.effectiveSection`). 30m.
