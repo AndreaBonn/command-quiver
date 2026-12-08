@@ -455,4 +455,45 @@ class VaultRepositoryTest {
         assertEquals(remoteUuids(), VaultCodec.parseLibrary(File(dir, FileStore.VAULT_FILE).readText()).entries.map { it.uuid })
         assertTrue(repo.pendingUuids().isEmpty())
     }
+
+    @Test
+    fun updateEntry_thenSync_putContainsNewVersion() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val updated = repo.updateEntry(uuid = "pc-1", draft = draft(content = "df -hT", name = "Disco"))
+        assertEquals("df -hT", updated.content)
+        assertEquals("df -hT", repo.library().entries.single().content)
+        assertEquals(setOf("pc-1"), repo.pendingUuids())
+        assertEquals(1, repo.sync().pushed)
+        val sent = JSONObject(github.files.getValue("vault.json")).getJSONArray("entries").getJSONObject(0)
+        assertEquals("df -hT", sent.getString("content"))
+        assertEquals("2026-12-01 09:00:00", sent.getString("created_at"))
+        assertTrue(repo.pendingUuids().isEmpty())
+    }
+
+    @Test
+    fun deleteEntry_thenSync_putContainsTombstone() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        repo.deleteEntry(uuid = "pc-1")
+        assertTrue(repo.library().entries.isEmpty())
+        assertEquals(1, repo.sync().pushed)
+        val sent = JSONObject(github.files.getValue("vault.json"))
+        assertEquals(0, sent.getJSONArray("entries").length())
+        val tomb = sent.getJSONArray("tombstones").getJSONObject(0)
+        assertEquals("pc-1", tomb.getString("uuid"))
+        assertEquals("entry", tomb.getString("entity_type"))
+    }
+
+    @Test
+    fun updateEntry_unknownUuid_throwsAndLeavesWorkingUntouched() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        try {
+            repo.updateEntry(uuid = "nope", draft = draft())
+            fail("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+        }
+        assertTrue(repo.pendingUuids().isEmpty())
+    }
 }

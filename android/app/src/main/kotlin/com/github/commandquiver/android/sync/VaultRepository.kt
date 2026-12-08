@@ -78,6 +78,21 @@ class VaultRepository(
         return entry
     }
 
+    /** Riscrive la voce [uuid] nel working; la modifica parte col prossimo sync. */
+    fun updateEntry(uuid: String, draft: EntryDraft): Entry = synchronized(store.lock) {
+        val updated = VaultEdits.updateEntry(working = VaultCodec.parseVault(store.readWorking(now())), uuid = uuid, draft = draft, now = now())
+        store.writeWorking(VaultCodec.encodeVault(updated))
+        VaultCodec.parseLibrary(VaultCodec.encodeVault(updated)).entries.first { it.uuid == uuid }
+    }
+
+    /** Toglie la voce [uuid] dal working lasciando la tombstone che il prossimo sync propaga. */
+    fun deleteEntry(uuid: String) {
+        synchronized(store.lock) {
+            val updated = VaultEdits.deleteEntry(working = VaultCodec.parseVault(store.readWorking(now())), uuid = uuid, now = now())
+            store.writeWorking(VaultCodec.encodeVault(updated))
+        }
+    }
+
     /**
      * Invia la coda e aggiorna la copia locale. Un solo giro alla volta per cartella.
      *
