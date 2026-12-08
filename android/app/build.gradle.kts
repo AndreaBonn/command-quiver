@@ -3,6 +3,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// One version for the whole project: the desktop package's __version__ also names the APK, so a tag
+// vX.Y.Z publishes .deb and APK with the same number. versionCode grows with it (2.3.0 -> 20300), and
+// Android refuses an update whose versionCode is not higher than the installed one.
+val projectVersion: String = Regex("__version__\\s*=\\s*\"([^\"]+)\"")
+    .find(rootProject.file("../command_quiver/__init__.py").readText())
+    ?.groupValues?.get(1)
+    ?: throw GradleException("__version__ not found in command_quiver/__init__.py")
+val projectVersionCode: Int = projectVersion.split(".").map(String::toInt).let { (major, minor, patch) ->
+    require(minor < 100 && patch < 100) { "Version $projectVersion does not fit versionCode" }
+    major * 10_000 + minor * 100 + patch
+}
+
 // The GitHub API base is fixed in release. Debug builds accept -PcqApiBase=http://10.0.2.2:PORT so the
 // emulator can talk to the local fake GitHub server used by the end-to-end test (scripts/fake_github.py).
 val githubApiBase = "https://api.github.com"
@@ -22,8 +34,8 @@ android {
         applicationId = "com.github.commandquiver.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = projectVersionCode
+        versionName = projectVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

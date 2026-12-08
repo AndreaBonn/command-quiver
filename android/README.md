@@ -76,7 +76,17 @@ Su questa macchina la chiave è `~/.android-keys/command-quiver-release.jks` e l
 
 **Conservare una copia della chiave e della password** (il file `.jks` più le righe `CQ_` di `~/.gradle/gradle.properties`) in un posto sicuro fuori da questo PC. Android accetta un aggiornamento solo se è firmato con la stessa chiave: senza, la versione successiva si installa solo disinstallando l'app, e con lei le voci non ancora inviate.
 
-## Installare e aggiornare la release
+## Release pubblicata da GitHub
+
+Un tag `vX.Y.Z` fa partire `.github/workflows/release.yml`, che compila il `.deb` e l'APK firmato e li allega alla stessa release. La versione dell'APK è quella di `command_quiver/__init__.py`, e `versionCode` ne deriva (2.3.0 diventa 20300): basta alzare la versione del progetto e l'aggiornamento Android è accettato.
+
+La firma in CI usa quattro Secrets del repository: `CQ_KEYSTORE_BASE64` (il file `.jks` in base64), `CQ_KEYSTORE_PASSWORD`, `CQ_KEY_ALIAS`, `CQ_KEY_PASSWORD`. Il workflow controlla l'impronta SHA-256 del certificato prima di pubblicare: un APK firmato con un'altra chiave fa fallire la release invece di arrivare al telefono. I Secrets non si possono rileggere, quindi non sostituiscono la copia di sicurezza della chiave.
+
+Le note scritte a mano per una versione stanno in `.github/release-notes/vX.Y.Z.md` e precedono l'elenco generato delle modifiche.
+
+Sul telefono gli aggiornamenti arrivano con [Obtainium](https://github.com/ImranR98/Obtainium), puntato su `https://github.com/AndreaBonn/command-quiver`.
+
+## Installare e aggiornare la release a mano
 
 ```bash
 cd android
