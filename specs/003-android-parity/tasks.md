@@ -108,7 +108,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F3 Modifica ed eliminazione voci
 
-- [ ] T013 Estrazione preliminare: form impostazioni (`openSettings`, `saveSettings`, `loadSettingsForm`,
+- [x] T013 Estrazione preliminare: form impostazioni (`openSettings`, `saveSettings`, `loadSettingsForm`,
   `clearSettingsError`, `fieldOf`, `settingsState`) da `LibraryViewModel` a `A/ui/SettingsViewModel.kt`, con
   callback `onConfigured` che avvia il sync. Comportamento invariato; test spostati. 30m.
   verify: JVM `*ViewModel*` tutti verdi con lo stesso conteggio di prima; `wc -l A/ui/LibraryViewModel.kt` < 220
