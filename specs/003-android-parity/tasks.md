@@ -80,7 +80,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: vector `lowercase_z_suffix` verde in pytest e JVM; discrimina: se la z cadesse su OLDEST vincerebbe il remoto
 - [x] B2 `SyncMerge.kt:84`: tombstone senza `deleted_at` solleva `VaultFormatException` (Python: KeyError), non sparisce in silenzio | dip: T008
   verify: test JVM rosso prima (tombstone scartata), verde dopo
-- [ ] B3 Vector con `local_zone` (es. Europe/Rome) per timestamp "T" senza offset scritti dalle versioni vecchie del desktop: runner Python con TZ+tzset, runner Kotlin con ZoneId; casi ora legale e bordo dei 90 giorni | dip: B1
+- [x] B3 Vector con `local_zone` (es. Europe/Rome) per timestamp "T" senza offset scritti dalle versioni vecchie del desktop: runner Python con TZ+tzset, runner Kotlin con ZoneId; casi ora legale e bordo dei 90 giorni | dip: B1
   verify: pytest e JVM verdi sugli stessi file; mutazione ZoneOffset.UTC al posto della zona nel runner Kotlin -> rosso
 
 ## F2 Lingua
