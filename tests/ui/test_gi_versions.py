@@ -22,9 +22,17 @@ _GDK_MODULES = [
 
 @pytest.mark.parametrize("module", _GDK_MODULES)
 def test_import_ui_module_alone_raises_no_gi_warning(module: str) -> None:
-    # Processo nuovo: nessun altro modulo ha già fissato la versione di Gdk
+    # Processo nuovo: nessun altro modulo ha già fissato la versione di Gdk. Errore solo su
+    # PyGIWarning (versione non fissata): PyGObject recenti emettono deprecazioni proprie
+    # all'import di Gtk, che non dipendono da questi moduli. Il filtro sta nel codice e non in
+    # "-W": lì una categoria di un modulo non ancora importato viene ignorata senza errore.
+    code = (
+        "import warnings, gi; "
+        "warnings.simplefilter('error', gi.PyGIWarning); "
+        f"import command_quiver.ui.{module}"
+    )
     result = subprocess.run(
-        [sys.executable, "-W", "error", "-c", f"import command_quiver.ui.{module}"],
+        [sys.executable, "-c", code],
         capture_output=True,
         text=True,
         check=False,
