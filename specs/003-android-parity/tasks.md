@@ -93,7 +93,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 - [x] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py` (Sera: default, terminologia di locales/en.py; dove manca la scrivo io e la elenco al mattino) | dip: T009
   dove il concetto coincide (Prompt, Command, Section, Sync). 30m.
   verify: `*StringsParityTest` verde | livello unit | dip T009 | par seq | rollback revert | R5, R6
-- [ ] T011 `A/settings/UiPrefs.kt` (SharedPreferences `ui`, già usate da `MainActivity` per `has_copied`):
+- [x] T011 `A/settings/UiPrefs.kt` (SharedPreferences `ui`, già usate da `MainActivity` per `has_copied`):
   lingua salvata `it`/`en` o assente, funzione pura `resolveLanguage(saved, systemTag)` (saved vince, altrimenti
   `it*` → it, tutto il resto → en). 20m.
   verify: JVM `*UiPrefsTest`: `(null,"it-IT")→it`, `(null,"de-DE")→en`, `("it","en-US")→it` | livello unit |
