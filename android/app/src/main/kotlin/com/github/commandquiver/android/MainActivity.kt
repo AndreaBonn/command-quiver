@@ -139,9 +139,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // La cancellazione in attesa diventa definitiva quando l'app esce dalla vista: in background il processo può morire
+    // La cancellazione in attesa diventa definitiva quando l'app esce dalla vista: in background il processo può morire.
+    // Non durante rotazione o recreate(): il ViewModel sopravvive e la finestra di Annulla deve restare di 5 s
     override fun onStop() {
-        viewModel.flushPendingDelete()
+        if (!isChangingConfigurations) viewModel.flushPendingDelete()
         super.onStop()
     }
 
