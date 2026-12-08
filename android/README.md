@@ -7,6 +7,7 @@ App companion di Command Quiver. Mostra sul telefono la stessa libreria di promp
 - Legge `vault.json`, lo stesso file che il PC sincronizza nel repository GitHub privato. Le voci sono quelle del desktop.
 - Copia una voce negli appunti con un tocco.
 - Crea voci nuove, le modifica e le elimina (con "Annulla" per 5 secondi, come sul PC). Le modifiche arrivano sul PC al sync successivo.
+- Gestisce le sezioni dall'icona a forma di cartella (`ui/SectionsScreen.kt`): crea, rinomina, elimina. Le voci di una sezione eliminata passano in Generale, che non si elimina.
 - Interfaccia in italiano o inglese: al primo avvio segue la lingua del telefono, poi si sceglie dalle impostazioni.
 
 Cosa non fa, per scelta: non esegue comandi.
@@ -20,6 +21,8 @@ I file locali sono due: `vault.json` è l'ultima copia del repository, `working.
 ## Conflitti con il PC
 
 Il telefono usa lo stesso merge del desktop (`core/SyncMerge.kt`, port di `command_quiver/core/sync_merge.py`): per ogni voce vince la modifica con `updated_at` più recente, e un'eliminazione vince se è più recente dell'ultima modifica. Se la stessa voce cambia sul telefono e sul PC fra due sync, resta solo una delle due versioni.
+
+Una sezione creata sul telefono senza rete con lo stesso nome di una già presente sul PC (maiuscole comprese) non diventa un doppione: al sync il telefono adotta quella del PC e ci sposta le proprie voci (`adoptSameNameSections` in `core/VaultEdits.kt`).
 
 Le eliminazioni viaggiano come tombstone, che si cancellano dopo 90 giorni. Un dispositivo rimasto senza sync per più di 90 giorni può far ricomparire voci eliminate nel frattempo.
 
