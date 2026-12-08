@@ -4,6 +4,8 @@ import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.Timestamps
 import com.github.commandquiver.android.core.VaultCodec
 import java.io.File
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
@@ -51,6 +53,22 @@ class FileStore(private val dir: File) {
     fun writeWorking(json: String) = writeAtomically(name = WORKING_FILE, text = json)
 
     /**
+     * Ordine personale delle voci (uuid -> posizione). Vive in `order.json`, fuori da `working.json`:
+     * non entra nel vault né nel sync. Assente o illeggibile = nessun ordine.
+     */
+    fun readOrder(): Map<String, Int> = synchronized(lock) {
+        val text = File(dir, ORDER_FILE).takeIf { it.exists() }?.readText() ?: return emptyMap()
+        try {
+            JSONObject(text).let { json -> json.keys().asSequence().associateWith { json.getInt(it) } }
+        } catch (_: JSONException) {
+            emptyMap()
+        }
+    }
+
+    fun writeOrder(positions: Map<String, Int>) =
+        writeAtomically(name = ORDER_FILE, text = JSONObject(positions).toString())
+
+    /**
      * Sposta un working illeggibile in [CORRUPT_WORKING_FILE], sostituendo una copia precedente:
      * i byte restano per un recupero a mano e il prossimo [readWorking] lo ricava da base e coda.
      */
@@ -88,6 +106,7 @@ class FileStore(private val dir: File) {
         const val WORKING_FILE = "working.json"
         const val PENDING_FILE = "pending.json"
         const val CORRUPT_WORKING_FILE = "working.json.corrupt"
+        const val ORDER_FILE = "order.json"
         const val LAST_SYNC_FILE = "last_sync.txt"
         private val LOCKS = ConcurrentHashMap<String, Any>()
         private val SYNC_LOCKS = ConcurrentHashMap<String, Any>()
