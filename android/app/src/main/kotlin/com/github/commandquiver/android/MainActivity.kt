@@ -33,7 +33,7 @@ private enum class Screen { LIBRARY, EDITOR, SETTINGS }
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: LibraryViewModel by viewModels()
+    private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

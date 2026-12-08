@@ -2,8 +2,11 @@ package com.github.commandquiver.android.ui
 
 import android.app.Application
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.commandquiver.android.BuildConfig
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.Library
@@ -16,6 +19,7 @@ import com.github.commandquiver.android.sync.GitHubClient
 import com.github.commandquiver.android.sync.VaultRepository
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,15 +50,27 @@ data class SettingsUiState(
     val error: String? = null,
 )
 
-/** Stato della libreria e azioni dell'utente; rete e file sempre fuori dal thread UI. */
-class LibraryViewModel(app: Application) : AndroidViewModel(app) {
+/** Impostazioni del sync: il Keystore sta dietro questo confine, così il ViewModel gira anche su JVM. */
+interface SettingsStore {
+    fun load(): SyncConfig?
+    fun save(config: SyncConfig)
+}
 
-    private val settings = SyncSettings(app)
-    private val repository = VaultRepository(
-        store = FileStore(File(app.filesDir, "vault")),
-        connect = { settings.load()?.let { GitHubClient(baseUrl = BuildConfig.GITHUB_API_BASE, token = it.token) } },
-        target = { settings.load()?.target },
-    )
+/** Testi mostrati all'utente e log degli errori: le risorse Android restano fuori dal ViewModel. */
+interface UiTexts {
+    fun string(id: Int): String
+    fun syncPushed(count: Int): String
+    fun failure(error: Throwable): String
+}
+
+/** Stato della libreria e azioni dell'utente; rete e file sempre fuori dal thread UI. */
+class LibraryViewModel(
+    private val repository: VaultRepository,
+    private val settings: SettingsStore,
+    private val newClient: (token: String) -> GitHubClient,
+    private val texts: UiTexts,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(LibraryUiState())
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
@@ -139,7 +155,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                     path = path.trim().ifEmpty { SyncSettings.DEFAULT_PATH },
                     token = effectiveToken,
                 )
-                GitHubClient(baseUrl = BuildConfig.GITHUB_API_BASE, token = config.token).checkRepo(config.target)
+                newClient(config.token).checkRepo(config.target)
                 settings.save(config)
                 true
             }
@@ -184,7 +200,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Esegue [block] su IO; come runCatching ma lascia passare la cancellazione della coroutine. */
     private suspend fun <T> attempt(block: () -> T): Result<T> = try {
-        Result.success(withContext(Dispatchers.IO) { block() })
+        Result.success(withContext(io) { block() })
     } catch (err: CancellationException) {
         throw err
     } catch (err: Exception) {
@@ -193,18 +209,53 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun syncDoneMessage(pushed: Int): String =
         if (pushed > 0) {
-            getApplication<Application>().resources.getQuantityString(R.plurals.sync_pushed, pushed, pushed)
+            texts.syncPushed(pushed)
         } else {
             string(R.string.sync_done)
         }
 
-    private fun failure(error: Throwable): String {
+    private fun failure(error: Throwable): String = texts.failure(error)
+
+    private fun string(id: Int): String = texts.string(id)
+
+    companion object {
+        /** Costruzione di produzione: file, Keystore e rete veri. */
+        fun factory(app: Application): ViewModelProvider.Factory = viewModelFactory {
+            initializer { create(app) }
+        }
+
+        private fun create(app: Application): LibraryViewModel {
+            val settings = object : SettingsStore {
+                private val prefs = SyncSettings(app)
+                override fun load() = prefs.load()
+                override fun save(config: SyncConfig) = prefs.save(config)
+            }
+            fun newClient(token: String) = GitHubClient(baseUrl = BuildConfig.GITHUB_API_BASE, token = token)
+            val repository = VaultRepository(
+                store = FileStore(File(app.filesDir, "vault")),
+                connect = { settings.load()?.let { newClient(it.token) } },
+                target = { settings.load()?.target },
+            )
+            return LibraryViewModel(
+                repository = repository,
+                settings = settings,
+                newClient = ::newClient,
+                texts = AndroidUiTexts(app),
+            )
+        }
+    }
+}
+
+private class AndroidUiTexts(private val app: Application) : UiTexts {
+    override fun string(id: Int): String = app.getString(id)
+
+    override fun syncPushed(count: Int): String = app.resources.getQuantityString(R.plurals.sync_pushed, count, count)
+
+    override fun failure(error: Throwable): String {
         // Solo tipo e messaggio: i messaggi del client non contengono mai il token
         Log.w(TAG, "Operazione fallita: ${error::class.simpleName}: ${error.message}")
-        return errorMessage(getApplication<Application>().resources, error)
+        return errorMessage(app.resources, error)
     }
-
-    private fun string(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
     private companion object {
         const val TAG = "CommandQuiver"

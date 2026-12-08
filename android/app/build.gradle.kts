@@ -101,6 +101,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // JVM unit tests parse vault.json; the android.jar stub of org.json throws.
     testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }
