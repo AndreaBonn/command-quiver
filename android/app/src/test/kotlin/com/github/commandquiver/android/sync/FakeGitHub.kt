@@ -16,6 +16,10 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
     var putCount = 0
         private set
 
+    /** PUT ricevuti, anche quelli rifiutati per sha superato. */
+    var putAttempts = 0
+        private set
+
     /** Risposta forzata alla prossima richiesta: status, header e body come li manderebbe GitHub. */
     var nextResponse: Triple<Int, Map<String, String>, String>? = null
 
@@ -40,6 +44,8 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
         shas[path] = "sha-${++revision}"
     }
 
+    // Un solo thread alla volta, come la serializzazione degli sha su GitHub
+    @Synchronized
     private fun handle(exchange: HttpExchange) {
         lastBody = exchange.requestBody.readBytes()
         nextResponse?.also { nextResponse = null }?.let { (status, headers, body) ->
@@ -69,6 +75,7 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
     }
 
     private fun put(exchange: HttpExchange, path: String) {
+        putAttempts++
         beforePut?.also { beforePut = null }?.invoke()
         val request = JSONObject(String(lastBody))
         val sent = request.optString("sha")
