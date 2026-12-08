@@ -226,7 +226,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   ordinamento nella barra della libreria. Stringhe it+en. 25m.
   verify: JVM: setSort persiste e ricarica; emulatore: scegli "Più recenti" → ordine cambia e resta dopo
   `recreate()` | livello e2e | dip T030 | par seq | rollback revert | R13
-- [ ] T032 "Sposta su"/"Sposta giù" nel menu della card, visibili solo in ordinamento personale senza ricerca (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T031
+- [x] T032 "Sposta su"/"Sposta giù" nel menu della card, visibili solo in ordinamento personale senza ricerca (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T031
   attiva (alternativa al trascinamento richiesta da WCAG 2.5.7). 20m.
   verify: emulatore: sposta giù la prima voce → è seconda, resta dopo riavvio | livello e2e | dip T031 | par seq
   | rollback revert | R14
