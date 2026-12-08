@@ -88,10 +88,28 @@ Sincronizzazione via GitHub private repo (Contents API, solo stdlib urllib).
 - Sync: all'avvio (pull+merge), debounced 30s dopo CRUD, alla chiusura
 - Token GitHub in file separato con permessi 600
 
+## App Android (android/)
+
+Companion Kotlin/Compose (AGP 9.3, minSdk 26): legge vault.json dallo stesso repo,
+copia le voci e ne crea di nuove; non esegue comandi, non modifica né elimina.
+- Il telefono aggiunge solo voci in coda (`core/VaultCodec.mergePending`): nessun port
+  del merge LWW. Se si aggiungono modifica o eliminazione, va portato `sync_merge.py`
+- Contratto col PC fissato da `tests/core/test_android_contract.py` +
+  `DesktopContractTest.kt` sul file `tests/fixtures/android/vault_with_phone_entry.json`
+  (rigenerarlo con `CQ_UPDATE_GOLDEN=1`): un cambio al formato va su entrambi i lati
+- Timestamp scritti con `+00:00`, mai `Z` (Python 3.10 non legge `Z`)
+- Prova end-to-end senza GitHub: `scripts/e2e_android.py` (finto Contents API per l'emulatore)
+- Guida: android/README.md
+
 ## Comandi
 
 ```bash
 uv run python command_quiver/main.py   # Avvia app
 uv run pytest                           # Test
 uv run ruff check .                     # Lint
+cd android && ./gradlew testDebugUnitTest          # Test JVM Android
+cd android && ./gradlew connectedDebugAndroidTest  # Test su emulatore acceso
 ```
+
+Ambiente Python: il venv deve vedere PyGObject di sistema, come in CI:
+`uv venv --clear --system-site-packages --python /usr/bin/python3 && uv sync`

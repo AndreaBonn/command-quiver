@@ -404,3 +404,47 @@ Riallineare la documentazione all'app dopo il rework dell'interfaccia.
 - Descrizione del repo GitHub ancora "lives in your system tray" (tray rimosso).
 - Chiavi di traduzione inutilizzate: `sidebar.new_entry`, `sidebar.language`, `entry_list.row_tooltip`.
 - Nome sezione "Shell Commands" troncato nel pannello sezioni a 1000 px.
+
+## 2026-12-08 | Sessione #6 [FEATURE] [TEST] [FIX]
+
+### Richiesta
+App Android companion: una app per il telefono che mostra la libreria di Command Quiver, copia le voci negli appunti e permette di crearne di nuove, sincronizzandosi con lo stesso `vault.json` del desktop.
+
+### Azioni Eseguite
+Lavoro sul branch `feature/android-companion`, in 8 commit atomici (`git log --oneline main..feature/android-companion`):
+
+- `0ef8a15` build(android): impalcatura del progetto Gradle
+- `b5bedd9` feat(android): lettura di `vault.json` e aggiunta delle voci create dal telefono
+- `f77defa` feat(android): client per la GitHub Contents API
+- `7827952` test: contratto del file fra app Android e sync del desktop
+- `4339283` feat(android): copia locale della libreria, coda delle voci nuove e sync
+- `c454115` feat(android): impostazioni di sync, token cifrato con il Keystore
+- `01c98fe` feat(android): interfaccia Compose per consultare, copiare e creare voci
+- `18f7082` test: finto GitHub e prova end-to-end telefono-PC
+
+Il telefono aggiunge voci in coda al file e non modifica né elimina nulla (scelta voluta, vedi KDoc di `VaultCodec.kt`). Guida in `android/README.md`.
+
+**Difetti trovati e corretti durante il lavoro (D1-D17).** I principali:
+- un `null` JSON veniva letto come testo "null" su Android;
+- il redirect su una PUT non veniva seguito;
+- rate limit e file troppo grandi venivano scambiati per problemi di permessi;
+- con due istanze dell'app si perdevano voci in coda;
+- gli snackbar non erano mai visibili;
+- il Keystore veniva letto sul main thread.
+
+### Verifiche
+- 67 test JVM (`./gradlew --offline testDebugUnitTest`, ricontati in `app/build/test-results`), tutti verdi.
+- 8 test strumentali su emulatore API 35 (risultati in `app/build/outputs/androidTest-results`, non rieseguiti in questa sessione).
+- Suite Python: 968 test verdi (rieseguita in questa sessione).
+- Prova completa telefono-PC sull'emulatore con `scripts/e2e_android.py`, anche offline.
+
+### Aperti
+- Prova sul telefono reale con il repository e il token veri (a cura dell'utente).
+- Release firmata non ancora prodotta: servono le variabili `CQ_KEYSTORE_*` e `CQ_KEY_*`.
+
+### Note per il Cliente
+Esiste una prima versione dell'app per Android. Mostra sul telefono le stesse voci che hai sul computer, e con un tocco copia una voce per incollarla dove serve. Puoi anche scrivere voci nuove dal telefono: compaiono sul computer alla sincronizzazione successiva. Senza connessione l'app funziona comunque, e le voci nuove aspettano di essere inviate. L'app non esegue comandi e non cancella né modifica voci esistenti, per evitare errori. Prima di usarla ogni giorno va provata sul tuo telefono con il tuo repository.
+
+### Riepilogo
+- Complessità: Alta
+- Stato: Completato lato codice e test (branch `feature/android-companion`, non unito a `main`); resta la prova sul telefono reale

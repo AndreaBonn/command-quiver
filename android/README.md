@@ -1,0 +1,99 @@
+# Command Quiver per Android
+
+App companion di Command Quiver. Mostra sul telefono la stessa libreria di prompt e comandi dell'app desktop GNOME, la copia negli appunti con un tocco e permette di aggiungere voci nuove.
+
+## Cosa fa
+
+- Legge `vault.json`, lo stesso file che il PC sincronizza nel repository GitHub privato. Le voci sono quelle del desktop.
+- Copia una voce negli appunti con un tocco.
+- Crea voci nuove. Arrivano sul PC al sync successivo.
+
+Cosa non fa, per scelta: non esegue comandi, non modifica e non elimina voci. Il telefono si limita ad aggiungere voci in coda al file, senza toccare il resto. Il motivo è nel commento di `app/src/main/kotlin/com/github/commandquiver/android/core/VaultCodec.kt`: così non serve il merge last-write-wins del desktop.
+
+## Funzionamento offline
+
+L'app tiene una copia locale della libreria, quindi si consulta anche senza rete. Le voci create offline restano in coda, segnate "Da inviare", e partono al sync successivo (`sync/VaultRepository.kt`).
+
+## Requisiti
+
+- Android 8.0 o successivo (minSdk 26).
+- Per compilare: JDK 17 o successivo (verificato con il 21) e Android SDK con la piattaforma 37. Il progetto usa il wrapper `./gradlew`.
+
+## Installazione dell'APK debug
+
+```bash
+cd android
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Senza `adb` si copia l'APK sul telefono e lo si apre da lì, dopo aver consentito l'installazione da origini sconosciute.
+
+## Configurazione
+
+Aprire Impostazioni e compilare:
+
+| Campo | Valore |
+|---|---|
+| Repository | `utente/repo` oppure l'URL del repository |
+| File nel repository | `vault.json` (predefinito). Deve essere lo stesso file impostato sul PC |
+| Token GitHub | Token fine-grained limitato a quel repository, permesso Contents in lettura e scrittura |
+
+Il token è cifrato con una chiave dell'Android Keystore che non lascia il dispositivo (`settings/SyncSettings.kt`). Backup nel cloud e trasferimento a un nuovo telefono sono esclusi (`app/src/main/res/xml/data_extraction_rules.xml`): sul nuovo telefono il token va reinserito.
+
+## Test
+
+```bash
+cd android
+./gradlew testDebugUnitTest          # test JVM, senza emulatore
+./gradlew connectedDebugAndroidTest  # richiede un emulatore o un telefono collegato
+```
+
+Il contratto col PC è fissato da due test che condividono un file atteso: `tests/core/test_android_contract.py` (lato Python) e `DesktopContractTest.kt` (lato Android). Se il formato scritto dal telefono cambia di proposito, il file atteso si rigenera con `CQ_UPDATE_GOLDEN=1 ./gradlew testDebugUnitTest`, poi si rilancia il test Python.
+
+## Prova completa telefono-PC senza GitHub
+
+`scripts/e2e_android.py` (dalla radice del repository) avvia un finto GitHub locale e un PC simulato che esegue il vero sync del desktop.
+
+1. Finto server: `uv run python scripts/e2e_android.py serve --port 8799`
+2. APK che punta al finto server, dall'emulatore: `cd android && ./gradlew assembleDebug -PcqApiBase=http://10.0.2.2:8799`
+3. PC simulato: `uv run python scripts/e2e_android.py pc --db /tmp/pc.db --port 8799 --add "Dal PC"` (`--add` è facoltativo e crea prima una voce sul PC)
+
+Nell'app impostare repository `bonn/vault` e token `test-token`.
+
+## Release firmata
+
+La build release si firma se sono definite queste quattro variabili, come variabili d'ambiente o proprietà Gradle (`app/build.gradle.kts`):
+
+- `CQ_KEYSTORE_PATH`
+- `CQ_KEYSTORE_PASSWORD`
+- `CQ_KEY_ALIAS`
+- `CQ_KEY_PASSWORD`
+
+Senza, `assembleRelease` produce solo un APK non firmato, che il telefono non installa.
+
+Su questa macchina la chiave è `~/.android-keys/command-quiver-release.jks` e le quattro variabili stanno in `~/.gradle/gradle.properties`, entrambi fuori dal repository e leggibili solo dal proprietario. I `.gitignore` escludono comunque `*.jks` e `*.keystore`.
+
+**Conservare una copia della chiave e della password** (il file `.jks` più le righe `CQ_` di `~/.gradle/gradle.properties`) in un posto sicuro fuori da questo PC. Android accetta un aggiornamento solo se è firmato con la stessa chiave: senza, la versione successiva si installa solo disinstallando l'app, e con lei le voci non ancora inviate.
+
+## Release pubblicata da GitHub
+
+Un tag `vX.Y.Z` fa partire `.github/workflows/release.yml`, che compila il `.deb` e l'APK firmato e li allega alla stessa release. La versione dell'APK è quella di `command_quiver/__init__.py`, e `versionCode` ne deriva (2.3.0 diventa 20300): basta alzare la versione del progetto e l'aggiornamento Android è accettato.
+
+La firma in CI usa quattro Secrets del repository: `CQ_KEYSTORE_BASE64` (il file `.jks` in base64), `CQ_KEYSTORE_PASSWORD`, `CQ_KEY_ALIAS`, `CQ_KEY_PASSWORD`. Il workflow controlla l'impronta SHA-256 del certificato prima di pubblicare: un APK firmato con un'altra chiave fa fallire la release invece di arrivare al telefono. I Secrets non si possono rileggere, quindi non sostituiscono la copia di sicurezza della chiave.
+
+Le note scritte a mano per una versione stanno in `.github/release-notes/vX.Y.Z.md` e precedono l'elenco generato delle modifiche.
+
+Sul telefono gli aggiornamenti arrivano con [Obtainium](https://github.com/ImranR98/Obtainium), puntato su `https://github.com/AndreaBonn/command-quiver`.
+
+## Installare e aggiornare la release a mano
+
+```bash
+cd android
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Per una versione nuova si alza `versionCode` (e `versionName`) in `app/build.gradle.kts`, si ricompila e si installa sopra con lo stesso comando, o aprendo l'APK sul telefono. Voci, coda e impostazioni restano. L'app non si aggiorna da sola: fuori dal Play Store l'aggiornamento è sempre un'installazione fatta a mano.
+
+Chi ha installato l'APK debug deve disinstallarlo una volta prima di passare alla release, perché le due sono firmate con chiavi diverse.

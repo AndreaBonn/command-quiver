@@ -1,0 +1,220 @@
+package com.github.commandquiver.android.sync
+
+import com.github.commandquiver.android.core.EntryType
+import com.github.commandquiver.android.core.VaultCodec
+import java.io.File
+import java.nio.file.Files
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class VaultRepositoryTest {
+
+    private val github = FakeGitHub()
+    private val dir: File = Files.createTempDirectory("cq-repo").toFile()
+    private val uuidCounter = java.util.concurrent.atomic.AtomicInteger()
+    private var online = true
+
+    private fun repository(store: File = dir) = VaultRepository(
+        store = FileStore(store),
+        connect = {
+            if (online) GitHubClient(baseUrl = github.baseUrl, token = FakeGitHub.TOKEN) else null
+        },
+        target = { FakeGitHub.TARGET },
+        now = { "2026-12-08T10:00:00.000000+00:00" },
+        newUuid = { "phone-${uuidCounter.incrementAndGet()}" },
+    )
+
+    private val pcVault = """
+        {"format_version": 1, "last_modified": "",
+         "sections": [{"uuid": "s-1", "name": "Generale", "icon": "folder", "position": 1, "is_default": 1,
+                       "updated_at": "2026-12-01 09:00:00"}],
+         "entries": [{"uuid": "pc-1", "name": "Disco", "content": "df -h", "type": "shell", "tags": "",
+                      "created_at": "2026-12-01 09:00:00", "updated_at": "2026-12-01 09:00:00",
+                      "section_uuid": "s-1"}],
+         "tombstones": []}
+    """.trimIndent()
+
+    private fun draft(content: String = "echo ciao", name: String = "Saluto") =
+        EntryDraft(name = name, content = content, type = EntryType.SHELL, tags = " a, A ,b ", sectionUuid = "s-1")
+
+    private fun remoteUuids(): List<String> {
+        val entries = JSONObject(github.files.getValue("vault.json")).getJSONArray("entries")
+        return (0 until entries.length()).map { entries.getJSONObject(it).getString("uuid") }
+    }
+
+    private companion object {
+        const val ENTRIES_PER_THREAD = 25
+    }
+
+    @After
+    fun tearDown() {
+        github.close()
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun sync_pullsPcEntriesIntoCacheWithoutWriting() {
+        github.write("vault.json", pcVault)
+        val outcome = repository().sync()
+        assertEquals(0, outcome.pushed)
+        assertEquals(0, github.putCount)
+        // Una seconda istanza sullo stesso store vede la copia locale anche senza rete
+        online = false
+        assertEquals(listOf("pc-1"), repository().library().entries.map { it.uuid })
+    }
+
+    @Test
+    fun addEntry_isVisibleAtOnceAndMarkedPending() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val entry = repo.addEntry(draft())
+        assertEquals(listOf("pc-1", entry.uuid), repo.library().entries.map { it.uuid })
+        assertEquals(setOf(entry.uuid), repo.pendingUuids())
+        assertEquals("a, b", entry.tags)
+        assertEquals("2026-12-08T10:00:00.000000+00:00", entry.createdAt)
+    }
+
+    @Test
+    fun addEntry_blankNameUsesFirstContentLine() {
+        val entry = repository().addEntry(draft(name = "  ", content = "\n git status \n ls"))
+        assertEquals("git status", entry.name)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun addEntry_blankContentIsRejected() {
+        repository().addEntry(draft(content = " \n "))
+    }
+
+    @Test
+    fun sync_pushesPendingEntryAndClearsQueue() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        val entry = repo.addEntry(draft())
+        val outcome = repo.sync()
+        assertEquals(1, outcome.pushed)
+        assertEquals(listOf("pc-1", entry.uuid), remoteUuids())
+        assertTrue(repo.pendingUuids().isEmpty())
+        assertEquals(listOf("pc-1", entry.uuid), repo.library().entries.map { it.uuid })
+    }
+
+    @Test
+    fun sync_createsVaultWhenRepoHasNoFileYet() {
+        val repo = repository()
+        val entry = repo.addEntry(draft())
+        repo.sync()
+        assertEquals(listOf(entry.uuid), remoteUuids())
+    }
+
+    @Test
+    fun sync_retriesOnConflictKeepingTheOtherDeviceWrite() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        val entry = repo.addEntry(draft())
+        github.beforePut = { github.write("vault.json", pcVault.replace("\"pc-1\"", "\"pc-2\"")) }
+        repo.sync()
+        assertEquals(listOf("pc-2", entry.uuid), remoteUuids())
+    }
+
+    @Test
+    fun sync_givesUpAfterRepeatedConflictsAndKeepsQueue() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        repo.addEntry(draft())
+        lateinit var conflict: () -> Unit
+        conflict = {
+            github.write("vault.json", pcVault)
+            github.beforePut = conflict
+        }
+        github.beforePut = conflict
+        try {
+            repo.sync()
+            fail("attesa GitHubException CONFLICT")
+        } catch (err: GitHubException) {
+            assertEquals(GitHubErrorKind.CONFLICT, err.kind)
+        }
+        assertEquals(1, repo.pendingUuids().size)
+        assertEquals(3, github.putAttempts)
+    }
+
+    @Test
+    fun concurrentAddsAndSyncsFromTwoInstancesLoseAndDuplicateNothing() {
+        github.write("vault.json", pcVault)
+        val repos = listOf(repository(), repository())
+        val workers = repos.mapIndexed { index, repo ->
+            Thread {
+                repeat(ENTRIES_PER_THREAD) { n ->
+                    repo.addEntry(draft(content = "voce $index-$n"))
+                    if (n % 5 == 0) runCatching { repo.sync() }
+                }
+            }
+        }
+        workers.forEach(Thread::start)
+        workers.forEach { it.join() }
+        repos.first().sync()
+        val uuids = remoteUuids()
+        assertEquals(1 + 2 * ENTRIES_PER_THREAD, uuids.size)
+        assertEquals(uuids.size, uuids.toSet().size)
+        assertTrue(repos.first().pendingUuids().isEmpty())
+        assertEquals(uuids, repos.last().library().entries.map { it.uuid })
+    }
+
+    @Test
+    fun sync_entryAddedDuringSyncStaysQueued() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        val first = repo.addEntry(draft())
+        lateinit var second: String
+        github.beforePut = { second = repo.addEntry(draft(content = "ls")).uuid }
+        repo.sync()
+        assertEquals(setOf(second), repo.pendingUuids())
+        assertEquals(listOf("pc-1", first.uuid), remoteUuids())
+    }
+
+    @Test
+    fun sync_networkFailureKeepsQueue() {
+        val repo = repository()
+        repo.addEntry(draft())
+        github.close()
+        try {
+            repo.sync()
+            fail("attesa GitHubException")
+        } catch (err: GitHubException) {
+            assertEquals(GitHubErrorKind.NETWORK, err.kind)
+        }
+        assertEquals(1, repo.pendingUuids().size)
+    }
+
+    @Test(expected = SyncNotConfiguredException::class)
+    fun sync_withoutConfigurationFails() {
+        online = false
+        repository().sync()
+    }
+
+    @Test
+    fun library_corruptCacheIsReportedNotHidden() {
+        github.write("vault.json", pcVault)
+        repository().sync()
+        File(dir, FileStore.VAULT_FILE).writeText("{rotto")
+        try {
+            repository().library()
+            fail("attesa VaultFormatException")
+        } catch (_: com.github.commandquiver.android.core.VaultFormatException) {
+            // atteso
+        }
+        assertEquals("{rotto", File(dir, FileStore.VAULT_FILE).readText())
+    }
+
+    @Test
+    fun pendingQueueSurvivesRestart() {
+        val entry = repository().addEntry(draft())
+        assertEquals(
+            listOf(entry),
+            VaultCodec.decodeEntries(File(dir, FileStore.PENDING_FILE).readText()),
+        )
+        assertEquals(setOf(entry.uuid), repository().pendingUuids())
+    }
+}
