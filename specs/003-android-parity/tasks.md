@@ -140,7 +140,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: JVM con `runTest` e tempo virtuale: nascosta subito, undo non chiama il repository, a 5000 ms
   `deleteEntry` una volta, seconda eliminazione conferma la prima | livello unit (repository reale su tmp) |
   dip T013, T016 | par seq | rollback revert | R8
-- [ ] T019 UI modifica: azioni "Modifica"/"Elimina" sulla card come nel mockup V16 | dip: T018
+- [x] T019 UI modifica: azioni "Modifica"/"Elimina" sulla card come nel mockup V16 | dip: T018
   (`docs/ux-proposte/android/index.html`), `EntryEditorScreen` in modalità modifica (titolo "Modifica voce",
   campi precompilati, salva → `saveEdit`), navigazione `Screen.EDITOR` con uuid opzionale salvabile. Stringhe it+en.
   30m.
