@@ -243,3 +243,16 @@ def test_plan_remote_changes_remote_deletion_respects_local_edit(
     assert plan_remote_changes(
         local_state={}, remote_state={"tombstones": [deletion]}
     ).tombstones == (deletion,)
+
+
+def test_merge_states_drops_tombstone_older_than_90_days_but_keeps_entity_deleted() -> None:
+    """P3: la tombstone scaduta esce dal vault, la voce che cancellava non risorge dal remoto."""
+    expired = tombstone(deleted_at="2026-06-01T00:00:00+00:00")
+    recent = {**tombstone(deleted_at="2026-10-10T00:00:00+00:00"), "uuid": "y"}
+    remote = {"entries": [entity(updated_at="2026-05-01T00:00:00+00:00")]}
+    local = {"tombstones": [expired, recent]}
+
+    result = merge_states(local_state=local, remote_state=remote, now=NOW)
+
+    assert result["tombstones"] == [recent]
+    assert result["entries"] == []

@@ -84,7 +84,8 @@ command_quiver/
 Sincronizzazione via GitHub private repo (Contents API, solo stdlib urllib).
 - UUID su ogni entry/section per identita cross-device
 - Merge strategy: last-write-wins basato su updated_at
-- Tombstones per propagare cancellazioni (cleanup 90gg)
+- Tombstones per propagare cancellazioni (cleanup 90gg, anche nel vault remoto: un dispositivo
+  offline per più di 90 giorni può far ricomparire voci cancellate nel frattempo)
 - Sync: all'avvio (pull+merge), debounced 30s dopo CRUD, alla chiusura
 - Token GitHub in file separato con permessi 600
 

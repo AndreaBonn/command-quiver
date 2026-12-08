@@ -689,3 +689,48 @@ def test_sync_remote_entry_without_type_defaults_to_prompt(
 
     assert result.success is True
     assert device.sync_repo.get_entry_by_uuid(entry_uuid="untyped").type == "prompt"
+
+
+def test_sync_drops_expired_remote_tombstone_from_pushed_vault(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P3: il vault non conserva per sempre le tombstone oltre i 90 giorni."""
+    now = datetime.now(timezone.utc)
+    device.engine.sync()
+    remote.edit(
+        tombstones=[
+            {
+                "uuid": "old",
+                "entity_type": "entry",
+                "deleted_at": (now - timedelta(days=120)).isoformat(),
+            },
+            {
+                "uuid": "recent",
+                "entity_type": "entry",
+                "deleted_at": (now - timedelta(days=10)).isoformat(),
+            },
+        ]
+    )
+
+    device.engine.sync()
+
+    assert _remote_tombstone_uuids(remote) == {"recent"}
+    assert _local_tombstone_uuids(device) == {"recent"}
+
+
+def test_sync_recent_remote_tombstone_still_deletes_entry_and_stays_in_vault(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P3, caso positivo: una tombstone recente continua a propagare la cancellazione."""
+    entry_uuid = device.add_entry("da cancellare")
+    old_edit = (datetime.now(timezone.utc) - timedelta(days=20)).isoformat()
+    device.set_entry_updated_at(entry_uuid=entry_uuid, updated_at=old_edit)
+    device.engine.sync()
+    deleted_at = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    remote.edit(tombstones=[{"uuid": entry_uuid, "entity_type": "entry", "deleted_at": deleted_at}])
+
+    device.engine.sync()
+
+    assert entry_uuid not in device.entry_uuids()
+    assert entry_uuid not in _remote_entry_uuids(remote)
+    assert _remote_tombstone_uuids(remote) == {entry_uuid}

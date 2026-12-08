@@ -1,10 +1,13 @@
 """Trasformazioni pure dello stato di sincronizzazione."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from command_quiver.core.timestamps import parse_timestamp
 
 FORMAT_VERSION = 1
+# Oltre questa età una tombstone non si propaga più né si conserva nel vault
+TOMBSTONE_MAX_AGE_DAYS = 90
 
 
 @dataclass(frozen=True)
@@ -116,11 +119,15 @@ def merge_states(local_state: dict, remote_state: dict, now: str) -> dict:
             tombstones=tombstones,
         )
         merged[category] = list(entities.values())
+    # Le tombstone scadute si tolgono dopo averle applicate alle entità: il vault
+    # remoto non le conserverebbe mai altrimenti, e crescerebbe senza limite (P3)
+    cutoff = parse_timestamp(now) - timedelta(days=TOMBSTONE_MAX_AGE_DAYS)
+    alive = [t for t in tombstones.values() if parse_timestamp(t["deleted_at"]) >= cutoff]
     return {
         "format_version": FORMAT_VERSION,
         "last_modified": now,
         **merged,
-        "tombstones": list(tombstones.values()),
+        "tombstones": alive,
     }
 
 
