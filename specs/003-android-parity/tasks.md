@@ -119,7 +119,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: JVM `*VaultEditsTest` casi: modifica normale, orologio indietro (updated_at vecchio nel futuro →
   vecchio + 1 ms), campo sconosciuto conservato, uuid assente | livello unit | dip T006 | par ok | rollback
   revert | R7
-- [ ] T015 `VaultEdits.deleteEntry(working, uuid, now)`: toglie la voce e aggiunge tombstone `{uuid, | dip: T006
+- [x] T015 `VaultEdits.deleteEntry(working, uuid, now)`: toglie la voce e aggiunge tombstone `{uuid, | dip: T006
   entity_type: "entry", deleted_at}` (sempre, anche per voci mai inviate, come il PC). 20m.
   verify: JVM test: voce assente da `parseLibrary(working)`, tombstone presente, `changedUuids` la contiene |
   livello unit | dip T006 | par ok | rollback revert | R8
