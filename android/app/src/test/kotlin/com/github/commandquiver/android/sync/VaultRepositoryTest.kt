@@ -110,6 +110,25 @@ class VaultRepositoryTest {
     }
 
     @Test
+    fun sync_emptyQueueOnMissingOrInaccessibleRepoFailsWithNotFound() {
+        github.repoExists = false
+        try {
+            repository().sync()
+            fail("un repo inesistente o inaccessibile non è un sync riuscito")
+        } catch (err: GitHubException) {
+            assertEquals(GitHubErrorKind.NOT_FOUND, err.kind)
+        }
+    }
+
+    @Test
+    fun sync_emptyQueueOnExistingRepoWithoutVaultSucceeds() {
+        val outcome = repository().sync()
+
+        assertEquals(0, outcome.pushed)
+        assertEquals(0, github.putCount)
+    }
+
+    @Test
     fun sync_retriesOnConflictKeepingTheOtherDeviceWrite() {
         github.write("vault.json", pcVault)
         val repo = repository()

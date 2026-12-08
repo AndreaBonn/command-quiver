@@ -90,6 +90,9 @@ class VaultRepository(
         val remote = client.getFile(repoTarget)
         val pending = synchronized(store.lock) { store.readPending() }
         if (pending.isEmpty()) {
+            // GitHub risponde 404 anche per un repo privato senza accesso: senza file e senza coda
+            // un "Sincronizzato" non avrebbe letto nulla, quindi si verifica che il repo esista
+            if (remote == null) client.checkRepo(repoTarget)
             // Si valida prima di sostituire la copia locale: un file remoto rotto non deve cancellarla
             remote?.let { VaultCodec.parseLibrary(it.content) }
             synchronized(store.lock) { remote?.let { store.writeVault(it.content) } }

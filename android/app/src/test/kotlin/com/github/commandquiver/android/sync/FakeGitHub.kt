@@ -17,6 +17,9 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
     var lastMessage: String? = null
     var putResponse: Triple<Int, Map<String, String>, String>? = null
     var onRequest: (() -> Unit)? = null
+
+    /** Falso = repo inesistente o senza accesso per il token: GitHub risponde 404 su ogni indirizzo. */
+    var repoExists = true
     var putCount = 0
         private set
 
@@ -67,6 +70,7 @@ class FakeGitHub(private val token: String = TOKEN) : AutoCloseable {
             return reply(exchange, status = 401, body = "{\"message\":\"Bad credentials\"}")
         }
         val path = exchange.requestURI.path
+        if (!repoExists) return reply(exchange, status = 404, body = "{\"message\":\"Not Found\"}")
         val contents = Regex("^/repos/$OWNER/$REPO/contents/(.+)$").find(path)?.groupValues?.get(1)
         when {
             path == "/repos/$OWNER/$REPO" -> reply(exchange, status = 200, body = "{\"id\":1}")
