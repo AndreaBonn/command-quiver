@@ -505,3 +505,45 @@ I controlli automatici dell'app ora intercettano molti più errori di prima, anc
 ### Riepilogo
 - Complessità: Alta
 - Stato: Completato lato test e coverage (branch `test/audit-remediation`, non unito a `main` e non pushato); restano D1 e le domande aperte
+
+## 2026-12-08 | Sessione #8 [FIX] [TEST]
+
+### Richiesta
+Dopo l'audit dei test (sessione #7), correggere i difetti emersi sul branch `test/audit-remediation`. L'utente ha indicato di correggere D1, di lasciare il secondo punto e di correggere gli altri se risultavano difetti veri. Ha poi accettato le raccomandazioni sulle decisioni di specifica rimaste aperte.
+
+### Azioni Eseguite
+**Difetti corretti.** Ogni correzione ha un test di regressione visto rosso prima e verde dopo.
+- D1 (Android): una sincronizzazione richiesta mentre la precedente sta finendo non va più persa. Il controllo della richiesta avviene ora dopo il ricaricamento, e la nuova voce parte subito invece di restare "Da inviare" fino al giro successivo (`564694f`).
+- P2 (Android): un repo non accessibile viene segnalato invece di mostrare "Sincronizzato". GitHub risponde 404 sia per un `vault.json` mancante sia per un repo privato non visibile; con coda vuota si verifica ora il repo, come fa il desktop (`8be8f3d`).
+- P1: i timestamp con "Z" vengono letti come UTC anche su Python 3.10, dove `fromisoformat` non li accetta e il valore perdeva ogni confronto di sync. CI e sviluppo girano su 3.12, quindi un test simula il comportamento di 3.10 (`14310ec`).
+- P3: le tombstone più vecchie di 90 giorni vengono tolte anche dal vault remoto, che prima cresceva senza limite. Il limite resta documentato in `CLAUDE.md`: un dispositivo offline per più di 90 giorni può far ricomparire voci cancellate nel frattempo (`e0ed195`).
+- P5: la lista mostra tutte le voci invece di fermarsi in silenzio a 500. La UI usa `EntryRepository.UNLIMITED`; il default di 500 resta invariato per gli altri chiamanti. I tempi di rendering con migliaia di righe non sono stati misurati (`308b52c`).
+
+**Decisioni di specifica applicate.**
+- Barra di stato: durante una nuova sync dopo un fallimento mostra "in corso", e se fallisce di nuovo torna l'errore (`12ed236`, solo test).
+- Chiusura dell'app: si attende la sync in corso entro 5 secondi, poi si fa la sync finale col tempo residuo; se non c'è tempo si esce con un avviso nel log, senza mai avviare un secondo push sovrapposto (`7a72f35`). Decisione (c).
+- Anteprima del comando nel dialog di esecuzione: oltre 600 caratteri compare la riga con il numero di caratteri non mostrati; l'esecuzione usa sempre il comando intero (`44a1fbb`).
+- Singolare per una voce importata, esportata o di esempio, in italiano e in inglese (`ca683cd`).
+- Android: un file remoto senza `entries` o senza `format_version` non è un vault Command Quiver e viene rifiutato con il messaggio di file non valido. Prima il telefono ci scriveva dentro e lo sovrascriveva su GitHub (`e9b911f`). Decisione (b).
+
+**Non confermato.** Il confronto dei nomi di sezione remoti con maiuscole diverse non produce errore: due test lo fissano (`4279086`). P4 non è riproducibile ed è stato scartato.
+
+**Lasciato su indicazione dell'utente.** La decisione (d) e il test instabile preesistente `tests/ui/test_run_confirm.py:320` (`test_dialog_enter_runs_through_the_default_button`), riprodotto 1 volta su 15 sotto carico CPU, causa non trovata.
+
+### Verifiche
+- `uv run pytest`: 1088 test verdi (erano 1053), ruff pulito.
+- `./gradlew testDebugUnitTest assembleDebug`: verdi.
+- `code-reviewer` eseguito su ogni gruppo di modifiche, nessun finding bloccante aperto.
+
+### Aperti
+- Test su emulatore (`connectedDebugAndroidTest`) da rieseguire dopo D1, P2 e il rifiuto del file non valido.
+- Verifica a runtime dell'app desktop dopo i fix.
+- Push del branch e PR da autorizzare.
+- Prova della release firmata sul telefono reale, a cura dell'utente.
+
+### Note per il Cliente
+Sono stati corretti i difetti emersi dall'audit. Sul telefono, una voce appena creata ora parte subito invece di aspettare la sincronizzazione successiva, e se il repository non è raggiungibile l'app lo dice invece di mostrare "Sincronizzato". Sul computer l'elenco mostra tutte le voci, la chiusura dell'app aspetta che l'invio in corso finisca, e l'anteprima di un comando molto lungo indica quanto testo non mostra. Un file estraneo sul repository non viene più sovrascritto dal telefono. Prima di usare le novità ogni giorno vanno provate sul telefono con la versione firmata.
+
+### Riepilogo
+- Complessità: Media
+- Stato: Completato lato codice e test (branch `test/audit-remediation`, non unito a `main` e non pushato); restano i test su emulatore, la verifica a runtime del desktop e la prova sul telefono reale
