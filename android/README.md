@@ -22,7 +22,7 @@ I file locali sono due: `vault.json` è l'ultima copia del repository, `working.
 
 Il telefono usa lo stesso merge del desktop (`core/SyncMerge.kt`, port di `command_quiver/core/sync_merge.py`): per ogni voce vince la modifica con `updated_at` più recente, e un'eliminazione vince se è più recente dell'ultima modifica. Se la stessa voce cambia sul telefono e sul PC fra due sync, resta solo una delle due versioni.
 
-Una sezione creata sul telefono senza rete con lo stesso nome di una già presente sul PC (maiuscole comprese) non diventa un doppione: al sync il telefono adotta quella del PC e ci sposta le proprie voci (`adoptSameNameSections` in `core/VaultEdits.kt`).
+Una sezione creata sul telefono senza rete con lo stesso nome di una già presente sul PC, anche con maiuscole diverse, non diventa un doppione: al sync il telefono adotta quella del PC e ci sposta le proprie voci (`adoptSameNameSections` in `core/VaultEdits.kt`).
 
 Le eliminazioni viaggiano come tombstone, che si cancellano dopo 90 giorni. Un dispositivo rimasto senza sync per più di 90 giorni può far ricomparire voci eliminate nel frattempo.
 
