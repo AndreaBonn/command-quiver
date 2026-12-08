@@ -194,7 +194,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   sezione eliminata sono in Generale; più il caso R12 con un PC che ha già "Server". 30m.
   verify: pytest `tests/core/test_android_contract.py` verde; rosso se il golden scrive due "Server" | livello
   integrazione | dip T024 | par seq | rollback revert | R10, R11, R12
-- [ ] B8 Il desktop crea le sezioni scaricate dal sync con `updated_at = adesso` (`command_quiver/db/sync_repository.py:39`, `create_section_with_uuid`) invece dell'`updated_at` remoto: al push successivo il PC ripubblica la sezione più recente di quanto è, e una rinomina fatta offline sul telefono prima di quel momento perde il LWW anche se sul PC nessuno l'ha toccata | dip: T025
+- [x] B8 Il desktop crea le sezioni scaricate dal sync con `updated_at = adesso` (`command_quiver/db/sync_repository.py:39`, `create_section_with_uuid`) invece dell'`updated_at` remoto: al push successivo il PC ripubblica la sezione più recente di quanto è, e una rinomina fatta offline sul telefono prima di quel momento perde il LWW anche se sul PC nessuno l'ha toccata | dip: T025
   verify: pytest: telefono rinomina offline al tempo T1, PC scarica la sezione originale dopo T1 e pusha, telefono sincronizza: vince la rinomina; rosso prima. Togliere dai test di `test_android_contract.py` il riallineamento manuale degli `updated_at` delle sezioni dopo il primo sync, se non serve più
 
 - [ ] T026 `VaultRepository` + `LibraryViewModel`: `createSection/renameSection/deleteSection` con errori di | dip: T023
