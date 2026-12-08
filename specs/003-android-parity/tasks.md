@@ -69,8 +69,13 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ### F1 difetti e review (emersi dalla review di T001-T004)
 
-- [ ] R1 `code-reviewer` su d62b4b3..0af8f09 (sync sul working, lock, golden), finding bloccanti corretti prima di F3 | dip: T008
+- [x] R1 `code-reviewer` su d62b4b3..0af8f09 (sync sul working, lock, golden), finding bloccanti corretti prima di F3 | dip: T008
   verify: ritorno del reviewer senza CRITICAL/HIGH aperti
+  esito: nessun bloccante. CR-D1 (MEDIO, working illeggibile bloccava libreria e sync) corretto: il sync lo
+  sposta in `working.json.corrupt` e lo rigenera dalla base; il sync all'avvio ora dipende dalle impostazioni e
+  non dallo snapshot (con la libreria illeggibile non partiva), provato sull'emulatore. CR-D2 (crash fra scrittura di vault e working:
+  un PUT spurio al giro dopo, nessuna perdita) accettato: invertire l'ordine lo sposta senza toglierlo.
+  CR-D3 (campi top-level sconosciuti del remoto scartati dal merge) accettato: `merge_states` fa lo stesso
 - [ ] B1 `Timestamps.kt`: suffisso "z" minuscolo letto come UTC, come `timestamps.py:38`; oggi cade su OLDEST | dip: T008
   verify: vector `lowercase_z` verde in pytest e JVM, rosso in JVM prima del fix
 - [ ] B2 `SyncMerge.kt:84`: tombstone senza `deleted_at` solleva `VaultFormatException` (Python: KeyError), non sparisce in silenzio | dip: T008
