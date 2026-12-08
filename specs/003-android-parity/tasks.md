@@ -159,7 +159,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F4 Sezioni
 
-- [ ] T022 `A/core/SectionRules.kt` puro: nome non vuoto (trim), unico per confronto case-insensitive escluso se | dip: T006
+- [x] T022 `A/core/SectionRules.kt` puro: nome non vuoto (trim), unico per confronto case-insensitive escluso se | dip: T006
   stesso (come `UNICODE_LOWER` del PC: `lowercase(Locale.ROOT)` su Unicode), predefinita non eliminabile,
   posizione nuova = max + 1. Prima leggere `command_quiver/ui/section_manager.py` per i messaggi. 25m.
   verify: JVM `*SectionRulesTest`: "git" vs "Git" rifiutato, rinomina a sé stessa ammessa, predefinita rifiutata
