@@ -27,11 +27,13 @@ import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
+import com.github.commandquiver.android.ui.SectionsActions
+import com.github.commandquiver.android.ui.SectionsScreen
 import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
 import com.github.commandquiver.android.ui.SettingsViewModel
 
-private enum class Screen { LIBRARY, EDITOR, SETTINGS }
+private enum class Screen { LIBRARY, EDITOR, SETTINGS, SECTIONS }
 
 private const val UI_PREFS = "ui"
 private const val KEY_HAS_COPIED = "has_copied"
@@ -92,6 +94,7 @@ class MainActivity : ComponentActivity() {
                         settingsViewModel.openSettings()
                         screen = Screen.SETTINGS
                     },
+                    onSections = { screen = Screen.SECTIONS },
                     onDemo = viewModel::showDemo,
                     onMessageShown = viewModel::consumeMessage,
                     onEdit = openEditEditor,
@@ -117,6 +120,19 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+            Screen.SECTIONS -> SectionsScreen(
+                library = state.library,
+                actions = SectionsActions(
+                    onCreate = { name, done -> viewModel.createSection(name, onSaved = { done(null) }, onError = { done(it) }) },
+                    onRename = { uuid, name, done -> viewModel.renameSection(uuid, name, onSaved = { done(null) }, onError = { done(it) }) },
+                    onDelete = { uuid, done ->
+                        // Un filtro su una sezione che sparisce mostrerebbe una lista vuota
+                        if (state.sectionUuid == uuid) viewModel.setSection(null)
+                        viewModel.deleteSection(uuid, onSaved = { done(null) }, onError = { done(it) })
+                    },
+                    onBack = { screen = Screen.LIBRARY },
+                ),
+            )
             Screen.SETTINGS -> SettingsScreen(
                 state = settingsState,
                 library = state,

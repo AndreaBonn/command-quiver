@@ -150,4 +150,23 @@
     <string name="error_too_large">Il file di sync supera 1 MB, GitHub non lo restituisce</string>
     <string name="error_format">Il file di sync non è leggibile o è di una versione più nuova dell\'app</string>
     <string name="error_unknown">Errore imprevisto: %1$s</string>
+    <string name="sections_title">Sezioni</string>
+    <string name="sections_manage">Gestisci le sezioni</string>
+    <string name="section_add">Nuova sezione</string>
+    <string name="section_rename_title">Rinomina la sezione</string>
+    <string name="section_name_label">Nome della sezione</string>
+    <string name="section_default_label">Predefinita</string>
+    <string name="section_rename_action">Rinomina %1$s</string>
+    <string name="section_delete_action">Elimina %1$s</string>
+    <string name="section_delete_title">Eliminare «%1$s»?</string>
+    <string name="section_delete_empty">La sezione è vuota: non c\'è nessuna voce da spostare.</string>
+    <plurals name="section_entry_count">
+        <item quantity="one">%1$d voce</item>
+        <item quantity="other">%1$d voci</item>
+    </plurals>
+    <plurals name="section_delete_moves">
+        <item quantity="one">La voce andrà in %2$s.</item>
+        <item quantity="other">Le %1$d voci andranno in %2$s.</item>
+    </plurals>
+    <string name="action_cancel">Annulla</string>
 </resources>

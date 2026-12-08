@@ -150,4 +150,23 @@
     <string name="error_too_large">The sync file is over 1 MB, GitHub does not return it</string>
     <string name="error_format">The sync file is unreadable or from a newer version of the app</string>
     <string name="error_unknown">Unexpected error: %1$s</string>
+    <string name="sections_title">Sections</string>
+    <string name="sections_manage">Manage sections</string>
+    <string name="section_add">New section</string>
+    <string name="section_rename_title">Rename the section</string>
+    <string name="section_name_label">Section name</string>
+    <string name="section_default_label">Default</string>
+    <string name="section_rename_action">Rename %1$s</string>
+    <string name="section_delete_action">Delete %1$s</string>
+    <string name="section_delete_title">Delete “%1$s”?</string>
+    <string name="section_delete_empty">The section is empty: there are no entries to move.</string>
+    <plurals name="section_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="section_delete_moves">
+        <item quantity="one">The entry will move to %2$s.</item>
+        <item quantity="other">The %1$d entries will move to %2$s.</item>
+    </plurals>
+    <string name="action_cancel">Cancel</string>
 </resources>

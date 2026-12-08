@@ -61,6 +61,7 @@ data class LibraryActions(
     val onEdit: (Entry) -> Unit = {},
     val onDelete: (Entry) -> Unit = {},
     val onUndoDelete: () -> Unit = {},
+    val onSections: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +93,8 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (empty) TitleRow(onSettings = actions.onSettings) else SearchHeader(state.query, actions.onQuery, actions.onSettings)
+            if (empty) TitleRow(onSettings = actions.onSettings, onSections = actions.onSections)
+            else SearchHeader(state.query, actions.onQuery, actions.onSettings, actions.onSections)
             SyncProgress(syncing = state.syncing)
             if (state.configured) SyncStatusRow(state = state, onSync = actions.onSync)
             if (state.showingDemo) DemoBanner(onConfigure = actions.onSettings)
@@ -127,9 +129,12 @@ private fun rememberFabVisibility(listState: LazyListState, resetKey: Any): Bool
 }
 
 @Composable
-private fun TitleRow(onSettings: () -> Unit) {
+private fun TitleRow(onSettings: () -> Unit, onSections: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        IconButton(onClick = onSections) {
+            Icon(painterResource(R.drawable.ic_folder), contentDescription = stringResource(R.string.sections_manage))
+        }
         IconButton(onClick = onSettings) {
             Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.action_settings))
         }
