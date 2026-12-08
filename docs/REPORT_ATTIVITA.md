@@ -448,3 +448,60 @@ Esiste una prima versione dell'app per Android. Mostra sul telefono le stesse vo
 ### Riepilogo
 - Complessità: Alta
 - Stato: Completato lato codice e test (branch `feature/android-companion`, non unito a `main`); resta la prova sul telefono reale
+
+## 2026-12-08 | Sessione #7 [TEST] [REFACTOR]
+
+### Richiesta
+Audit della qualità dei test e rimedio (desktop e Android), sul branch `test/audit-remediation`.
+
+### Azioni Eseguite
+**Audit.** La copertura del desktop era già al 99% di righe e rami, ma 31 mutanti plausibili su 35 sopravvivevano alla suite: errori realistici che nessun test intercettava. Le aree scoperte: quoting dei comandi shell, Annulla dell'eliminazione, ritenzione delle tombstone a 90 giorni, istanza singola, timeout di rete, regole delle tombstone su Android, retry solo sui conflitti. Su Android mancava uno strumento di coverage e `LibraryViewModel` non aveva test.
+
+**Rimedio.**
+- Test nuovi o rafforzati su core, db, app, ui, Android JVM e su dispositivo. Ogni test nuovo è stato visto fallire sotto il mutante del suo finding.
+- Mutanti uccisi: desktop 51/51 verificati, Android JVM 13/13 più 8/8 sul ViewModel, dispositivo 2/2.
+- Refactor di `LibraryViewModel` con dipendenze iniettate, a comportamento invariato, per renderlo testabile.
+- JaCoCo attivato sui test JVM Android (solo build debug, release invariata): 48,1% delle righe.
+- Codice morto rimosso in un commit separato, solo dove morto e inutile: `EntryRow._show_terminal_error` e un ramo sempre vero in `schema._apply_migration`. I guard non raggiungibili oggi ma utili sono stati tenuti.
+
+**Commit** (`git log --oneline main..test/audit-remediation`):
+- `74660a3` test(core)
+- `29d2c84` test(db)
+- `8ebf9d5` test(app)
+- `dc01832` test(ui)
+- `d4ea2cf` refactor: codice morto
+- `d51e7da` test(android): JVM
+- `7d344dc` refactor(android): ViewModel
+- `80c9949` build(android): JaCoCo
+- `85e2a18` test(android): dispositivo
+
+### Verifiche
+- Suite Python: 1053 test verdi (erano 968), copertura 99% di righe e rami; 6 rami parziali, tutti guard tenuti apposta.
+- Android: 104 test JVM verdi (erano 67).
+- 25 test su emulatore verdi (erano 8).
+- `assembleRelease` verde, senza classi JaCoCo nell'APK.
+- Avvio a freddo e rotazione dell'app sull'emulatore senza crash.
+
+### Aperti
+- D1: in `LibraryViewModel.kt` (attorno alle righe 86-103) un sync richiesto mentre il sync in corso sta chiudendo viene perso: la voce resta "Da inviare" fino al sync successivo. Riprodotto con un test, non corretto (decisione dell'utente).
+- Test preesistente instabile `tests/ui/test_run_confirm.py:320` (`test_dialog_enter_runs_through_the_default_button`): fallisce raramente e solo sotto carico CPU pesante (1 run su 15 con carico artificiale), causa non identificata.
+- Possibili difetti di produzione emersi dall'audit, non verificati a runtime:
+  - timestamp con "Z" che perdono il confronto di sync;
+  - su Android un 404 da repo privato senza accesso mostrato come "Sincronizzato";
+  - tombstone remote mai ripulite, quindi `vault.json` cresce;
+  - collisione di nomi di sezione con maiuscole diverse non gestita nel sync;
+  - oltre 500 voci per vista il resto non si vede.
+- Domande di specifica:
+  - precedenza fra sync in corso ed esito fallito nella barra di stato;
+  - vault remoto senza `entries`;
+  - sync finale saltato se un sync è già in corso;
+  - coda del toast di un solo messaggio;
+  - anteprima tagliata a 600 caratteri senza indicarlo;
+  - plurale "1 voci".
+
+### Note per il Cliente
+I controlli automatici dell'app ora intercettano molti più errori di prima, anche sul telefono. L'audit ha anche fatto emergere alcuni comportamenti su cui serve una decisione, e un difetto sul telefono: una voce appena creata può restare in attesa di invio fino alla sincronizzazione successiva. Non si perde nessun dato.
+
+### Riepilogo
+- Complessità: Alta
+- Stato: Completato lato test e coverage (branch `test/audit-remediation`, non unito a `main` e non pushato); restano D1 e le domande aperte
