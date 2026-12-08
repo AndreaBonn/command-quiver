@@ -14,13 +14,33 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
+      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a  # v4
       - run: uv sync --dev
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+
+  android:
+    # Senza chiave di firma: test JVM (contratto col PC compreso) e build debug, così una release
+    # non scopre al tag che l'app Android non compila sul runner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android platform 37
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+      - name: Unit tests and debug build
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
 
   test:
     runs-on: ubuntu-latest
@@ -28,8 +48,8 @@ jobs:
       contents: write
     steps:
       # Credenziali mantenute: il passo "Commit badges" fa push su main
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a  # v4
 
       - name: Install system dependencies
         run: |
@@ -44,7 +64,10 @@ jobs:
       - run: uv sync --dev
 
       - name: Run tests
-        run: xvfb-run uv run pytest --cov=command_quiver --cov-branch --cov-report=term-missing --cov-report=json --cov-fail-under=98 --junitxml=test-results.xml
+        run: >-
+          xvfb-run uv run pytest --cov=command_quiver --cov-branch
+          --cov-report=term-missing --cov-report=json --cov-fail-under=98
+          --junitxml=test-results.xml
 
       - name: Generate test badge
         if: always()
