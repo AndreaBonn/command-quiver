@@ -106,11 +106,11 @@ fun ageText(age: Age): String = when (age) {
 
 /** Filtri per sezione col numero di voci; le sezioni vuote in fondo e attenuate. */
 @Composable
-fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit) {
+fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit, modifier: Modifier = Modifier) {
     if (state.library.sections.isEmpty()) return
     val counts = LibraryOverview.sectionCounts(state.library)
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(

@@ -37,3 +37,19 @@ class UiPrefsTest {
         assertEquals("en", resolveLanguage(saved = "fr", systemTag = "de-DE"))
     }
 }
+
+class SortModeParsingTest {
+
+    @Test
+    fun fromName_roundTripsEveryMode() {
+        com.github.commandquiver.android.core.SortMode.entries.forEach {
+            assertEquals(it, com.github.commandquiver.android.core.SortMode.fromName(it.name))
+        }
+    }
+
+    @Test
+    fun fromName_missingOrUnknown_isNameAscending() {
+        assertEquals(com.github.commandquiver.android.core.SortMode.NAME_ASC, com.github.commandquiver.android.core.SortMode.fromName(null))
+        assertEquals(com.github.commandquiver.android.core.SortMode.NAME_ASC, com.github.commandquiver.android.core.SortMode.fromName("BOGUS"))
+    }
+}

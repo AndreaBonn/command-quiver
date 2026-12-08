@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.core.content.edit
+import com.github.commandquiver.android.core.SortMode
 import java.util.Locale
 
 private const val UI_PREFS = "ui"
 private const val KEY_LANGUAGE = "language"
+private const val KEY_SORT = "sort_mode"
 
 const val LANGUAGE_IT = "it"
 const val LANGUAGE_EN = "en"
@@ -23,8 +25,13 @@ fun resolveLanguage(saved: String?, systemTag: String): String = when {
     else -> LANGUAGE_EN
 }
 
+/** Dove vive il modo di ordinamento scelto: un confine sottile, così il ViewModel gira anche su JVM. */
+interface SortPreference {
+    var sortMode: SortMode
+}
+
 /** Preferenze dell'interfaccia in SharedPreferences `ui` (le stesse di `has_copied`). */
-class UiPrefs(context: Context) {
+class UiPrefs(context: Context) : SortPreference {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
 
@@ -34,6 +41,11 @@ class UiPrefs(context: Context) {
         set(value) = prefs.edit {
             if (value == null) remove(KEY_LANGUAGE) else putString(KEY_LANGUAGE, value)
         }
+
+    /** Ordinamento della lista; solo locale al telefono, non entra nel vault. */
+    override var sortMode: SortMode
+        get() = SortMode.fromName(prefs.getString(KEY_SORT, null))
+        set(value) = prefs.edit { putString(KEY_SORT, value.name) }
 
     fun language(systemTag: String): String = resolveLanguage(saved = savedLanguage, systemTag = systemTag)
 }

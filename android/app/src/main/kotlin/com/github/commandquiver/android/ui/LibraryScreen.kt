@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -43,6 +43,7 @@ import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.LibraryFilter
 import com.github.commandquiver.android.core.LibraryOverview
+import com.github.commandquiver.android.core.SortMode
 import kotlinx.coroutines.delay
 
 private const val SLOW_SYNC_MS = 15_000L
@@ -62,11 +63,14 @@ data class LibraryActions(
     val onDelete: (Entry) -> Unit = {},
     val onUndoDelete: () -> Unit = {},
     val onSections: () -> Unit = {},
+    val onSort: (SortMode) -> Unit = {},
+    /** Sposta [uuid] di un posto dentro la lista mostrata [visible]. */
+    val onMove: (visible: List<String>, uuid: String, up: Boolean) -> Unit = { _, _, _ -> },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: Boolean) {
+fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: Boolean, order: OrderState = OrderState()) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -98,14 +102,19 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
             SyncProgress(syncing = state.syncing)
             if (state.configured) SyncStatusRow(state = state, onSync = actions.onSync)
             if (state.showingDemo) DemoBanner(onConfigure = actions.onSettings)
-            if (!empty) SectionChips(state = state, onSection = actions.onSection)
+            if (!empty) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SortMenu(current = order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
+                    SectionChips(state = state, onSection = actions.onSection, modifier = Modifier.weight(1f))
+                }
+            }
             if (showCopyHint && !empty) CopyHint()
             PullToRefreshBox(
                 isRefreshing = state.syncing,
                 onRefresh = actions.onSync,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                LibraryContent(state = state, actions = actions, listState = listState)
+                LibraryContent(state = state, order = order, actions = actions, listState = listState)
             }
         }
     }
@@ -159,13 +168,21 @@ private fun SyncProgress(syncing: Boolean) {
 }
 
 @Composable
-private fun LibraryContent(state: LibraryUiState, actions: LibraryActions, listState: LazyListState) {
-    val visible = remember(state.library, state.query, state.sectionUuid, state.pinnedUuid) {
+private fun LibraryContent(state: LibraryUiState, order: OrderState, actions: LibraryActions, listState: LazyListState) {
+    // In ordine personale la voce appena creata non sale in cima: lo spostamento deve vedere la lista com'è
+    val personal = order.sort == SortMode.PERSONAL
+    val visible = remember(state.library, state.query, state.sectionUuid, state.pinnedUuid, order) {
         LibraryOverview.pinnedFirst(
-            LibraryFilter.apply(library = state.library, query = state.query, sectionUuid = state.sectionUuid),
-            pinned = state.pinnedUuid,
+            LibraryFilter.apply(
+                library = state.library, query = state.query, sectionUuid = state.sectionUuid,
+                sort = order.sort, positions = order.positions,
+            ),
+            pinned = state.pinnedUuid.takeUnless { personal },
         )
     }
+    // Sposta su/giù solo in ordine personale, senza ricerca (la lista filtrata non è l'ordine vero) e non sugli esempi
+    val canReorder = personal && state.query.isBlank() && !state.showingDemo
+    val visibleUuids = visible.map { it.uuid }
     // La lista tiene la posizione per chiave: la voce appena creata entrerebbe in cima ma fuori schermo.
     // Si scorre quando compare davvero in testa, cioè dopo il ricaricamento che segue il salvataggio
     val pinnedOnTop = state.pinnedUuid != null && visible.firstOrNull()?.uuid == state.pinnedUuid
@@ -184,7 +201,7 @@ private fun LibraryContent(state: LibraryUiState, actions: LibraryActions, listS
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(visible, key = { it.uuid }) { entry ->
+            itemsIndexed(visible, key = { _, entry -> entry.uuid }) { index, entry ->
                 EntryCard(
                     entry = entry,
                     info = EntryCardInfo(
@@ -193,12 +210,16 @@ private fun LibraryContent(state: LibraryUiState, actions: LibraryActions, listS
                         pending = entry.uuid in state.pending,
                         pinned = entry.uuid == state.pinnedUuid,
                         copied = entry.uuid == state.copiedUuid,
+                        canMoveUp = canReorder && index > 0,
+                        canMoveDown = canReorder && index < visible.lastIndex,
                     ),
                     actions = EntryCardActions(
                         onCopy = { actions.onCopy(entry) },
                         onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) },
                         onEdit = { actions.onEdit(entry) },
                         onDelete = { actions.onDelete(entry) },
+                        onMoveUp = { actions.onMove(visibleUuids, entry.uuid, true) },
+                        onMoveDown = { actions.onMove(visibleUuids, entry.uuid, false) },
                     ),
                 )
             }

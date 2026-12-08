@@ -169,4 +169,12 @@
         <item quantity="other">Le %1$d voci andranno in %2$s.</item>
     </plurals>
     <string name="action_cancel">Annulla</string>
+    <string name="sort_current">Ordinamento: %1$s</string>
+    <string name="sort_name_asc">A-Z</string>
+    <string name="sort_name_desc">Z-A</string>
+    <string name="sort_recent">Più recenti</string>
+    <string name="sort_oldest">Più vecchie</string>
+    <string name="sort_personal">Personale</string>
+    <string name="action_move_up_entry">Sposta su %1$s</string>
+    <string name="action_move_down_entry">Sposta giù %1$s</string>
 </resources>

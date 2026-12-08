@@ -1,7 +1,14 @@
 package com.github.commandquiver.android.core
 
 /** Ordinamenti della lista, gli stessi del desktop (A-Z predefinito); l'ordine personale resta locale. */
-enum class SortMode { NAME_ASC, NAME_DESC, RECENT, OLDEST, PERSONAL }
+enum class SortMode {
+    NAME_ASC, NAME_DESC, RECENT, OLDEST, PERSONAL;
+
+    companion object {
+        /** Il modo salvato con [name]; assente o sconosciuto = A-Z, il predefinito. */
+        fun fromName(name: String?): SortMode = entries.firstOrNull { it.name == name } ?: NAME_ASC
+    }
+}
 
 /** Ordinamento puro delle voci: non muta l'elenco ricevuto. */
 object LocalOrder {

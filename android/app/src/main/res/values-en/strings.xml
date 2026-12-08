@@ -169,4 +169,12 @@
         <item quantity="other">The %1$d entries will move to %2$s.</item>
     </plurals>
     <string name="action_cancel">Cancel</string>
+    <string name="sort_current">Sort order: %1$s</string>
+    <string name="sort_name_asc">A-Z</string>
+    <string name="sort_name_desc">Z-A</string>
+    <string name="sort_recent">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_personal">Custom</string>
+    <string name="action_move_up_entry">Move %1$s up</string>
+    <string name="action_move_down_entry">Move %1$s down</string>
 </resources>

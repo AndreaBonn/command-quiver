@@ -28,4 +28,19 @@ object Reordering {
         val current = rows.toMap()
         return reordered.zip(slots).filter { (uuid, position) -> current.getValue(uuid) != position }.toMap()
     }
+
+    /**
+     * Ordine personale dopo aver spostato [uuid] di un posto (su o giù) nella lista mostrata [visible],
+     * o null se è già al bordo o non c'è. Alle voci mostrate senza posizione se ne assegna una, nell'ordine
+     * in cui si vedono, dopo tutte le altre: lo scambio parte da ciò che l'utente ha davanti. Restituisce
+     * le posizioni complete ([positions] più le novità), pronte da salvare.
+     */
+    fun moveStep(visible: List<String>, positions: Map<String, Int>, uuid: String, up: Boolean): Map<String, Int>? {
+        val index = visible.indexOf(uuid)
+        val targetIndex = if (up) index - 1 else index + 1
+        if (index < 0 || targetIndex !in visible.indices) return null
+        var next = (positions.values.maxOrNull() ?: -1) + 1
+        val rows = visible.map { it to (positions[it] ?: next++) }
+        return positions + rows.toMap() + reorderPositions(rows = rows, movedUuid = uuid, targetUuid = visible[targetIndex])
+    }
 }
