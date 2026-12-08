@@ -126,7 +126,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 - [x] T016 `VaultRepository.updateEntry/deleteEntry` sotto `store.lock`, scrittura atomica del working. 20m. | dip: T014,T015
   verify: JVM `*VaultRepositoryTest` nuovi: modifica poi sync → il PUT contiene la versione nuova; elimina poi
   sync → PUT con tombstone | livello integrazione | dip T014, T015 | par seq | rollback revert | R7, R8
-- [ ] T017 Golden `vault_phone_edit.json` e `vault_phone_delete.json` (Kotlin, `CQ_UPDATE_GOLDEN=1`) + test | dip: T016
+- [x] T017 Golden `vault_phone_edit.json` e `vault_phone_delete.json` (Kotlin, `CQ_UPDATE_GOLDEN=1`) + test | dip: T016
   Python con `Device`/`FakeRemote` di `tests/core/test_sync_engine_flows.py`: PC con la voce vecchia sincronizza
   → contenuto nuovo, stesso uuid, `created_at` invariato; PC sincronizza il delete → voce sparita, tombstone in
   `sync_tombstones`; R9 nei due ordini (cancellazione PC dopo modifica telefono e viceversa, con
