@@ -63,6 +63,9 @@
     </plurals>
     <string name="sync_slow">Ci sta mettendo più del previsto, controlla la connessione</string>
     <string name="entry_saved_offline">Voce salvata sul telefono: partirà al prossimo sync</string>
+    <string name="section_error_empty">Il nome è obbligatorio</string>
+    <string name="section_error_duplicate">La sezione \"%1$s\" esiste già</string>
+    <string name="section_error_default_not_deletable">La sezione predefinita non si può eliminare</string>
 
     <string name="welcome_title">I tuoi prompt e comandi del PC, sul telefono</string>
     <string name="welcome_step1_title">Collega il PC.</string>

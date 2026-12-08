@@ -5,6 +5,9 @@ import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
 import com.github.commandquiver.android.core.Presentation
+import com.github.commandquiver.android.core.Section
+import com.github.commandquiver.android.core.SectionError
+import com.github.commandquiver.android.core.SectionRules
 import com.github.commandquiver.android.core.SyncMerge
 import com.github.commandquiver.android.core.Timestamps
 import com.github.commandquiver.android.core.VaultCodec
@@ -17,6 +20,9 @@ import java.util.UUID
 data class SyncOutcome(val pushed: Int)
 
 class SyncNotConfiguredException : Exception("Sync non configurato: repository e token mancanti")
+
+/** Operazione sulle sezioni rifiutata dalle regole: [error] dice perché, la UI lo traduce. */
+class SectionRuleException(val error: SectionError) : Exception("Sezione rifiutata: $error")
 
 /**
  * Libreria del telefono: `vault.json` è l'ultima copia del remoto (base), `working.json` la base
@@ -84,6 +90,45 @@ class VaultRepository(
             store.writeWorking(VaultCodec.encodeVault(updated))
         }
     }
+
+    /** Crea una sezione in coda; la modifica parte col prossimo sync. */
+    fun createSection(name: String): Section = synchronized(store.lock) {
+        val working = VaultCodec.parseVault(store.readWorking(now()))
+        rejectInvalidName(name = name, working = working, excludingUuid = null)
+        val uuid = newUuid()
+        write(VaultEdits.createSection(working = working, uuid = uuid, name = name, now = now()))
+        sectionsOf(VaultCodec.parseVault(store.readWorking(now()))).first { it.uuid == uuid }
+    }
+
+    /** Rinomina la sezione [uuid]; può cambiare solo le maiuscole del proprio nome. */
+    fun renameSection(uuid: String, name: String) {
+        synchronized(store.lock) {
+            val working = VaultCodec.parseVault(store.readWorking(now()))
+            rejectInvalidName(name = name, working = working, excludingUuid = uuid)
+            write(VaultEdits.renameSection(working = working, uuid = uuid, name = name, now = now()))
+        }
+    }
+
+    /** Elimina la sezione [uuid] lasciando la tombstone; la predefinita è rifiutata. */
+    fun deleteSection(uuid: String) {
+        synchronized(store.lock) {
+            val working = VaultCodec.parseVault(store.readWorking(now()))
+            // Una sezione assente passa a VaultEdits, che la segnala con IllegalArgumentException
+            sectionsOf(working).firstOrNull { it.uuid == uuid }?.let { section ->
+                SectionRules.validateDelete(section)?.let { throw SectionRuleException(it) }
+            }
+            write(VaultEdits.deleteSection(working = working, uuid = uuid, now = now()))
+        }
+    }
+
+    private fun rejectInvalidName(name: String, working: JSONObject, excludingUuid: String?) {
+        SectionRules.validateName(name = name, sections = sectionsOf(working), excludingUuid = excludingUuid)
+            ?.let { throw SectionRuleException(it) }
+    }
+
+    private fun sectionsOf(state: JSONObject): List<Section> = VaultCodec.parseLibrary(VaultCodec.encodeVault(state)).sections
+
+    private fun write(state: JSONObject) = store.writeWorking(VaultCodec.encodeVault(state))
 
     /**
      * Invia la coda e aggiorna la copia locale. Un solo giro alla volta per cartella.

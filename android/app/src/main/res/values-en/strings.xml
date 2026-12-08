@@ -63,6 +63,9 @@
     </plurals>
     <string name="sync_slow">Taking longer than expected, check your connection</string>
     <string name="entry_saved_offline">Entry saved on the phone: it will go out on the next sync</string>
+    <string name="section_error_empty">Name is required</string>
+    <string name="section_error_duplicate">Section \"%1$s\" already exists</string>
+    <string name="section_error_default_not_deletable">The default section cannot be deleted</string>
 
     <string name="welcome_title">Your PC prompts and commands, on your phone</string>
     <string name="welcome_step1_title">Connect your PC.</string>

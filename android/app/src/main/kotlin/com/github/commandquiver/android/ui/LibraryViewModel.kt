@@ -155,6 +155,31 @@ class LibraryViewModel(
         }
     }
 
+    /** Crea una sezione; [onError] porta il messaggio localizzato (nome vuoto o duplicato) e non scrive nulla. */
+    fun createSection(name: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
+        editSections(onSaved = onSaved, onError = onError) { repository.createSection(name) }
+
+    /** Rinomina la sezione [uuid]; stessi errori di [createSection]. */
+    fun renameSection(uuid: String, name: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
+        editSections(onSaved = onSaved, onError = onError) { repository.renameSection(uuid, name) }
+
+    /** Elimina la sezione [uuid]; la predefinita è rifiutata con un messaggio. */
+    fun deleteSection(uuid: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
+        editSections(onSaved = onSaved, onError = onError) { repository.deleteSection(uuid) }
+
+    // Scrittura, ricarica e sync dopo ogni modifica riuscita alle sezioni, come per le voci
+    private fun editSections(onSaved: () -> Unit, onError: (String) -> Unit, write: () -> Unit) {
+        viewModelScope.launch {
+            attempt { write() }
+                .onFailure { onError(sectionFailureMessage(texts, it)) }
+                .onSuccess {
+                    onSaved()
+                    reload()
+                    if (_state.value.configured) sync(manual = false)
+                }
+        }
+    }
+
     /** Nasconde subito la voce; si cancella davvero dopo [UNDO_WINDOW_MS], salvo [undoDelete]. */
     fun requestDelete(uuid: String) {
         if (_state.value.showingDemo) return

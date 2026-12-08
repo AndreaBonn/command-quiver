@@ -55,6 +55,9 @@ interface SettingsStore {
 /** Testi mostrati all'utente e log degli errori: le risorse Android restano fuori dal ViewModel. */
 interface UiTexts {
     fun string(id: Int): String
+
+    /** Stringa con segnaposto `%1$s`; un'implementazione senza formattazione può ignorare gli argomenti. */
+    fun string(id: Int, vararg args: Any): String = string(id)
     fun syncPushed(count: Int): String
     fun newFromPc(count: Int): String
     fun failure(error: Throwable): String
@@ -66,6 +69,8 @@ interface UiTexts {
  */
 internal class AndroidUiTexts(private val localized: () -> Context) : UiTexts {
     override fun string(id: Int): String = localized().getString(id)
+
+    override fun string(id: Int, vararg args: Any): String = localized().getString(id, *args)
 
     override fun syncPushed(count: Int): String = localized().resources.getQuantityString(R.plurals.sync_pushed, count, count)
 
