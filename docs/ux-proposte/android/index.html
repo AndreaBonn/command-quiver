@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposte UX</title>
+<style>
+/* ===== 1. Token del prodotto: colori letti dagli screenshot dell'app (Material 3, schema dinamico dell'emulatore) ===== */
+:root{
+  --brand:#4A5C92;--brand-hover:#3D4E80;--brand-soft:#DCE1F9;
+  --n-0:#FFFFFF;--n-50:#F8F7FD;--n-100:#EEEDF4;--n-200:#E3E2E9;--n-300:#C6C6D0;--n-500:#757680;--n-600:#5D5E67;--n-700:#45464F;--n-900:#1A1B21;
+  --ok:#2E6B45;--ok-soft:#DDEFE3;--warn:#8A5A00;--warn-soft:#FBEBD0;--bad:#BA1A1A;--bad-soft:#FFDAD6;--info:#3E6E8E;
+  --tertiary:#75546F;
+  --app-font:Roboto,"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono",ui-monospace,Menlo,monospace;
+  --shadow-sm:0 1px 2px rgba(20,15,30,.10);--shadow-lg:0 12px 28px rgba(20,15,30,.18);
+}
+/* ===== 2. Strumento di scelta (cornice esterna): di norma non va toccato ===== */
+:root{--tool-bg:#EEE8E1;--tool-ink:#1E1915;--tool-muted:#6B5D4E;--tool-line:#D9CFC3;--tool-card:#FFFFFF;--tool-accent:#2F5F7A;--tool-on-accent:#FFFFFF;--tool-accent-bg:#E3EDF2}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tool-bg:#1B1714;--tool-ink:#F1EBE4;--tool-muted:#B3A08A;--tool-line:#3A322B;--tool-card:#241E1A;--tool-accent:#8FBCD6;--tool-on-accent:#10202A;--tool-accent-bg:#22323B}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:400 14px/1.5 -apple-system,"Segoe UI",Inter,sans-serif;background:var(--tool-bg);color:var(--tool-ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--tool-accent);outline-offset:2px}
+.tool-bar{position:sticky;top:0;z-index:200;background:var(--tool-card);border-bottom:1px solid var(--tool-line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.tool-bar h1{font-size:15px;font-weight:700;margin:0}
+.tool-bar h1 span{font-weight:500;color:var(--tool-muted)}
+.tabs{display:flex;gap:2px;background:var(--tool-bg);padding:3px;border-radius:9px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:500;color:var(--tool-muted)}
+.tabs button[aria-selected="true"]{background:var(--tool-card);color:var(--tool-ink);box-shadow:var(--shadow-sm)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--tool-line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 10px;cursor:pointer;color:var(--tool-muted);font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--tool-accent-bg);color:var(--tool-ink);font-weight:600}
+.spacer{flex:1}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ctrl-label{font-size:12px;color:var(--tool-muted)}
+.tool-btn{border:1px solid var(--tool-accent);background:var(--tool-accent);color:var(--tool-on-accent);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.tool-btn--ghost{background:var(--tool-card);color:var(--tool-ink);border-color:var(--tool-line)}
+.layout{display:grid;grid-template-columns:minmax(300px,360px) 1fr;min-height:calc(100vh - 56px)}
+.panel{border-right:1px solid var(--tool-line);background:var(--tool-card);padding:16px;overflow:auto;max-height:calc(100vh - 56px);position:sticky;top:56px}
+.stage{padding:20px;overflow:hidden}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.panel{position:static;max-height:52vh;border-right:0;border-bottom:1px solid var(--tool-line)}.stage{padding:12px 0}.tool-bar{position:static}}
+.panel__count{display:flex;align-items:baseline;gap:8px;margin:0 0 4px}
+.panel__count strong{font-size:22px;font-variant-numeric:tabular-nums}
+.panel__intro{font-size:13px;color:var(--tool-muted);margin:0 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.group{margin:0 0 18px}
+.group__head{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
+.group__title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tool-muted);margin:0}
+.group__all{border:0;background:none;color:var(--tool-accent);cursor:pointer;font-size:12px;font-weight:600}
+.prop{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px;border:1px solid var(--tool-line);border-radius:10px;margin-bottom:6px;transition:border-color .2s,background-color .2s}
+.prop.is-flash{border-color:var(--tool-accent);background:var(--tool-accent-bg)}
+.prop input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--tool-accent);cursor:pointer}
+.prop__head{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.prop__code{font-weight:700;color:var(--tool-accent);cursor:pointer;border:0;background:none;padding:0;font-size:13px;text-decoration:underline;text-underline-offset:2px}
+.prop__title{font-weight:600;font-size:13.5px;cursor:pointer}
+.prop__why,.prop__tags{grid-column:2}
+.prop__why{margin:0;font-size:12.5px;color:var(--tool-muted)}
+.prop__tags{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--tool-line);color:var(--tool-muted);white-space:nowrap}
+.chip--rapida{border-color:#9CC5A6;color:#2C5A38;background:#E8F3EA}
+.chip--media{border-color:#D8BD79;color:#6E5C2B;background:#FBF6E9}
+.chip--ampia{border-color:#E0A79F;color:#941811;background:#FCEDEB}
+.chip--nota{border-style:dashed}
+.chip--fatta{border-color:var(--tool-accent);color:var(--tool-accent)}
+.frame{margin:0 auto;background:var(--n-50);color:var(--n-900);border-radius:12px;box-shadow:var(--shadow-lg);overflow:hidden;container-type:inline-size;max-width:1280px;position:relative;transition:max-width .25s ease}
+.frame.is-mobile{max-width:390px}
+@media (max-width:900px){.frame{border-radius:0}}
+.screen{display:none}
+.screen.is-active{display:block}
+[data-mark]{position:relative}
+.pin{position:absolute;top:-12px;left:-12px;z-index:40;min-width:26px;min-height:26px;display:inline-grid;place-items:center;font:700 11px/1 -apple-system,"Segoe UI",sans-serif;background:var(--tool-accent);color:var(--tool-on-accent);border:2px solid #fff;border-radius:99px;padding:3px 6px;cursor:pointer}
+.pins-off .pin{display:none}
+.flash-target{animation:flash 1.4s ease}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px rgba(47,95,122,.55)}100%{box-shadow:0 0 0 4px rgba(47,95,122,0)}}
+@media (prefers-reduced-motion:reduce){.flash-target{animation:none;outline:3px solid var(--tool-accent)}}
+.mock-note{font-size:12px;color:var(--n-600);background:repeating-linear-gradient(-45deg,var(--n-100),var(--n-100) 6px,var(--n-50) 6px,var(--n-50) 12px);border:1px dashed var(--n-300);border-radius:8px;padding:6px 10px;margin:0 0 10px}
+.placeholder{background:#FBF6E9;border:1px dashed #9C833E;color:#6E5C2B;border-radius:6px;padding:0 6px;font-weight:600}
+dialog{border:1px solid var(--tool-line);border-radius:14px;padding:20px;max-width:560px;width:calc(100% - 32px);background:var(--tool-card);color:var(--tool-ink)}
+dialog::backdrop{background:rgba(20,15,10,.5)}
+dialog textarea{width:100%;min-height:220px;border:1px solid var(--tool-line);border-radius:8px;padding:10px;background:var(--tool-bg);font:13px/1.5 ui-monospace,Menlo,monospace}
+dialog h2{margin:0 0 6px;font-size:17px}
+dialog p{margin:0 0 10px;color:var(--tool-muted);font-size:13px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+
+/* ===== 3. Stile dell'app ricostruita (Compose / Material 3, misure dagli screenshot a 1080x2400) ===== */
+.app{font:400 15px/1.45 var(--app-font);color:var(--n-900)}
+.app .phones{display:flex;flex-wrap:wrap;gap:28px 24px;justify-content:center;align-items:flex-start;padding:24px 12px 32px}
+.app .phone-wrap{width:360px;max-width:100%;min-width:0}
+.app .phone__cap{font:600 12px/1.3 var(--app-font);color:var(--n-600);text-align:center;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
+.app .phone{background:var(--n-50);border:1px solid var(--n-300);border-radius:28px;display:flex;flex-direction:column;min-height:700px;position:relative;padding-bottom:12px}
+.app .sbar{height:30px;padding:8px 22px 0;font-size:12px;color:var(--n-700);display:flex;justify-content:space-between}
+.app .tbar{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 16px;min-height:60px}
+.app .tbar h2{font:400 22px/1.2 var(--app-font);margin:0;flex:1;min-width:0}
+.app .tbar--back{padding-left:4px}
+.app .tbar--back h2{padding-left:8px}
+.app .ibtn{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--n-700);flex:none;cursor:pointer}
+.app .ibtn[disabled]{opacity:.38}
+.app .ibtn svg,.app .fab svg,.app .copybtn svg,.app .search svg,.app .field__end svg,.app .syncrow svg{width:22px;height:22px;fill:currentColor}
+.app .tbtn{border:0;background:none;color:var(--brand);font:500 15px var(--app-font);padding:10px 12px;border-radius:20px}
+.app .search{margin:8px 16px;border:1px solid var(--n-500);border-radius:4px;min-height:52px;display:flex;align-items:center;padding:0 14px;color:var(--n-600);gap:10px;font-size:16px;position:relative}
+.app .search--filled{border:2px solid var(--brand);color:var(--n-900)}
+.app .search--pill{border:0;background:var(--n-200);border-radius:28px;margin:4px 16px 8px}
+.app .search__text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .search__label{position:absolute;top:-9px;left:10px;background:var(--n-50);padding:0 4px;font-size:12px;color:var(--brand)}
+.app .chips{display:flex;gap:8px;padding:2px 16px 6px;overflow:hidden;white-space:nowrap}
+.app .chip-f{border:1px solid var(--n-500);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:500;color:var(--n-700);flex:none}
+.app .chip-f.is-sel{background:var(--brand-soft);border-color:transparent;color:var(--n-900)}
+.app .chip-f .count{font-weight:400;color:var(--n-600);margin-left:4px}
+.app .chip-f.is-empty{opacity:.5}
+.app .hint{font-size:13px;color:var(--n-700);padding:2px 16px 0;margin:0}
+.app .list{padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.app .ecard{background:var(--n-200);border-radius:12px;padding:12px 6px 12px 16px;display:flex;gap:4px;position:relative}
+.app .ecard.is-new{box-shadow:inset 0 0 0 2px var(--tertiary)}
+.app .ecard__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.app .ecard__name{font:500 16px/1.3 var(--app-font);margin:0}
+.app .meta{font:500 12px/1.4 var(--app-font);color:var(--n-700);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.app .content{font-size:14px;color:var(--n-900);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:0}
+.app .content.mono{font-family:var(--mono);font-size:13.5px}
+.app .content--open{display:block;white-space:pre-line}
+.app .gap-lines{height:54px}
+.app .tags{font:500 12px var(--app-font);color:var(--brand);margin:0}
+.app .tagchips{display:flex;gap:6px;flex-wrap:wrap}
+.app .tagchip{display:inline-flex;border:1px solid var(--n-300);border-radius:8px;padding:1px 8px;font:500 12px/1.5 var(--app-font);color:var(--brand);background:var(--n-0)}
+.app .badge{font:700 11px/1.4 var(--app-font);padding:2px 8px;border-radius:5px;display:inline-flex;gap:4px;align-items:center}
+.app .badge--shell{background:#DCF0E3;color:#1A6B42}
+.app .badge--prompt{background:#DCE8FA;color:#1D5AA6}
+.app .pending{color:var(--tertiary);font-weight:600;display:inline-flex;gap:4px;align-items:center}
+.app .pending__why{font-weight:400;color:var(--n-700)}
+.app .copied{color:var(--ok);font-weight:600;font-size:13px}
+.app .copybtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--n-300);background:var(--n-0);border-radius:18px;padding:0 12px;font:500 13px var(--app-font);color:var(--brand);height:36px;align-self:flex-start;flex:none}
+.app .copybtn svg{width:18px;height:18px}
+.app .more{font:500 13px var(--app-font);color:var(--brand);margin:0}
+.app .card-actions{display:flex;gap:8px;margin-top:6px}
+.app .fabzone{position:relative;margin-top:auto;padding:0 16px;display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.app .fab{width:56px;height:56px;border-radius:16px;background:var(--brand-soft);display:grid;place-items:center;box-shadow:var(--shadow-lg);border:0;color:var(--n-900);flex:none}
+.app .fab--ext{width:auto;padding:0 20px;gap:8px;display:flex;align-items:center;font:500 15px var(--app-font)}
+.app .fabnote{font-size:13px;color:var(--n-700);margin:0;flex:1;min-width:0}
+.app .snack{margin:4px 16px 10px;background:#2F3036;color:#F1F0F7;border-radius:4px;padding:14px 16px;font-size:14px}
+.app .empty{padding:24px 28px;display:flex;flex-direction:column;gap:12px}
+.app .empty h3{font:400 22px/1.3 var(--app-font);margin:0}
+.app .empty p{margin:0;color:var(--n-700);font-size:16px}
+.app .btn{background:var(--brand);color:#fff;border:0;border-radius:20px;min-height:40px;padding:0 24px;font:500 15px var(--app-font);align-self:flex-start}
+.app .btn--block{align-self:stretch;min-height:48px;border-radius:24px}
+.app .btn--tonal{background:var(--brand-soft);color:var(--n-900)}
+.app .btn--outline{background:none;border:1px solid var(--n-300);color:var(--n-700)}
+.app .btn--text{background:none;color:var(--brand);padding:0 10px}
+.app .btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.app .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.app .steps li{display:flex;gap:12px;font-size:15px;color:var(--n-700)}
+.app .steps b{color:var(--n-900);font-weight:500}
+.app .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:700;display:grid;place-items:center;font-size:14px}
+.app .form{padding:8px 16px 8px;display:flex;flex-direction:column;gap:14px}
+.app .intro{font-size:16px;margin:0}
+.app .field{position:relative;border:1px solid var(--n-500);border-radius:4px;min-height:56px;padding:15px 14px;font-size:16px;color:var(--n-600)}
+.app .field.has-value{color:var(--n-900)}
+.app .field.is-focus{border:2px solid var(--brand)}
+.app .field.is-error{border:2px solid var(--bad)}
+.app .field.tall{min-height:120px}
+.app .field.mono{font-family:var(--mono);font-size:15px}
+.app .field__label{position:absolute;top:-9px;left:10px;background:var(--n-50);padding:0 4px;font-size:12px;color:var(--n-700);font-family:var(--app-font)}
+.app .field.is-focus .field__label{color:var(--brand)}
+.app .field__ghost{color:var(--n-500)}
+.app .field__end{position:absolute;right:4px;top:6px;display:flex;color:var(--n-700)}
+.app .cursor{display:inline-block;width:2px;height:18px;background:var(--brand);vertical-align:-3px;margin-left:1px}
+.app .help{font-size:12px;color:var(--n-700);margin:-10px 14px 0;line-height:1.4}
+.app .help.err,.app .err{color:var(--bad)}
+.app .err{font-size:15px;margin:0}
+.app .link{color:var(--brand);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.app .seg2{display:flex;border:1px solid var(--n-500);border-radius:20px;overflow:hidden;min-height:40px}
+.app .seg2 > span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:500;font-size:14px;padding:8px 4px}
+.app .seg2 .on{background:var(--brand-soft)}
+.app .seg2 > .on::before{content:"\2713"}
+.app .typedesc{font-size:13px;color:var(--n-700);margin:-6px 4px 0}
+.app .adv{font:500 14px var(--app-font);color:var(--n-700);display:flex;justify-content:space-between;padding:6px 2px}
+.app .kbd{margin-top:auto;background:#E9E8EF;padding:6px 8px 12px;border-top:1px solid var(--n-300);border-radius:0 0 27px 27px}
+.app .kbd__sugg{display:flex;justify-content:space-around;font-size:15px;color:var(--n-700);padding:6px 0;border-bottom:1px solid var(--n-300)}
+.app .kbd__keys{height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--n-500);font-size:12px}
+.app .mdialog{margin:16px;background:var(--n-100);border-radius:28px;padding:22px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:12px}
+.app .mdialog h4{font:400 22px/1.3 var(--app-font);margin:0}
+.app .mdialog p{margin:0;color:var(--n-700)}
+.app .mdialog .btnrow{justify-content:flex-end}
+.app .syncrow{display:flex;align-items:center;gap:8px;padding:6px 16px;font-size:13px;color:var(--n-700)}
+.app .syncrow svg{width:16px;height:16px}
+.app .statuscard{margin:0 16px;background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:12px 14px;font-size:14px}
+.app .statuscard b{display:block;color:var(--n-900);font-weight:500;font-size:15px}
+.app .menu{margin:0 16px;background:var(--n-100);border-radius:8px;box-shadow:var(--shadow-lg);padding:6px 0}
+.app .menu div{padding:12px 16px;font-size:15px}
+.app .phone .mock-note{margin:6px 16px}
+/* Etichette dentro le card: a cavallo del bordo sinistro, così non coprono il testo che segnalano */
+.app .ecard__body > [data-mark] > .pin{left:-34px;top:-4px}
+.app .ecard > .pin{left:-20px;top:-14px}
+.app .form [data-mark] > .pin,.app .fabzone [data-mark] > .pin,.app .empty [data-mark] > .pin,.app .list > [data-mark] > .pin{left:-26px}
+.app [data-mark="P3"] > .pin{left:auto;right:12px;top:-6px}
+
+/* Proposte di solo stile: l'engine aggiunge .f-<CODICE> alla cornice quando la proposta è attiva */
+.f-S2 .app .phone{--brand:#1F5BA6;--brand-soft:#D8E5F6;--n-50:#FAFAF8;--n-200:#FFFFFF}
+.f-S2 .app .ecard{border:1px solid #DFE1E6}
+.f-S3 .app .content.mono{background:#1F2329;color:#E6EDF3;border-radius:6px;padding:6px 10px;display:block;white-space:nowrap;text-overflow:ellipsis}
+.f-S4 [data-screen="lib"] .ecard{padding-top:8px;padding-bottom:8px}
+.f-S4 [data-screen="lib"] .list{gap:6px}
+.f-S4 [data-screen="lib"] .ecard .content{-webkit-line-clamp:1}
+
+@container (max-width:760px){
+  .app .phones{padding:12px 8px 24px}
+}
+</style>
+</head>
+<body>
+
+<header class="tool-bar">
+  <h1>Proposte UX <span>· Command Quiver per Android</span></h1>
+  <div class="tabs" role="tablist" aria-label="Schermata">
+    <button role="tab" data-tab="start" aria-selected="true">Primo avvio</button>
+    <button role="tab" data-tab="conn" aria-selected="false">Collegamento</button>
+    <button role="tab" data-tab="lib" aria-selected="false">Libreria</button>
+    <button role="tab" data-tab="edit" aria-selected="false">Nuova voce</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="ctrl"><span class="ctrl-label">Mostra</span>
+    <div class="seg" id="mode">
+      <button data-mode="sel" aria-pressed="true">La mia selezione</button>
+      <button data-mode="all" aria-pressed="false">Tutte le proposte</button>
+      <button data-mode="none" aria-pressed="false">Com'è oggi</button>
+    </div>
+  </div>
+  <div class="ctrl"><span class="ctrl-label">Vista</span>
+    <div class="seg" id="view">
+      <button data-view="desktop" aria-pressed="true">Desktop</button>
+      <button data-view="mobile" aria-pressed="false">Mobile</button>
+    </div>
+  </div>
+  <label class="ctrl"><input type="checkbox" id="pins" checked><span class="ctrl-label">Etichette</span></label>
+  <button class="tool-btn" id="copy">Copia la selezione</button>
+</header>
+
+<div class="layout">
+  <aside class="panel" aria-label="Proposte">
+    <p class="panel__count"><strong id="sel-count">0</strong><span>proposte tenute</span></p>
+    <p class="panel__intro">Spunta ciò che vuoi tenere: la schermata cambia subito. "Com'è oggi" mostra l'interfaccia attuale, "Tutte le proposte" l'insieme completo. Le etichette blu portano alla proposta. La scelta resta salvata in questo browser.</p>
+    <div class="legend">
+      <span class="chip chip--rapida">Rapida: template, CSS, testi</span>
+      <span class="chip chip--media">Media: anche query o logica</span>
+      <span class="chip chip--ampia">Ampia: funzione nuova</span>
+    </div>
+    <div id="groups"></div>
+  </aside>
+  <main class="stage">
+    <div class="frame" id="frame">
+
+<!-- ================= PRIMO AVVIO ================= -->
+<section class="screen app is-active" data-screen="start" aria-label="Primo avvio">
+  <div class="phones">
+    <div class="phone-wrap">
+      <p class="phone__cap">Appena installata, nessun collegamento</p>
+      <div class="phone">
+        <div class="sbar"><span>9:34</span><span>100%</span></div>
+        <div class="tbar">
+          <h2>Command Quiver</h2>
+          <span data-mark="P4"><button class="ibtn" disabled aria-label="Sincronizza" data-off="P4"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.3 0 6 2.7 6 6 0 1-.3 2-.7 2.8l1.5 1.5C19.5 15 20 13.6 20 12c0-4.4-3.6-8-8-8zm0 14c-3.3 0-6-2.7-6-6 0-1 .3-2 .7-2.8L5.2 7.7C4.5 9 4 10.4 4 12c0 4.4 3.6 8 8 8v3l4-4-4-4v3z"/></svg></button></span>
+          <button class="ibtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24"><path d="M19.1 12.9a7 7 0 0 0 0-1.8l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.5-.9L14.8 3h-4l-.4 2.6c-.5.2-1 .5-1.5.9l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 1.8l-2 1.6 2 3.4 2.4-1c.5.4 1 .7 1.5.9l.4 2.6h4l.4-2.6c.5-.2 1-.5 1.5-.9l2.4 1 2-3.4-2-1.6zM12.8 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+        </div>
+        <div data-mark="P3">
+          <div class="search" data-off="P3"><span class="search__text">Cerca per nome, contenuto o tag</span></div>
+        </div>
+        <div class="empty" data-off="P1" data-mark="P1">
+          <h3>Nessuna voce ancora</h3>
+          <p>Collega il repository GitHub che usi sul PC: le voci compariranno qui e potrai copiarle con un tocco.</p>
+          <div data-mark="L2"><button class="btn"><span data-swap="L2|Collega il PC">Configura il sync</span></button></div>
+        </div>
+        <div class="empty" data-on="P1" data-mark="P1">
+          <h3>I tuoi prompt e comandi del PC, sul telefono</h3>
+          <ol class="steps">
+            <li><span class="num">1</span><span><b>Collega il PC.</b> Serve lo stesso repository GitHub che usa Command Quiver sul computer.</span></li>
+            <li><span class="num">2</span><span><b>Tocca una voce per copiarla</b> e incollala dove ti serve: chat con l'AI, terminale, email.</span></li>
+            <li><span class="num">3</span><span><b>Aggiungi voci da qui</b> con il +: arrivano sul PC al sync successivo.</span></li>
+          </ol>
+          <button class="btn btn--block">Collega il PC</button>
+          <div data-mark="P2"><button class="btn btn--text" data-on="P2">Prima fammi provare con qualche esempio</button></div>
+          <p class="mock-note">Questo benvenuto sparisce appena la libreria ha almeno una voce.</p>
+        </div>
+        <div class="fabzone">
+          <div class="fabnote" data-mark="P5"><p class="fabnote" data-on="P5">Puoi già aggiungere voci: restano sul telefono finché non colleghi il PC.</p></div>
+          <button class="fab" data-off="V4" aria-label="Nuova voce"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+          <button class="fab fab--ext" data-on="V4"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Nuova voce</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COLLEGAMENTO ================= -->
+<section class="screen app" data-screen="conn" aria-label="Collegamento">
+  <div class="phones">
+    <div class="phone-wrap">
+      <p class="phone__cap">Primo collegamento, repository appena corretto</p>
+      <div class="phone">
+        <div class="sbar"><span>9:34</span><span>100%</span></div>
+        <div class="tbar tbar--back">
+          <button class="ibtn" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></svg></button>
+          <h2 data-mark="L2"><span data-swap="L2|Collegamento al PC">Sync con GitHub</span></h2>
+        </div>
+        <div class="form">
+          <p class="intro" data-off="C2">Usa lo stesso repository privato e lo stesso file dell'app sul PC.</p>
+          <div data-mark="C2">
+            <ol class="steps" data-on="C2">
+              <li><span class="num">1</span><span>Sul PC apri <b>☰ › Sincronizzazione…</b> e copia il nome del <b>repository</b>.</span></li>
+              <li><span class="num">2</span><span>Crea un <b>token</b> su GitHub per quel repository (link qui sotto) e incollalo.</span></li>
+              <li><span class="num">3</span><span>Tocca <b>Collega e sincronizza</b>: le voci arrivano in pochi secondi.</span></li>
+            </ol>
+          </div>
+          <div data-mark="C4"><div class="field has-value"><span class="field__label">Repository (utente/repo o URL)</span>bonn/vault</div></div>
+          <div data-mark="C6">
+            <div class="field has-value" data-off="C6"><span class="field__label">File nel repository</span>vault.json</div>
+            <div class="adv" data-on="C6"><span>Opzioni avanzate (file: vault.json)</span><span>▾</span></div>
+          </div>
+          <div class="field has-value" data-mark="C5"><span class="field__label">Token GitHub</span>••••••••••
+            <span class="field__end" data-on="C5">
+              <button class="ibtn" aria-label="Incolla"><svg viewBox="0 0 24 24"><path d="M19 3h-4.2A3 3 0 0 0 12 1a3 3 0 0 0-2.8 2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 16H5V5h2v3h10V5h2v14z"/></svg></button>
+              <button class="ibtn" aria-label="Mostra token"><svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
+            </span>
+          </div>
+          <p class="help" data-mark="C1">Token fine-grained, solo questo repository, permesso Contents in lettura e scrittura<span data-on="C1"> · <span class="link">Crea un token su GitHub</span></span></p>
+          <div><p class="err" data-off="C4">Scrivi utente/repo oppure l'indirizzo del repository</p></div>
+          <div data-mark="C7"><button class="btn btn--block" style="width:100%"><span data-swap="C7|Collega e sincronizza">Salva</span></button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <p class="phone__cap">Token sbagliato</p>
+      <div class="phone">
+        <div class="sbar"><span>9:34</span><span>100%</span></div>
+        <div class="tbar tbar--back">
+          <button class="ibtn" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></svg></button>
+          <h2><span data-swap="L2|Collegamento al PC">Sync con GitHub</span></h2>
+        </div>
+        <div class="form" data-mark="C3">
+          <p class="intro" data-off="C2">Usa lo stesso repository privato e lo stesso file dell'app sul PC.</p>
+          <div class="field has-value"><span class="field__label">Repository (utente/repo o URL)</span>bonn/vault</div>
+          <div class="field has-value" data-off="C6"><span class="field__label">File nel repository</span>vault.json</div>
+          <div class="adv" data-on="C6"><span>Opzioni avanzate (file: vault.json)</span><span>▾</span></div>
+          <div class="field has-value" data-off="C3"><span class="field__label">Token GitHub</span>••••••••••</div>
+          <div class="field has-value is-error" data-on="C3"><span class="field__label" style="color:var(--bad)">Token GitHub</span>••••••••••</div>
+          <p class="help" data-off="C3">Token fine-grained, solo questo repository, permesso Contents in lettura e scrittura</p>
+          <p class="help err" data-on="C3">Token GitHub non valido o scaduto. Creane uno nuovo e incollalo qui.</p>
+          <p class="err" data-off="C3">Token GitHub non valido o scaduto</p>
+          <button class="btn btn--block" style="width:100%"><span data-swap="C7|Collega e sincronizza">Salva</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <p class="phone__cap">Riaperta quando è già collegata</p>
+      <div class="phone">
+        <div class="sbar"><span>9:40</span><span>100%</span></div>
+        <div class="tbar tbar--back">
+          <button class="ibtn" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></svg></button>
+          <h2><span data-swap="L2|Collegamento al PC">Sync con GitHub</span></h2>
+        </div>
+        <div data-mark="C8">
+          <div class="statuscard" data-on="C8"><b>Collegato a bonn/vault</b>Ultimo aggiornamento 2 minuti fa · 7 voci</div>
+        </div>
+        <div class="form">
+          <p class="intro" data-off="C8">Usa lo stesso repository privato e lo stesso file dell'app sul PC.</p>
+          <div class="field has-value"><span class="field__label">Repository (utente/repo o URL)</span>bonn/vault</div>
+          <div class="field"><span class="field__label">Token GitHub</span></div>
+          <p class="help">Lascia vuoto per tenere il token salvato</p>
+          <button class="btn btn--block" style="width:100%"><span data-swap="C7|Collega e sincronizza">Salva</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIBRERIA ================= -->
+<section class="screen app" data-screen="lib" aria-label="Libreria">
+  <div class="phones">
+    <div class="phone-wrap">
+      <p class="phone__cap">Dopo il sync (dati di esempio dell'app)</p>
+      <div class="phone" data-mark="S2">
+        <div class="sbar"><span>9:36</span><span>100%</span></div>
+        <div data-mark="S1">
+          <div class="tbar" data-off="S1">
+            <h2>Command Quiver</h2>
+            <button class="ibtn" aria-label="Sincronizza"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.3 0 6 2.7 6 6 0 1-.3 2-.7 2.8l1.5 1.5C19.5 15 20 13.6 20 12c0-4.4-3.6-8-8-8zm0 14c-3.3 0-6-2.7-6-6 0-1 .3-2 .7-2.8L5.2 7.7C4.5 9 4 10.4 4 12c0 4.4 3.6 8 8 8v3l4-4-4-4v3z"/></svg></button>
+            <button class="ibtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24"><path d="M19.1 12.9a7 7 0 0 0 0-1.8l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.5-.9L14.8 3h-4l-.4 2.6c-.5.2-1 .5-1.5.9l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 1.8l-2 1.6 2 3.4 2.4-1c.5.4 1 .7 1.5.9l.4 2.6h4l.4-2.6c.5-.2 1-.5 1.5-.9l2.4 1 2-3.4-2-1.6zM12.8 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+          </div>
+          <div class="search search--pill" data-on="S1"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><span class="search__text">Cerca in Command Quiver</span>
+            <button class="ibtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24"><path d="M19.1 12.9a7 7 0 0 0 0-1.8l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.5-.9L14.8 3h-4l-.4 2.6c-.5.2-1 .5-1.5.9l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 1.8l-2 1.6 2 3.4 2.4-1c.5.4 1 .7 1.5.9l.4 2.6h4l.4-2.6c.5-.2 1-.5 1.5-.9l2.4 1 2-3.4-2-1.6zM12.8 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+          </div>
+        </div>
+        <div data-mark="V13"><div class="syncrow" data-on="V13"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>Aggiornata 2 minuti fa · 1 voce da inviare · <span class="link">Riprova</span></div></div>
+        <div data-mark="V10">
+          <div data-off="S1">
+          <div class="search" data-off="V10"><span class="search__text">Cerca per nome, contenuto o tag</span></div>
+          <div class="search" data-on="V10"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><span class="search__text">Cerca per nome, contenuto o tag</span></div>
+          </div>
+        </div>
+        <div data-mark="V9"><div class="chips">
+          <span class="chip-f is-sel">Tutte<span class="count" data-on="V9">7</span></span>
+          <span class="chip-f" data-on="V9">Generale<span class="count">7</span></span>
+          <span class="chip-f" data-off="V9">Comandi shell</span>
+          <span class="chip-f" data-off="V9">Prompt AI</span>
+          <span class="chip-f" data-off="V9">Git</span>
+          <span class="chip-f" data-off="V9">Generale</span>
+          <span class="chip-f is-empty" data-on="V9">Comandi shell<span class="count">0</span></span>
+          <span class="chip-f is-empty" data-on="V9">Prompt AI<span class="count">0</span></span>
+        </div></div>
+        <div data-mark="V1"><p class="hint" data-on="V1">Tocca una voce per copiarla. ▾ per leggerla intera.</p></div>
+        <div class="list">
+          <article class="ecard is-new" data-on="V15" data-mark="V15">
+            <div class="ecard__body">
+              <h3 class="ecard__name" data-mark="V6">docker ps -a</h3>
+              <div class="meta" data-mark="V14"><span data-off="V7"><span data-swap="L1|Comando">Shell</span> · Generale</span><span class="badge badge--shell" data-on="V7">&gt;_ <span data-swap="L1|Comando">Shell</span></span><span data-on="V7">Generale</span><span class="pending">Da inviare</span><span class="pending__why" data-on="V14">· parte al prossimo sync</span><span data-on="V15" class="pending__why">· appena aggiunta</span></div>
+              <p class="content mono" data-off="V6">docker ps -a</p>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia docker ps -a"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button>
+          </article>
+          <article class="ecard">
+            <div class="ecard__body">
+              <h3 class="ecard__name">Cartelle più pesanti qui</h3>
+              <div class="meta" data-mark="V7"><span data-off="V7"><span data-swap="L1|Comando">Shell</span> · Generale</span><span class="badge badge--shell" data-on="V7">&gt;_ <span data-swap="L1|Comando">Shell</span></span><span data-on="V7">Generale</span></div>
+              <p class="content mono" data-mark="S3">du -sh * | sort -h</p>
+              <p class="tags" data-off="V8">#disco</p>
+              <div class="tagchips" data-on="V8" data-mark="V8"><span class="tagchip">#disco</span></div>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia Cartelle più pesanti qui"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <div data-mark="V3"><button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button></div>
+          </article>
+          <article class="ecard" data-off="V15" data-mark="V6">
+            <div class="ecard__body">
+              <h3 class="ecard__name">docker ps -a</h3>
+              <div class="meta" data-mark="V14"><span data-off="V7"><span data-swap="L1|Comando">Shell</span> · Generale</span><span class="badge badge--shell" data-on="V7">&gt;_ <span data-swap="L1|Comando">Shell</span></span><span data-on="V7">Generale</span><span class="pending">Da inviare</span><span class="pending__why" data-on="V14">· parte al prossimo sync</span></div>
+              <p class="content mono" data-off="V6">docker ps -a</p>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia docker ps -a"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button>
+          </article>
+          <article class="ecard" data-mark="S4">
+            <div class="ecard__body">
+              <h3 class="ecard__name">Riassumi in 5 punti</h3>
+              <div class="meta"><span data-off="V7">Prompt · Generale</span><span class="badge badge--prompt" data-on="V7">Prompt</span><span data-on="V7">Generale</span></div>
+              <p class="content">Riassumi il testo seguente in 5 punti chiave, con tono neutro:</p>
+              <p class="tags" data-off="V8">#scrittura</p>
+              <div class="tagchips" data-on="V8"><span class="tagchip">#scrittura</span></div>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia Riassumi in 5 punti"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button>
+          </article>
+          <article class="ecard" data-mark="V2">
+            <div class="ecard__body">
+              <h3 class="ecard__name">Rispondi a un'email</h3>
+              <div class="meta"><span data-off="V7">Prompt · Generale</span><span class="badge badge--prompt" data-on="V7">Prompt</span><span data-on="V7">Generale</span><span class="copied" data-on="V2">✓ Copiato</span></div>
+              <p class="content">Scrivi una risposta cortese e breve a questa email, accettando la proposta:</p>
+              <p class="tags" data-off="V8">#email</p>
+              <div class="tagchips" data-on="V8"><span class="tagchip">#email</span></div>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia Rispondi a un'email"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button>
+          </article>
+        </div>
+        <div data-mark="L3"><div class="snack" data-off="L3">Sincronizzato</div><div class="snack" data-on="L3">2 voci nuove dal PC</div></div>
+        <div class="fabzone" data-mark="V4">
+          <button class="fab" data-off="V4" aria-label="Nuova voce"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+          <button class="fab fab--ext" data-on="V4"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Nuova voce</button>
+        </div>
+        <p class="mock-note" data-off="V4">Oggi il + resta fisso mentre scorri e copre il pulsante Copia della voce che ci passa sotto.</p>
+        <p class="mock-note" data-on="V4">Scorrendo verso il basso il pulsante si nasconde, verso l'alto ricompare: non copre più il Copia.</p>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <p class="phone__cap">Voce aperta con un tocco</p>
+      <div class="phone">
+        <div class="sbar"><span>9:35</span><span>100%</span></div>
+        <div class="tbar"><h2>Command Quiver</h2></div>
+        <div class="list">
+          <article class="ecard" data-mark="V5">
+            <div class="ecard__body">
+              <h3 class="ecard__name">Riassumi in 5 punti</h3>
+              <div class="meta"><span data-off="V7">Prompt · Generale</span><span class="badge badge--prompt" data-on="V7">Prompt</span><span data-on="V7">Generale</span></div>
+              <p class="content content--open">Riassumi il testo seguente in 5 punti chiave, con tono neutro:</p>
+              <div class="gap-lines" data-off="V5"></div>
+              <p class="tags" data-off="V8">#scrittura</p>
+              <div class="tagchips" data-on="V8"><span class="tagchip">#scrittura</span></div>
+              <p class="more" data-on="V5">Riduci ▴</p>
+              <div data-mark="V16"><div class="card-actions" data-on="V16"><button class="btn btn--outline">Modifica</button><button class="btn btn--outline">Elimina</button></div></div>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia Riassumi in 5 punti"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button>
+          </article>
+          <article class="ecard">
+            <div class="ecard__body">
+              <h3 class="ecard__name">Spiega un comando</h3>
+              <div class="meta"><span data-off="V7">Prompt · Generale</span><span class="badge badge--prompt" data-on="V7">Prompt</span><span data-on="V7">Generale</span></div>
+              <p class="content">Spiegami passo per passo cosa fa questo comando e se è sicuro eseguirlo:</p>
+              <p class="more" data-on="V5">Mostra tutto ▾</p>
+            </div>
+            <button class="ibtn" data-off="V3" aria-label="Copia Spiega un comando"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button class="copybtn" data-on="V3"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>Copia</button>
+          </article>
+        </div>
+        <p class="mock-note" data-off="V5">Oggi la voce aperta mostra le righe vuote finali del prompt e niente dice che si può aprire o richiudere.</p>
+        <p class="mock-note" data-on="V16">Modifica ed elimina: oggi il telefono può solo aggiungere (scelta del README).</p>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <p class="phone__cap">Ricerca senza risultati</p>
+      <div class="phone">
+        <div class="sbar"><span>9:36</span><span>100%</span></div>
+        <div class="tbar"><h2>Command Quiver</h2></div>
+        <div class="search search--filled"><span class="search__label">Cerca per nome, contenuto o tag</span><span class="search__text">kubectl<span class="cursor"></span></span>
+          <span data-on="V10" class="field__end" style="top:4px"><button class="ibtn" aria-label="Cancella ricerca"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button></span>
+        </div>
+        <div class="chips"><span class="chip-f is-sel">Tutte</span><span class="chip-f">Comandi shell</span><span class="chip-f">Prompt AI</span></div>
+        <div class="empty" data-mark="V12">
+          <h3>Nessun risultato per «kubectl»</h3>
+          <p><span data-swap="V12|Nessuna voce contiene questa parola nel nome, nel contenuto o nei tag.">Prova un'altra parola, oppure guarda in tutte le sezioni.</span></p>
+          <div data-mark="V11"><div class="btnrow" data-on="V11"><button class="btn">Crea la voce «kubectl»</button><button class="btn btn--text">Cancella ricerca</button></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NUOVA VOCE ================= -->
+<section class="screen app" data-screen="edit" aria-label="Nuova voce">
+  <div class="phones">
+    <div class="phone-wrap">
+      <p class="phone__cap">Appena aperta dal +</p>
+      <div class="phone">
+        <div class="sbar"><span>9:35</span><span>100%</span></div>
+        <div class="tbar tbar--back">
+          <button class="ibtn" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></svg></button>
+          <h2>Nuova voce</h2>
+          <div data-mark="E4"><button class="tbtn" data-on="E4">Salva</button></div>
+        </div>
+        <div class="form">
+          <div data-mark="L1"><div class="seg2"><span class="on"><span data-swap="L1|Prompt AI">Prompt</span></span><span><span data-swap="L1|Comando">Shell</span></span></div></div>
+          <div data-mark="E1"><p class="typedesc" data-on="E1">Testo da incollare in ChatGPT, Claude e simili. Si copia.</p></div>
+          <div class="field tall" data-off="E3"><span>Contenuto</span></div>
+          <div class="field tall is-focus" data-on="E3" data-mark="E3"><span class="field__label">Contenuto</span><span class="cursor"></span><span class="field__ghost" data-on="E1"> Es. Riassumi il testo seguente in 5 punti, con tono neutro:</span></div>
+          <div class="field"><span>Nome (facoltativo)</span></div>
+          <p class="help">Se lo lasci vuoto si usa la prima riga del contenuto</p>
+          <div data-mark="E5"><button class="btn btn--outline btn--block" style="width:100%">Sezione: <span data-swap="E5|Generale">Sezione predefinita</span></button></div>
+          <div data-mark="E6">
+            <div class="field"><span>Tag, separati da virgola</span></div>
+            <div data-on="E6"><p class="help" style="margin:6px 4px 6px">Già usati:</p><div class="tagchips"><span class="tagchip">#disco</span><span class="tagchip">#email</span><span class="tagchip">#git</span><span class="tagchip">#scrittura</span><span class="tagchip">#sistema</span></div></div>
+          </div>
+          <button class="btn btn--block" style="width:100%">Salva</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <p class="phone__cap">Comando scritto, tastiera aperta</p>
+      <div class="phone">
+        <div class="sbar"><span>9:36</span><span>100%</span></div>
+        <div class="tbar tbar--back">
+          <button class="ibtn" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></svg></button>
+          <h2>Nuova voce</h2>
+          <button class="tbtn" data-on="E4">Salva</button>
+        </div>
+        <div class="form">
+          <div class="seg2"><span><span data-swap="L1|Prompt AI">Prompt</span></span><span class="on"><span data-swap="L1|Comando">Shell</span></span></div>
+          <p class="typedesc" data-on="E1">Riga da terminale. Si copia.</p>
+          <div class="field tall is-focus mono has-value"><span class="field__label">Contenuto</span>docker ps -a<span class="cursor"></span></div>
+          <div class="field" data-mark="E8"><span data-swap="E8|docker ps -a  (nome automatico)">Nome (facoltativo)</span></div>
+          <p class="help">Se lo lasci vuoto si usa la prima riga del contenuto</p>
+        </div>
+        <p class="mock-note" data-off="E4">Il pulsante Salva è in fondo al modulo: con la tastiera aperta resta sotto, bisogna chiuderla per trovarlo.</p>
+        <div class="kbd" data-mark="E2">
+          <div class="kbd__sugg" data-off="E2"><span>-a</span><span>pa</span><span>ps</span></div>
+          <div class="kbd__keys">tastiera del telefono<span data-on="E2">&nbsp;· senza correzioni né maiuscola iniziale</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <p class="phone__cap">Indietro con del testo scritto</p>
+      <div class="phone" data-mark="E7">
+        <div class="sbar"><span>9:36</span><span>100%</span></div>
+        <div class="tbar"><h2>Command Quiver</h2></div>
+        <p class="mock-note" data-off="E7">Oggi Indietro (freccia o gesto) torna alla lista e il testo scritto si perde, senza avviso.</p>
+        <div class="mdialog" data-on="E7">
+          <h4>Scartare la nuova voce?</h4>
+          <p>Hai scritto «docker ps -a». Se esci senza salvare, il testo si perde.</p>
+          <div class="btnrow"><button class="btn btn--text">Continua a scrivere</button><button class="btn btn--text">Scarta</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+    </div>
+  </main>
+</div>
+
+<dialog id="copy-dialog" role="dialog" aria-modal="true" aria-labelledby="copy-title">
+  <h2 id="copy-title">La tua selezione</h2>
+  <p id="copy-status">Testo pronto da incollare in chat.</p>
+  <textarea id="copy-text" readonly></textarea>
+  <div class="dialog-actions"><button class="tool-btn tool-btn--ghost" id="copy-close">Chiudi</button><button class="tool-btn" id="copy-again">Copia</button></div>
+</dialog>
+
+<script>
+/* ===== 5. Dati ===== */
+const PRODUCT = "Command Quiver Android";
+const GROUPS = {start: "Primo avvio", conn: "Collegamento (impostazioni)", lib: "Libreria", edit: "Nuova voce", x: "Trasversali (tutte le schermate)"};
+const PROPOSALS = [
+  {id: "P1", g: "start", t: "Benvenuto in tre passi al primo avvio", w: "Il primo schermo dice solo «Nessuna voce ancora»: chi non conosce l'app sul PC non sa cosa sia né perché collegare GitHub. Tre passi (collega, tocca per copiare, aggiungi). Sparisce appena la libreria ha una voce.", e: "rapida", done: true},
+  {id: "P2", g: "start", t: "Provare con voci di esempio prima di collegare", w: "Oggi senza GitHub l'app è vuota e non si capisce come funziona. Un pulsante carica le voci di esempio che il PC già offre al primo avvio (core/samples.py), da portare in Kotlin.", e: "media", note: "le voci di esempio vanno tenute locali o create solo su conferma, altrimenti al primo sync finiscono nel repository", done: true},
+  {id: "P3", g: "start", t: "Niente ricerca a libreria vuota", w: "Il campo «Cerca» compare quando non c'è niente da cercare: è il secondo elemento più evidente e distrae dall'unica azione utile.", e: "rapida", done: true},
+  {id: "P4", g: "start", t: "Icona di sync nascosta finché non c'è collegamento", w: "L'icona di sync è grigia e non risponde al tocco, senza spiegazione: sembra un guasto. Compare quando il collegamento c'è.", e: "rapida", done: true},
+  {id: "P5", g: "start", t: "Spiegare che il + funziona anche offline", w: "Il + è attivo prima del collegamento e la voce resta sul telefono, ma niente lo dice: chi lo vede accanto a «Configura il sync» pensa che vada collegato prima.", e: "rapida", done: true},
+
+  {id: "C1", g: "conn", t: "Link «Crea un token su GitHub»", w: "Il testo d'aiuto parla di token fine-grained e permesso Contents ma non dice dove si crea. Il PC ha già il link alla pagina giusta di GitHub (sync_dialog.py).", e: "rapida", src: "app desktop", done: true},
+  {id: "C2", g: "conn", t: "Passi numerati: dove trovare i valori sul PC", w: "«Usa lo stesso repository e lo stesso file dell'app sul PC» presuppone di sapere dove guardarli. Tre passi con il percorso del menu del PC (☰ › Sincronizzazione…).", e: "rapida", done: true},
+  {id: "C3", g: "conn", t: "Errore sotto il campo che lo causa", w: "«Token GitHub non valido o scaduto» compare sopra Salva, lontano dal token: bisogna capire da soli quale campo correggere. Errore rosso sotto il campo, con cosa fare.", e: "media", done: true},
+  {id: "C4", g: "conn", t: "L'errore sparisce quando correggi il campo", w: "Verificato sull'emulatore: dopo aver scritto il repository resta «Scrivi utente/repo oppure l'indirizzo del repository» finché non si tocca Salva. Sembra che il valore sia ancora sbagliato.", e: "rapida", done: true},
+  {id: "C5", g: "conn", t: "Incolla e mostra/nascondi sul token", w: "Il token è lungo e si incolla dagli appunti; nascosto a puntini non si vede se è stato incollato intero. Un pulsante Incolla e l'occhio per controllarlo.", e: "rapida", done: true},
+  {id: "C6", g: "conn", t: "«File nel repository» tra le opzioni avanzate", w: "Quasi nessuno cambia vault.json, ma il campo pesa quanto gli altri due e fa pensare di dover scegliere qualcosa. Chiuso in «Opzioni avanzate», col valore visibile.", e: "rapida", done: true},
+  {id: "C7", g: "conn", t: "«Collega e sincronizza» al posto di «Salva»", w: "«Salva» non dice che il tocco verifica il repository e scarica le voci: il pulsante nomina il risultato.", e: "rapida", done: true},
+  {id: "C8", g: "conn", t: "Stato del collegamento in cima", w: "Riaprendo le impostazioni si rivede il modulo vuoto del token, senza sapere se il collegamento funziona. Riquadro «Collegato a bonn/vault, ultimo aggiornamento…»: l'ora dell'ultimo sync oggi non viene salvata.", e: "media", done: true},
+
+  {id: "V1", g: "lib", t: "Tocco sulla voce = copia", w: "L'app serve a copiare, ma il tocco sulla voce la apre e la copia sta nell'icona piccola a destra. Tocco = copia, ▾ per leggerla intera, con una riga di aiuto che sparisce dopo la prima copia.", e: "media", note: "oggi il tocco apre la voce per scelta (EntryCard in Components.kt)", done: true},
+  {id: "V2", g: "lib", t: "La voce mostra «✓ Copiato» per due secondi", w: "Da Android 13 l'app non conferma la copia e lascia fare al sistema, che mostra un riquadro in basso staccato dalla voce. Uno stato sulla voce stessa dice quale è stata copiata.", e: "rapida", note: "il codice evita un secondo avviso per non duplicare quello di sistema (MainActivity.copy): qui non è un avviso ma lo stato della voce", done: true},
+  {id: "V3", g: "lib", t: "Pulsante «Copia» con la parola", w: "L'icona dei due fogli da sola non è riconoscibile da tutti, ed è l'azione principale dell'app.", e: "rapida", done: true},
+  {id: "V4", g: "lib", t: "«+ Nuova voce» con testo, nascosto scorrendo", w: "Il + senza testo non dice cosa crea, e resta fisso sopra la lista coprendo il pulsante Copia della voce che ci passa sotto (visto sull'emulatore).", e: "rapida", done: true},
+  {id: "V5", g: "lib", t: "«Mostra tutto» e niente righe vuote", w: "Niente indica che una voce troncata si apre; aperta, mostra le due righe vuote finali dei prompt di esempio come uno spazio bianco nella card.", e: "rapida", done: true},
+  {id: "V6", g: "lib", t: "Contenuto non ripetuto quando è uguale al nome", w: "Una voce creata senza nome si chiama come il contenuto: «docker ps -a» compare due volte di fila nella stessa card.", e: "rapida", done: true},
+  {id: "V7", g: "lib", t: "Tipo come etichetta colorata, come sul PC", w: "«Shell · Generale» in grigio piccolo: il tipo si legge solo leggendo. Sul PC prompt e comandi hanno un badge blu e verde.", e: "rapida", src: "app desktop", done: true},
+  {id: "V8", g: "lib", t: "Tag che filtrano al tocco", w: "I tag #disco, #email sembrano link (sono colorati) ma toccarli apre la voce. Diventano chip che filtrano la lista.", e: "media", done: true},
+  {id: "V9", g: "lib", t: "Sezioni con il numero di voci", w: "I filtri mostrano «Comandi shell», «Prompt AI», «Git» anche quando sono vuoti e «Generale», l'unica piena, è fuori schermo. Conteggio accanto al nome, vuote attenuate e in fondo.", e: "media", done: true},
+  {id: "V10", g: "lib", t: "Ricerca con lente e pulsante per cancellare", w: "Il campo sembra un modulo da compilare: niente lente, e per svuotarlo bisogna cancellare lettera per lettera.", e: "rapida", done: true},
+  {id: "V11", g: "lib", t: "Ricerca vuota: «Crea la voce» e «Cancella ricerca»", w: "«Nessun risultato» non offre nessuna azione. Chi cerca una cosa che non c'è spesso vuole aggiungerla: il pulsante apre la nuova voce con il testo già scritto.", e: "media", done: true},
+  {id: "V12", g: "lib", t: "Testo del «nessun risultato» coerente col filtro", w: "Con «Tutte» già selezionata il messaggio dice comunque «oppure guarda in tutte le sezioni». Il consiglio cambia se il filtro è attivo o no.", e: "rapida", done: true},
+  {id: "V13", g: "lib", t: "Riga di stato: aggiornata quando, cosa manca", w: "Dopo che l'avviso sparisce non si sa se la libreria è aggiornata o se una voce è ancora da inviare. Riga sottile sotto la testata; l'ora dell'ultimo sync oggi non viene salvata.", e: "media", done: true},
+  {id: "V14", g: "lib", t: "«Da inviare» spiegato", w: "L'etichetta viola non dice quando partirà né cosa fare. Accanto: «parte al prossimo sync».", e: "rapida", done: true},
+  {id: "V15", g: "lib", t: "Voce appena creata in cima, evidenziata", w: "La lista è ordinata per nome: dopo il salvataggio la voce nuova finisce dove capita e bisogna cercarla per controllarla.", e: "media", done: true},
+  {id: "V16", g: "lib", t: "Modifica ed elimina dal telefono", w: "Chi vede una voce sbagliata cerca come correggerla e non trova niente, nemmeno una spiegazione. Serve il merge last-write-wins con tombstone del PC.", e: "ampia", note: "README: il telefono non modifica e non elimina voci, per scelta; va portato sync_merge.py con test condivisi"},
+
+  {id: "E1", g: "edit", t: "Spiegare Prompt e Comando sotto la scelta", w: "«Prompt» e «Shell» sono le prime due scelte del modulo, senza spiegazione. Il PC ha già le frasi pronte e un esempio nel campo.", e: "rapida", src: "app desktop", done: true},
+  {id: "E2", g: "edit", t: "Tastiera senza correzioni per i comandi", w: "Scrivendo «docker ps -a» la tastiera propone «pa» e «ps» e può correggere o mettere la maiuscola al comando.", e: "rapida", done: true},
+  {id: "E3", g: "edit", t: "Contenuto già attivo all'apertura", w: "Aperto il modulo bisogna toccare il campo prima di scrivere: l'unico campo obbligatorio parte già con la tastiera.", e: "rapida", done: true},
+  {id: "E4", g: "edit", t: "«Salva» anche nella barra in alto", w: "Con la tastiera aperta Salva resta sotto, coperto: verificato sull'emulatore, bisogna chiudere la tastiera per trovarlo.", e: "rapida", done: true},
+  {id: "E5", g: "edit", t: "Sezione col suo nome, senza «predefinita»", w: "Il menu offre «Sezione predefinita» e poi «Generale», che sono la stessa cosa: due voci per una scelta.", e: "rapida", done: true},
+  {id: "E6", g: "edit", t: "Tag già usati da toccare", w: "I tag si scrivono a mano separati da virgola: facile scriverli diversi da quelli del PC (#Git e #git). Il PC mostra «Già usati».", e: "media", src: "app desktop", done: true},
+  {id: "E7", g: "edit", t: "Chiedere prima di buttare una bozza", w: "Verificato sull'emulatore: Indietro dall'editor torna alla lista e il testo scritto si perde senza avviso.", e: "rapida", done: true},
+  {id: "E8", g: "edit", t: "Nome automatico visibile mentre scrivi", w: "«Se lo lasci vuoto si usa la prima riga» chiede di immaginare il risultato: il campo vuoto mostra in grigio il nome che verrà usato.", e: "rapida", done: true},
+
+  {id: "S1", g: "x", t: "Testata compatta: la ricerca al posto del titolo", w: "Titolo grande, icone e campo di ricerca occupano un quarto dello schermo prima della prima voce. La ricerca diventa la testata, come in Gmail o Keep.", e: "media", done: true},
+  {id: "S2", g: "x", t: "Colori propri, coerenti col PC", w: "I colori arrivano dallo sfondo del telefono (Material You): su ogni telefono l'app ha un aspetto diverso e niente la lega al PC. Palette fissa blu e verde come i badge del desktop.", e: "rapida", note: "oggi i colori dinamici sono attivi da Android 12 (AppTheme in MainActivity)", done: true},
+  {id: "S3", g: "x", t: "Comandi in un riquadro scuro da terminale", w: "Il comando si distingue dal testo solo per il carattere monospaziato: un riquadro scuro lo fa riconoscere a colpo d'occhio.", e: "rapida", done: true},
+  {id: "S4", g: "x", t: "Più voci per schermata", w: "Sullo schermo dell'emulatore entrano quattro voci: una riga di anteprima e margini più stretti ne mostrano di più senza scorrere.", e: "rapida", done: true},
+  {id: "L1", g: "x", t: "«Comando» e «Prompt AI» come sul PC", w: "Il telefono dice «Shell» dove il PC dice «Comando», e «Prompt» dove il PC dice «Prompt AI»: chi usa entrambi trova due nomi per la stessa cosa.", e: "rapida", src: "app desktop", done: true},
+  {id: "L2", g: "x", t: "«Collega il PC» al posto di «sync»", w: "«Configura il sync» e «Sync con GitHub» sono gergo: chi arriva vuole le voci del suo PC, GitHub è il mezzo.", e: "rapida", done: true},
+  {id: "L3", g: "x", t: "Avviso solo quando cambia qualcosa", w: "«Sincronizzato» compare a ogni apertura anche quando non è arrivato niente, e copre l'ultima voce. Si mostra solo con un esito («2 voci nuove dal PC»).", e: "media", done: true}
+];
+
+/* ===== Engine: non modificare sotto questa riga ===== */
+const EFFORT = {rapida: "Rapida", media: "Media", ampia: "Ampia"};
+const KEY = "ux-improver:" + PRODUCT;
+function load(){ try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ return null; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch(e){} }
+const saved = load();
+const ui = {
+  sel: Object.assign(Object.fromEntries(PROPOSALS.map(p => [p.id, true])), saved && saved.sel || {}),
+  mode: saved && saved.mode || "sel",
+  tab: saved && saved.tab || document.querySelector("[role=tab]").dataset.tab,
+  view: saved && saved.view || "desktop",
+  pins: saved ? saved.pins !== false : true
+};
+if (!document.querySelector(`[data-screen="${ui.tab}"]`)) ui.tab = document.querySelector("[role=tab]").dataset.tab;
+const frame = document.getElementById("frame");
+const isOn = id => ui.mode === "all" ? true : ui.mode === "none" ? false : !!ui.sel[id];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+function apply(){
+  document.querySelectorAll("[data-on]").forEach(el => { el.hidden = !el.dataset.on.split(" ").every(isOn); });
+  document.querySelectorAll("[data-off]").forEach(el => { el.hidden = el.dataset.off.split(" ").some(isOn); });
+  document.querySelectorAll("[data-swap]").forEach(el => {
+    if (el.dataset.orig === undefined) el.dataset.orig = el.textContent;
+    const cut = el.dataset.swap.indexOf("|");
+    el.textContent = isOn(el.dataset.swap.slice(0, cut)) ? el.dataset.swap.slice(cut + 1) : el.dataset.orig;
+  });
+  PROPOSALS.forEach(p => frame.classList.toggle("f-" + p.id, isOn(p.id)));
+  document.getElementById("sel-count").textContent = PROPOSALS.filter(p => ui.sel[p.id]).length + " / " + PROPOSALS.length;
+  document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === ui.mode));
+  document.querySelectorAll("#view button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === ui.view));
+  document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === ui.tab));
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("is-active", s.dataset.screen === ui.tab));
+  frame.classList.toggle("is-mobile", ui.view === "mobile");
+  frame.classList.toggle("pins-off", !ui.pins);
+  document.getElementById("pins").checked = ui.pins;
+  renderPanel();
+  save();
+  document.dispatchEvent(new CustomEvent("ux:applied"));
+}
+
+function renderPanel(){
+  const wrap = document.getElementById("groups");
+  const order = [ui.tab, "x"].filter((g, i, a) => GROUPS[g] && a.indexOf(g) === i);
+  wrap.innerHTML = "";
+  order.forEach(g => {
+    const items = PROPOSALS.filter(p => p.g === g);
+    if (!items.length) return;
+    const sec = document.createElement("section");
+    sec.className = "group";
+    const allOn = items.every(p => ui.sel[p.id]);
+    sec.innerHTML = `<div class="group__head"><h2 class="group__title">${esc(GROUPS[g])}</h2><button class="group__all" data-group="${g}">${allOn ? "Togli tutte" : "Tieni tutte"}</button></div>`;
+    items.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "prop";
+      div.id = "prop-" + p.id;
+      div.innerHTML = `<input type="checkbox" id="cb-${p.id}" ${ui.sel[p.id] ? "checked" : ""} aria-describedby="why-${p.id}">
+        <div class="prop__head"><button class="prop__code" data-show="${p.id}" title="Mostra sulla schermata">${p.id}</button><label class="prop__title" for="cb-${p.id}">${esc(p.t)}</label></div>
+        <p class="prop__why" id="why-${p.id}">${esc(p.w)}</p>
+        <div class="prop__tags"><span class="chip chip--${p.e}">${EFFORT[p.e]}</span>${p.src ? `<span class="chip chip--nota">${esc(p.src)}</span>` : ""}${p.note ? `<span class="chip chip--nota" title="${esc(p.note)}">da valutare: ${esc(p.note)}</span>` : ""}${p.done ? '<span class="chip chip--fatta">applicata</span>' : ""}</div>`;
+      sec.appendChild(div);
+    });
+    wrap.appendChild(sec);
+  });
+  const others = Object.keys(GROUPS).filter(g => !order.includes(g));
+  if (others.length){
+    const rest = document.createElement("p");
+    rest.className = "panel__intro";
+    rest.textContent = "Altre schermate: " + others.map(g => `${GROUPS[g]} ${PROPOSALS.filter(p => p.g === g && ui.sel[p.id]).length}/${PROPOSALS.filter(p => p.g === g).length}`).join(" · ");
+    wrap.appendChild(rest);
+  }
+}
+
+function show(id){
+  const p = PROPOSALS.find(x => x.id === id);
+  if (p && p.g !== "x" && p.g !== ui.tab && GROUPS[p.g]){ ui.tab = p.g; apply(); }
+  const target = [...document.querySelectorAll(`.screen.is-active [data-mark="${id}"]`)].find(el => el.offsetParent !== null);
+  if (!target) return;
+  target.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center"});
+  target.classList.remove("flash-target"); void target.offsetWidth; target.classList.add("flash-target");
+}
+
+function addPins(){
+  document.querySelectorAll("[data-mark]").forEach(el => {
+    const b = document.createElement("button");
+    b.className = "pin"; b.type = "button"; b.textContent = el.dataset.mark;
+    b.setAttribute("aria-label", "Proposta " + el.dataset.mark);
+    b.addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      const card = document.getElementById("prop-" + el.dataset.mark);
+      if (!card) return;
+      card.scrollIntoView({behavior: "smooth", block: "center"});
+      card.classList.add("is-flash"); setTimeout(() => card.classList.remove("is-flash"), 1400);
+    });
+    el.appendChild(b);
+  });
+}
+
+function selectionText(){
+  const line = p => `${p.id} ${p.t} [${EFFORT[p.e]}]`;
+  const keep = PROPOSALS.filter(p => ui.sel[p.id]);
+  const drop = PROPOSALS.filter(p => !ui.sel[p.id]);
+  return `Proposte UX ${PRODUCT}: ${keep.length} tenute su ${PROPOSALS.length}\n\nTENERE\n${keep.map(line).join("\n") || "-"}\n\nSCARTARE\n${drop.map(line).join("\n") || "-"}\n`;
+}
+async function copyText(){
+  const txt = selectionText();
+  document.getElementById("copy-text").value = txt;
+  const status = document.getElementById("copy-status");
+  try { await navigator.clipboard.writeText(txt); status.textContent = "Copiato negli appunti."; }
+  catch(e){ status.textContent = "Copia automatica non disponibile: seleziona il testo e copialo a mano."; }
+}
+
+document.getElementById("groups").addEventListener("change", e => {
+  if (e.target.matches("input[type=checkbox]")){ ui.sel[e.target.id.slice(3)] = e.target.checked; ui.mode = "sel"; apply(); }
+});
+document.getElementById("groups").addEventListener("click", e => {
+  const g = e.target.closest("[data-group]");
+  if (g){ const items = PROPOSALS.filter(p => p.g === g.dataset.group); const v = !items.every(p => ui.sel[p.id]); items.forEach(p => ui.sel[p.id] = v); ui.mode = "sel"; apply(); }
+  const s = e.target.closest("[data-show]");
+  if (s) show(s.dataset.show);
+});
+document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => { ui.mode = b.dataset.mode; apply(); }));
+document.querySelectorAll("#view button").forEach(b => b.addEventListener("click", () => { ui.view = b.dataset.view; apply(); }));
+document.querySelectorAll("[role=tab]").forEach(b => b.addEventListener("click", () => { ui.tab = b.dataset.tab; apply(); window.scrollTo({top: 0}); }));
+document.getElementById("pins").addEventListener("change", e => { ui.pins = e.target.checked; apply(); });
+frame.addEventListener("click", e => {
+  const a = e.target.closest("a, button");
+  if (!a || a.classList.contains("pin")) return;
+  if (a.matches("a")) e.preventDefault();
+  if (a.dataset.goto && document.querySelector(`[data-screen="${a.dataset.goto}"]`)){ ui.tab = a.dataset.goto; apply(); frame.scrollIntoView({block: "start"}); }
+});
+const dlg = document.getElementById("copy-dialog");
+document.getElementById("copy").addEventListener("click", () => { copyText(); dlg.showModal(); });
+document.getElementById("copy-again").addEventListener("click", copyText);
+document.getElementById("copy-close").addEventListener("click", () => dlg.close());
+dlg.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return;
+  const items = [...dlg.querySelectorAll("button, textarea, a[href], input")].filter(el => !el.disabled);
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+});
+
+window.UX = {PRODUCT, PROPOSALS, GROUPS, ui, apply, selectionText};
+document.title = "Proposte UX · " + PRODUCT;
+addPins();
+apply();
+</script>
+</body>
+</html>
