@@ -734,3 +734,36 @@ def test_sync_recent_remote_tombstone_still_deletes_entry_and_stays_in_vault(
     assert entry_uuid not in device.entry_uuids()
     assert entry_uuid not in _remote_entry_uuids(remote)
     assert _remote_tombstone_uuids(remote) == {entry_uuid}
+
+
+def test_sync_remote_section_named_like_local_one_with_other_case_does_not_crash(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P4: una sezione remota 'DOCKER' con uuid diverso da 'docker' locale."""
+    device.sections.create(name="docker")
+    device.engine.sync()
+    sections = remote.state["sections"]
+    remote.edit(sections=[*sections, _remote_section("s-up", "DOCKER", _PAST_LATER)])
+
+    result = device.engine.sync()
+
+    assert result.success is True
+
+
+def test_sync_remote_rename_onto_local_name_with_other_case_does_not_crash(
+    device: Device, remote: FakeRemote
+) -> None:
+    """P4: rinomina remota 'Utility' -> 'DOCKER' mentre in locale esiste 'docker'."""
+    device.sections.create(name="docker")
+    utility = device.sections.create(name="Utility")
+    device.engine.sync()
+    sections = [
+        {**s, "name": "DOCKER", "updated_at": _PAST_LATER} if s["uuid"] == utility.uuid else s
+        for s in remote.state["sections"]
+    ]
+    remote.edit(sections=sections)
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert device.sync_repo.get_section_by_uuid(utility.uuid).name == "Utility"
