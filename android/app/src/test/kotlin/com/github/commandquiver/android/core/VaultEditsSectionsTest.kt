@@ -31,6 +31,18 @@ class VaultEditsSectionsTest {
     }
 
     @Test
+    fun deleteSection_updatedAtInTheFuture_tombstoneStillWinsTheMerge() {
+        val remote = state()
+        sectionOf(remote, "s1").put("updated_at", "2027-01-01T00:00:00.000000+00:00")
+        val deleted = VaultEdits.deleteSection(working = remote, uuid = "s1", now = nowStamp)
+
+        val merged = SyncMerge.mergeStates(local = deleted, remote = remote, now = nowStamp, localZone = java.time.ZoneOffset.UTC)
+
+        val names = (0 until merged.getJSONArray("sections").length()).map { merged.getJSONArray("sections").getJSONObject(it).getString("uuid") }
+        assertEquals(listOf("s0"), names)
+    }
+
+    @Test
     fun createSection_appendsAtMaxPlusOneWithDesktopFields() {
         val base = state()
         val result = VaultEdits.createSection(working = base, uuid = "s9", name = "  Docker ", now = nowStamp)

@@ -43,10 +43,13 @@ object VaultEdits {
      */
     fun deleteEntry(working: JSONObject, uuid: String, now: String): JSONObject {
         val result = copy(working)
-        require(uuid in byUuid(result, "entries")) { "Voce $uuid non trovata" }
+        val entry = requireNotNull(byUuid(result, "entries")[uuid]) { "Voce $uuid non trovata" }
         result.put("entries", filtered(result.getJSONArray("entries"), uuid))
         val tombstones = filtered(result.optJSONArray("tombstones") ?: JSONArray(), uuid)
-        tombstones.put(JSONObject().put("uuid", uuid).put("entity_type", "entry").put("deleted_at", now))
+        // Il merge fa vincere la tombstone solo se strettamente più recente: con un updated_at nel futuro
+        // (orologio del PC avanti) un deleted_at = now perderebbe e la voce tornerebbe al sync
+        val deletedAt = monotonicStamp(previous = entry.optString("updated_at"), now = now)
+        tombstones.put(JSONObject().put("uuid", uuid).put("entity_type", "entry").put("deleted_at", deletedAt))
         return result.put("tombstones", tombstones)
     }
 
@@ -94,7 +97,8 @@ object VaultEdits {
         require(section.optInt("is_default", 0) == 0) { "La sezione predefinita non si elimina" }
         result.put("sections", filtered(result.getJSONArray("sections"), uuid))
         val tombstones = filtered(result.optJSONArray("tombstones") ?: JSONArray(), uuid)
-        tombstones.put(JSONObject().put("uuid", uuid).put("entity_type", "section").put("deleted_at", now))
+        tombstones.put(JSONObject().put("uuid", uuid).put("entity_type", "section")
+            .put("deleted_at", monotonicStamp(previous = section.optString("updated_at"), now = now)))
         return result.put("tombstones", tombstones)
     }
 

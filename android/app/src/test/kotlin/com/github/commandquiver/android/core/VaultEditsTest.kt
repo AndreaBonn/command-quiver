@@ -222,6 +222,18 @@ class VaultEditsTest {
     }
 
     @Test
+    fun deleteEntry_updatedAtInTheFuture_tombstoneStillWinsTheMerge() {
+        val future = "2027-01-01T00:00:00.000000+00:00"
+        val remote = state(entries = listOf(fullEntry(updatedAt = future)))
+        val deleted = VaultEdits.deleteEntry(working = remote, uuid = "e1", now = nowStamp)
+
+        val merged = SyncMerge.mergeStates(local = deleted, remote = remote, now = nowStamp, localZone = java.time.ZoneOffset.UTC)
+
+        assertEquals(0, merged.getJSONArray("entries").length())
+        assertEquals("2027-01-01T00:00:00.001000+00:00", merged.getJSONArray("tombstones").getJSONObject(0).getString("deleted_at"))
+    }
+
+    @Test
     fun deleteEntry_unknownUuid_throws() {
         try {
             VaultEdits.deleteEntry(working = state(entries = listOf(fullEntry())), uuid = "zz", now = nowStamp)
