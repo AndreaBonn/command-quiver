@@ -22,3 +22,8 @@ coverage.json
 
 # Backup locali dei dati utente (non versionare)
 backup/
+
+# Chiavi di firma Android: se finiscono nel repo chiunque può firmare aggiornamenti dell'app
+*.jks
+*.keystore
+keystore.properties

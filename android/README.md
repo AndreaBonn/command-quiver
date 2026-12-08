@@ -71,3 +71,19 @@ La build release si firma se sono definite queste quattro variabili, come variab
 - `CQ_KEY_PASSWORD`
 
 Senza, `assembleRelease` produce solo un APK non firmato, che il telefono non installa.
+
+Su questa macchina la chiave è `~/.android-keys/command-quiver-release.jks` e le quattro variabili stanno in `~/.gradle/gradle.properties`, entrambi fuori dal repository e leggibili solo dal proprietario. I `.gitignore` escludono comunque `*.jks` e `*.keystore`.
+
+**Conservare una copia della chiave e della password** (il file `.jks` più le righe `CQ_` di `~/.gradle/gradle.properties`) in un posto sicuro fuori da questo PC. Android accetta un aggiornamento solo se è firmato con la stessa chiave: senza, la versione successiva si installa solo disinstallando l'app, e con lei le voci non ancora inviate.
+
+## Installare e aggiornare la release
+
+```bash
+cd android
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Per una versione nuova si alza `versionCode` (e `versionName`) in `app/build.gradle.kts`, si ricompila e si installa sopra con lo stesso comando, o aprendo l'APK sul telefono. Voci, coda e impostazioni restano. L'app non si aggiorna da sola: fuori dal Play Store l'aggiornamento è sempre un'installazione fatta a mano.
+
+Chi ha installato l'APK debug deve disinstallarlo una volta prima di passare alla release, perché le due sono firmate con chiavi diverse.
