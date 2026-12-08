@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from command_quiver.core.i18n import t
 
@@ -100,7 +100,13 @@ def _search_empty(context: EmptyContext, actions: EmptyActions) -> Gtk.Widget:
         text = t("empty.search_title_in", query=context.query, section=context.section_name)
     else:
         text = t("empty.search_title", query=context.query)
-    title = Gtk.Label(label=text, wrap=True, justify=Gtk.Justification.CENTER)
+    # WORD_CHAR: una URL incollata nella ricerca va a capo invece di allargare la finestra
+    title = Gtk.Label(
+        label=text,
+        wrap=True,
+        wrap_mode=Pango.WrapMode.WORD_CHAR,
+        justify=Gtk.Justification.CENTER,
+    )
     title.add_css_class("empty-title")
     box.append(title)
 

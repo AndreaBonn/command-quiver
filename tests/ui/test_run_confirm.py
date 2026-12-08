@@ -278,6 +278,33 @@ class TestRunConfirmDialog:
         assert 0 < len(previews[0]) < 2000
         assert set(previews[0]) == {"x"}  # prefisso del comando, non altro testo
 
+    def test_dialog_long_token_without_spaces_wraps_like_spaced_text(self, gtk_init) -> None:
+        # Un URL o un base64 senza spazi non deve allargare il dialog oltre lo schermo
+        from gi.repository import Gtk
+
+        token, _ = self._dialog(content="curl https://x.example/" + "a" * 680)
+        spaced, _ = self._dialog(content="echo " + " ".join(["parola"] * 100))
+
+        def minimum_width(dialog) -> int:
+            # La finestra resta a default_width (460) solo se il contenuto ci sta al minimo
+            return dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+
+        assert minimum_width(spaced) <= 460
+        assert minimum_width(token) <= 460
+
+    def test_dialog_long_name_without_spaces_keeps_default_width(self, gtk_init) -> None:
+        from gi.repository import Gtk
+
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        dialog = RunConfirmDialog(
+            parent=Gtk.Window(),
+            entry=Entry(id=7, name="n" * 100, content="ls", type="shell"),
+            on_confirm=MagicMock(),
+        )
+
+        assert dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 460
+
     def test_dialog_confirm_without_checkbox_reports_remember_false(self, gtk_init) -> None:
         dialog, on_confirm = self._dialog()
 

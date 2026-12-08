@@ -6,7 +6,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gtk, Pango
 
 from command_quiver.core.i18n import t
 from command_quiver.core.settings import Settings, save_settings
@@ -60,10 +60,15 @@ class RunConfirmDialog(Gtk.Window):
     @staticmethod
     def _build_preview(entry: Entry) -> list[Gtk.Label]:
         """Nome della voce, comando selezionabile e, se troncato, quanto resta nascosto."""
-        name = Gtk.Label(label=entry.name, xalign=0, wrap=True)
+        name = Gtk.Label(label=entry.name, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
         name.add_css_class("heading")
+        # WORD_CHAR: un URL o un base64 senza spazi va a capo invece di allargare il dialog
         command = Gtk.Label(
-            label=entry.content[:_MAX_PREVIEW_CHARS], xalign=0, wrap=True, selectable=True
+            label=entry.content[:_MAX_PREVIEW_CHARS],
+            xalign=0,
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            selectable=True,
         )
         command.add_css_class("command-preview")
         labels = [name, command]

@@ -91,3 +91,22 @@ class TestWelcomeActions:
         assert {name: action.call_args_list for name, action in actions.items()} == {
             name: [call()] if name == callback else [] for name in actions
         }
+
+
+@requires_display
+@pytest.mark.parametrize("section_name", [None, "Generale"], ids=["all", "in-section"])
+def test_search_empty_long_query_without_spaces_does_not_widen_the_window(
+    gtk_init, section_name
+) -> None:
+    # Una URL incollata nella ricerca non deve imporre la propria larghezza alla finestra
+    from gi.repository import Gtk
+
+    short, _ = _build(library_empty=False, query="zzz", section_name=section_name)
+    long_url, _ = _build(
+        library_empty=False, query="https://x.example/" + "a" * 300, section_name=section_name
+    )
+
+    def minimum_width(widget) -> int:
+        return widget.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+
+    assert minimum_width(long_url) <= minimum_width(short) + 50
