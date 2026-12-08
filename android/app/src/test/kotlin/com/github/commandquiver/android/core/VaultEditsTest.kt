@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.core
 
+import com.github.commandquiver.android.sync.EntryDraft
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -115,5 +116,126 @@ class VaultEditsTest {
         // Il merge toglie le tombstone scadute: se il vault remoto la conteneva già, la perdita non è nostra
         val remote = state(entries = listOf(entry("e1")), tombstones = listOf(tombstone("e1")))
         VaultEdits.checkNoSilentLoss(remote = remote, merged = state())
+    }
+
+    // updateEntry / deleteEntry
+
+    private val oldStamp = "2026-12-01T10:00:00.000000+00:00"
+    private val nowStamp = "2026-12-08T10:00:00.000000+00:00"
+
+    private fun fullEntry(uuid: String = "e1", updatedAt: String = oldStamp) = JSONObject()
+        .put("uuid", uuid).put("name", "Disco").put("content", "df -h").put("type", "shell")
+        .put("tags", "x").put("created_at", oldStamp).put("updated_at", updatedAt)
+        .put("section_uuid", "s1").put("icon", "unknown-field")
+
+    private fun draft(content: String = "du -sh", name: String = "Spazio", tags: String = " a, A ,b ") =
+        EntryDraft(name = name, content = content, type = EntryType.PROMPT, tags = tags, sectionUuid = "s2")
+
+    private fun entryOf(working: JSONObject, uuid: String): JSONObject =
+        working.getJSONArray("entries").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("uuid") == uuid } }
+
+    @Test
+    fun updateEntry_normalEdit_replacesFieldsKeepsIdentityAndBumpsUpdatedAt() {
+        val working = state(entries = listOf(fullEntry()))
+        val result = VaultEdits.updateEntry(working = working, uuid = "e1", draft = draft(), now = nowStamp)
+        val e = entryOf(result, "e1")
+        assertEquals("du -sh", e.getString("content"))
+        assertEquals("Spazio", e.getString("name"))
+        assertEquals("prompt", e.getString("type"))
+        assertEquals("a, b", e.getString("tags"))
+        assertEquals("s2", e.getString("section_uuid"))
+        assertEquals(oldStamp, e.getString("created_at"))
+        assertEquals(nowStamp, e.getString("updated_at"))
+    }
+
+    @Test
+    fun updateEntry_doesNotMutateArgument() {
+        val working = state(entries = listOf(fullEntry()))
+        VaultEdits.updateEntry(working = working, uuid = "e1", draft = draft(), now = nowStamp)
+        assertEquals("df -h", entryOf(working, "e1").getString("content"))
+    }
+
+    @Test
+    fun updateEntry_blankName_fallsBackToContent() {
+        val result = VaultEdits.updateEntry(
+            working = state(entries = listOf(fullEntry())), uuid = "e1", draft = draft(name = "  "), now = nowStamp,
+        )
+        assertEquals(Presentation.nameFromContent("du -sh"), entryOf(result, "e1").getString("name"))
+    }
+
+    @Test
+    fun updateEntry_clockBehindOldUpdatedAt_usesOldPlusOneMillisecond() {
+        val future = "2027-01-01T00:00:00.000000+00:00"
+        val result = VaultEdits.updateEntry(
+            working = state(entries = listOf(fullEntry(updatedAt = future))), uuid = "e1", draft = draft(), now = nowStamp,
+        )
+        assertEquals("2027-01-01T00:00:00.001000+00:00", entryOf(result, "e1").getString("updated_at"))
+    }
+
+    @Test
+    fun updateEntry_unknownField_isKept() {
+        val result = VaultEdits.updateEntry(
+            working = state(entries = listOf(fullEntry())), uuid = "e1", draft = draft(), now = nowStamp,
+        )
+        assertEquals("unknown-field", entryOf(result, "e1").getString("icon"))
+    }
+
+    @Test
+    fun updateEntry_otherEntriesUntouched() {
+        val result = VaultEdits.updateEntry(
+            working = state(entries = listOf(fullEntry("e1"), fullEntry("e2"))), uuid = "e1", draft = draft(), now = nowStamp,
+        )
+        assertEquals("df -h", entryOf(result, "e2").getString("content"))
+        assertEquals(oldStamp, entryOf(result, "e2").getString("updated_at"))
+    }
+
+    @Test
+    fun updateEntry_unknownUuid_throws() {
+        try {
+            VaultEdits.updateEntry(working = state(entries = listOf(fullEntry())), uuid = "zz", draft = draft(), now = nowStamp)
+            fail("Expected IllegalArgumentException")
+        } catch (err: IllegalArgumentException) {
+            assertTrue(err.message!!.contains("zz"))
+        }
+    }
+
+    @Test
+    fun updateEntry_blankContent_throws() {
+        try {
+            VaultEdits.updateEntry(working = state(entries = listOf(fullEntry())), uuid = "e1", draft = draft(content = "  "), now = nowStamp)
+            fail("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test
+    fun deleteEntry_removesEntryAddsTombstoneAndIsReportedAsChange() {
+        val base = state(entries = listOf(fullEntry("e1"), fullEntry("e2")))
+        val result = VaultEdits.deleteEntry(working = base, uuid = "e1", now = nowStamp)
+        val library = VaultCodec.parseLibrary(VaultCodec.encodeVault(result))
+        assertEquals(listOf("e2"), library.entries.map { it.uuid })
+        val tomb = result.getJSONArray("tombstones").getJSONObject(0)
+        assertEquals("e1", tomb.getString("uuid"))
+        assertEquals("entry", tomb.getString("entity_type"))
+        assertEquals(nowStamp, tomb.getString("deleted_at"))
+        assertTrue("e1" in VaultEdits.changedUuids(base = base, working = result))
+        assertEquals(2, base.getJSONArray("entries").length())
+    }
+
+    @Test
+    fun deleteEntry_unknownUuid_throws() {
+        try {
+            VaultEdits.deleteEntry(working = state(entries = listOf(fullEntry())), uuid = "zz", now = nowStamp)
+            fail("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test
+    fun deleteEntry_replacesOlderTombstoneOfSameUuid() {
+        val working = state(entries = listOf(fullEntry("e1")), tombstones = listOf(tombstone("e1")))
+        val result = VaultEdits.deleteEntry(working = working, uuid = "e1", now = nowStamp)
+        assertEquals(1, result.getJSONArray("tombstones").length())
+        assertEquals(nowStamp, result.getJSONArray("tombstones").getJSONObject(0).getString("deleted_at"))
     }
 }
