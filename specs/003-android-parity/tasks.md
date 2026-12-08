@@ -85,7 +85,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F2 Lingua
 
-- [ ] T009 Gate di parità `AT/ui/StringsParityTest.kt`: legge `src/main/res/values/strings.xml` e
+- [x] T009 Gate di parità `AT/ui/StringsParityTest.kt`: legge `src/main/res/values/strings.xml` e
   `values-en/strings.xml`, confronta chiavi di `string` e `plurals`, segnaposto (`%1$s`, `%1$d`) e quantità dei
   plurali. 25m.
   verify: rosso sul commit di partenza (`values-en` assente, il test lo nomina); verde con T010 | livello unit |
