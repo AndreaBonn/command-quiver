@@ -78,7 +78,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   CR-D3 (campi top-level sconosciuti del remoto scartati dal merge) accettato: `merge_states` fa lo stesso
 - [x] B1 `Timestamps.kt`: suffisso "z" minuscolo letto come UTC, come `timestamps.py:38`. Premessa corretta la sera: java.time lo legge già come UTC (parser ISO case-insensitive), la voce diventa un vector di regressione condiviso, nessun fix | dip: T008
   verify: vector `lowercase_z_suffix` verde in pytest e JVM; discrimina: se la z cadesse su OLDEST vincerebbe il remoto
-- [ ] B2 `SyncMerge.kt:84`: tombstone senza `deleted_at` solleva `VaultFormatException` (Python: KeyError), non sparisce in silenzio | dip: T008
+- [x] B2 `SyncMerge.kt:84`: tombstone senza `deleted_at` solleva `VaultFormatException` (Python: KeyError), non sparisce in silenzio | dip: T008
   verify: test JVM rosso prima (tombstone scartata), verde dopo
 - [ ] B3 Vector con `local_zone` (es. Europe/Rome) per timestamp "T" senza offset scritti dalle versioni vecchie del desktop: runner Python con TZ+tzset, runner Kotlin con ZoneId; casi ora legale e bordo dei 90 giorni | dip: B1
   verify: pytest e JVM verdi sugli stessi file; mutazione ZoneOffset.UTC al posto della zona nel runner Kotlin -> rosso
