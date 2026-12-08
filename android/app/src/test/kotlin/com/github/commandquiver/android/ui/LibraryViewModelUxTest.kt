@@ -65,6 +65,7 @@ class LibraryViewModelUxTest {
     private val dir: File = Files.createTempDirectory("cq-vm-ux").toFile()
     private val texts = UxTexts()
     private val created = mutableListOf<LibraryViewModel>()
+    private val forms = mutableListOf<SettingsViewModel>()
     private val savedConfig = SyncConfig(owner = FakeGitHub.OWNER, repo = FakeGitHub.REPO, path = "vault.json", token = FakeGitHub.TOKEN)
 
     private fun vault(vararg entries: Pair<String, String>): String {
@@ -89,6 +90,7 @@ class LibraryViewModelUxTest {
     @After
     fun tearDown() {
         created.forEach { it.viewModelScope.cancel() }
+        forms.forEach { it.viewModelScope.cancel() }
         Dispatchers.resetMain()
         github.close()
         dir.deleteRecursively()
@@ -101,7 +103,6 @@ class LibraryViewModelUxTest {
             target = { settings.load()?.target },
         ),
         settings = settings,
-        newClient = { token -> GitHubClient(baseUrl = github.baseUrl, token = token) },
         texts = texts,
         io = io,
     ).also { created += it }
@@ -212,49 +213,6 @@ class LibraryViewModelUxTest {
         assertEquals(state.library.entries.single().uuid, state.pinnedUuid)
     }
 
-    // --- C3/C4: errore legato al campo e cancellato alla correzione ---
-
-    @Test
-    fun invalidRepo_isAttachedToTheRepoField() {
-        val vm = newViewModel(UxSettings())
-        settle()
-        vm.saveSettings("non è un repository", "", FakeGitHub.TOKEN) {}
-        settle()
-        assertEquals(SettingsField.REPO, vm.settingsState.value.errorField)
-    }
-
-    @Test
-    fun tokenRejectedByGitHub_isAttachedToTheTokenField() {
-        val vm = newViewModel(UxSettings())
-        settle()
-        vm.saveSettings("bonn/vault", "", "token-sbagliato") {}
-        settle()
-        assertEquals(SettingsField.TOKEN, vm.settingsState.value.errorField)
-        assertEquals("failure:GitHubException", vm.settingsState.value.error)
-    }
-
-    @Test
-    fun missingToken_isAttachedToTheTokenField() {
-        val vm = newViewModel(UxSettings())
-        settle()
-        vm.saveSettings("bonn/vault", "", " ") {}
-        settle()
-        assertEquals(SettingsField.TOKEN, vm.settingsState.value.errorField)
-    }
-
-    @Test
-    fun clearSettingsError_removesMessageAndField() {
-        val vm = newViewModel(UxSettings())
-        settle()
-        vm.saveSettings("non è un repository", "", FakeGitHub.TOKEN) {}
-        settle()
-
-        vm.clearSettingsError()
-
-        assertNull(vm.settingsState.value.error)
-        assertNull(vm.settingsState.value.errorField)
-    }
-
     // --- P2: voci di esempio solo in memoria ---
 
     @Test
@@ -295,7 +253,14 @@ class LibraryViewModelUxTest {
         vm.showDemo()
         settle()
 
-        vm.saveSettings("bonn/vault", "", FakeGitHub.TOKEN) {}
+        val form = SettingsViewModel(
+            settings = settings,
+            newClient = { token -> GitHubClient(baseUrl = github.baseUrl, token = token) },
+            texts = texts,
+            io = io,
+        ).also { forms += it }
+        settle()
+        form.saveSettings("bonn/vault", "", FakeGitHub.TOKEN, onConfigured = vm::onConfigured) {}
         settle()
 
         assertFalse(vm.state.value.showingDemo)

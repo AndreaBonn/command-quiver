@@ -28,6 +28,7 @@ import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
 import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
+import com.github.commandquiver.android.ui.SettingsViewModel
 
 private enum class Screen { LIBRARY, EDITOR, SETTINGS }
 
@@ -37,6 +38,7 @@ private const val KEY_HAS_COPIED = "has_copied"
 class MainActivity : ComponentActivity() {
 
     private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
+    private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.factory(application) }
 
     // L'aiuto «tocca una voce per copiarla» serve finché l'utente non ha mai copiato
     private var hasCopied by mutableStateOf(false)
@@ -57,7 +59,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App() {
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
         var editorContent by rememberSaveable { mutableStateOf("") }
         val openEditor = { content: String ->
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
                     onNewEntry = { openEditor("") },
                     onNewEntryWith = openEditor,
                     onSettings = {
-                        viewModel.openSettings()
+                        settingsViewModel.openSettings()
                         screen = Screen.SETTINGS
                     },
                     onDemo = viewModel::showDemo,
@@ -96,8 +98,16 @@ class MainActivity : ComponentActivity() {
                 state = settingsState,
                 library = state,
                 actions = SettingsActions(
-                    onSave = { repo, path, token -> viewModel.saveSettings(repo, path, token) { screen = Screen.LIBRARY } },
-                    onEdited = viewModel::clearSettingsError,
+                    onSave = { repo, path, token ->
+                        settingsViewModel.saveSettings(
+                            repoText = repo,
+                            path = path,
+                            token = token,
+                            onConfigured = viewModel::onConfigured,
+                            onSaved = { screen = Screen.LIBRARY },
+                        )
+                    },
+                    onEdited = settingsViewModel::clearSettingsError,
                     onBack = { screen = Screen.LIBRARY },
                 ),
                 language = UiPrefs(this).currentLanguage(applicationContext),
