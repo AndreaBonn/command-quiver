@@ -1,0 +1,100 @@
+package com.github.commandquiver.android.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.github.commandquiver.android.R
+
+/** Lista vuota: benvenuto al primo avvio, ricerca senza risultati, sezione o libreria vuota. */
+@Composable
+fun NoEntries(state: LibraryUiState, actions: LibraryActions) {
+    val query = state.query.trim()
+    when {
+        query.isNotEmpty() -> EmptyState(
+            title = stringResource(R.string.empty_search_title, query),
+            body = stringResource(if (state.sectionUuid != null) R.string.empty_search_body_section else R.string.empty_search_body),
+            action = if (state.sectionUuid != null) {
+                EmptyAction(stringResource(R.string.action_search_all)) { actions.onSection(null) }
+            } else {
+                EmptyAction(stringResource(R.string.action_create_from_query, query)) { actions.onNewEntryWith(query) }
+            },
+            secondary = EmptyAction(stringResource(R.string.action_clear_search)) { actions.onQuery("") },
+        )
+        state.sectionUuid != null -> EmptyState(
+            title = stringResource(R.string.empty_section_title),
+            body = stringResource(R.string.empty_synced_body),
+            action = EmptyAction(stringResource(R.string.action_new_entry), actions.onNewEntry),
+        )
+        !state.configured -> Welcome(onConfigure = actions.onSettings, onDemo = actions.onDemo)
+        else -> EmptyState(
+            title = stringResource(R.string.empty_synced_title),
+            body = stringResource(R.string.empty_synced_body),
+            action = EmptyAction(stringResource(R.string.action_new_entry), actions.onNewEntry),
+        )
+    }
+}
+
+/** Primo avvio: cosa fa l'app in tre passi. Sparisce da sola appena la libreria ha una voce. */
+@Composable
+private fun Welcome(onConfigure: () -> Unit, onDemo: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineSmall)
+        WelcomeStep(1, stringResource(R.string.welcome_step1_title), stringResource(R.string.welcome_step1_body))
+        WelcomeStep(2, stringResource(R.string.welcome_step2_title), stringResource(R.string.welcome_step2_body))
+        WelcomeStep(3, stringResource(R.string.welcome_step3_title), stringResource(R.string.welcome_step3_body))
+        Button(onClick = onConfigure, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_configure)) }
+        TextButton(onClick = onDemo, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(stringResource(R.string.action_try_demo))
+        }
+        Text(
+            stringResource(R.string.welcome_offline_add),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun WelcomeStep(number: Int, title: String, body: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(28.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("$number", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(title) }
+                append(" ")
+                append(body)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

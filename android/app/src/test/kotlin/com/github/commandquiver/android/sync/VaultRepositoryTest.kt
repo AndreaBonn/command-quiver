@@ -7,6 +7,7 @@ import java.nio.file.Files
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -205,6 +206,24 @@ class VaultRepositoryTest {
             assertEquals(GitHubErrorKind.NETWORK, err.kind)
         }
         assertEquals(1, repo.pendingUuids().size)
+    }
+
+    @Test
+    fun lastSyncAt_isRecordedOnlyBySuccessfulSyncsAndSurvivesANewInstance() {
+        github.write("vault.json", pcVault)
+        assertNull(repository().lastSyncAt())
+
+        repository().sync()
+
+        assertEquals("2026-12-08T10:00:00.000000+00:00", repository().lastSyncAt())
+    }
+
+    @Test
+    fun lastSyncAt_unchangedWhenSyncFails() {
+        val repo = repository()
+        github.close()
+        assertTrue(runCatching { repo.sync() }.isFailure)
+        assertNull(repo.lastSyncAt())
     }
 
     @Test(expected = SyncNotConfiguredException::class)

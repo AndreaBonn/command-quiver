@@ -2,6 +2,7 @@ package com.github.commandquiver.android
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,34 +10,37 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.ui.AppTheme
+import com.github.commandquiver.android.ui.EditorStart
 import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
+import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
 
 private enum class Screen { LIBRARY, EDITOR, SETTINGS }
+
+private const val UI_PREFS = "ui"
+private const val KEY_HAS_COPIED = "has_copied"
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
 
+    // L'aiuto «tocca una voce per copiarla» serve finché l'utente non ha mai copiato
+    private var hasCopied by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hasCopied = getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HAS_COPIED, false)
         enableEdgeToEdge()
         setContent { AppTheme { App() } }
     }
@@ -46,6 +50,11 @@ class MainActivity : ComponentActivity() {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
+        var editorContent by rememberSaveable { mutableStateOf("") }
+        val openEditor = { content: String ->
+            editorContent = content
+            screen = Screen.EDITOR
+        }
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
@@ -53,19 +62,22 @@ class MainActivity : ComponentActivity() {
                 actions = LibraryActions(
                     onQuery = viewModel::setQuery,
                     onSection = viewModel::setSection,
-                    onSync = viewModel::sync,
+                    onSync = { viewModel.sync() },
                     onCopy = ::copy,
-                    onNewEntry = { screen = Screen.EDITOR },
+                    onNewEntry = { openEditor("") },
+                    onNewEntryWith = openEditor,
                     onSettings = {
                         viewModel.openSettings()
                         screen = Screen.SETTINGS
                     },
+                    onDemo = viewModel::showDemo,
                     onMessageShown = viewModel::consumeMessage,
                 ),
+                showCopyHint = !hasCopied,
             )
             Screen.EDITOR -> EntryEditorScreen(
                 library = state.library,
-                initialSection = state.sectionUuid,
+                start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent),
                 onSave = { draft, onFailed ->
                     viewModel.addEntry(draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
                 },
@@ -73,8 +85,12 @@ class MainActivity : ComponentActivity() {
             )
             Screen.SETTINGS -> SettingsScreen(
                 state = settingsState,
-                onSave = { repo, path, token -> viewModel.saveSettings(repo, path, token) { screen = Screen.LIBRARY } },
-                onBack = { screen = Screen.LIBRARY },
+                library = state,
+                actions = SettingsActions(
+                    onSave = { repo, path, token -> viewModel.saveSettings(repo, path, token) { screen = Screen.LIBRARY } },
+                    onEdited = viewModel::clearSettingsError,
+                    onBack = { screen = Screen.LIBRARY },
+                ),
             )
         }
     }
@@ -82,21 +98,14 @@ class MainActivity : ComponentActivity() {
     private fun copy(entry: Entry) {
         val clipboard = getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText(entry.name, entry.content))
+        viewModel.markCopied(entry.uuid)
+        if (!hasCopied) {
+            hasCopied = true
+            getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HAS_COPIED, true).apply()
+        }
         // Da Android 13 il sistema mostra già la sua conferma: un secondo avviso sarebbe un doppione
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             viewModel.showMessage(getString(R.string.copied))
         }
     }
-}
-
-@Composable
-private fun AppTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val context = LocalContext.current
-    val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    MaterialTheme(colorScheme = colors, content = content)
 }

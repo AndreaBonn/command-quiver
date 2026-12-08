@@ -8,18 +8,55 @@
     <string name="action_copy">Copia</string>
     <string name="action_back">Indietro</string>
     <string name="action_retry">Riprova</string>
-    <string name="action_configure">Configura il sync</string>
+    <string name="action_configure">Collega il PC</string>
     <string name="action_save">Salva</string>
-    <string name="action_expand">mostra tutto il contenuto</string>
-    <string name="action_collapse">riduci</string>
+    <string name="action_expand">Mostra tutto</string>
+    <string name="action_collapse">Riduci</string>
+    <string name="action_expand_arrow">Mostra tutto ▾</string>
+    <string name="action_collapse_arrow">Riduci ▴</string>
+    <string name="action_clear_search">Cancella ricerca</string>
+    <string name="action_create_from_query">Crea la voce «%1$s»</string>
+    <string name="action_search_all">Cerca in tutte le sezioni</string>
+    <string name="action_try_demo">Prima fammi provare con qualche esempio</string>
+    <string name="action_filter_tag">Mostra le voci con il tag %1$s</string>
+    <string name="action_update">Aggiorna</string>
 
     <string name="search_hint">Cerca per nome, contenuto o tag</string>
     <string name="section_all">Tutte</string>
     <string name="type_prompt">Prompt</string>
-    <string name="type_shell">Shell</string>
+    <string name="type_shell">Comando</string>
+    <string name="badge_shell">&gt;_ Comando</string>
     <string name="pending_badge">Da inviare</string>
+    <string name="pending_why">parte al prossimo sync</string>
+    <string name="just_added">appena aggiunta</string>
+    <string name="copied_badge">✓ Copiato</string>
+    <string name="copy_hint">Tocca una voce per copiarla. «Mostra tutto» per leggerla intera.</string>
+    <string name="demo_banner">Sono voci di esempio: collega il PC per vedere le tue.</string>
+    <string name="status_synced">Aggiornata %1$s</string>
+    <string name="status_never">Non ancora aggiornata</string>
+    <plurals name="status_pending">
+        <item quantity="one">%1$d voce da inviare</item>
+        <item quantity="other">%1$d voci da inviare</item>
+    </plurals>
+    <string name="age_just_now">adesso</string>
+    <plurals name="age_minutes">
+        <item quantity="one">%1$d minuto fa</item>
+        <item quantity="other">%1$d minuti fa</item>
+    </plurals>
+    <plurals name="age_hours">
+        <item quantity="one">%1$d ora fa</item>
+        <item quantity="other">%1$d ore fa</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">%1$d giorno fa</item>
+        <item quantity="other">%1$d giorni fa</item>
+    </plurals>
     <string name="copied">Copiato negli appunti</string>
-    <string name="sync_done">Sincronizzato</string>
+    <string name="sync_up_to_date">Libreria già aggiornata</string>
+    <plurals name="sync_new_from_pc">
+        <item quantity="one">%1$d voce nuova dal PC</item>
+        <item quantity="other">%1$d voci nuove dal PC</item>
+    </plurals>
     <plurals name="sync_pushed">
         <item quantity="one">Inviata %1$d voce al PC</item>
         <item quantity="other">Inviate %1$d voci al PC</item>
@@ -27,26 +64,56 @@
     <string name="sync_slow">Ci sta mettendo più del previsto, controlla la connessione</string>
     <string name="entry_saved_offline">Voce salvata sul telefono: partirà al prossimo sync</string>
 
-    <string name="empty_first_title">Nessuna voce ancora</string>
-    <string name="empty_first_body">Collega il repository GitHub che usi sul PC: le voci compariranno qui e potrai copiarle con un tocco.</string>
+    <string name="welcome_title">I tuoi prompt e comandi del PC, sul telefono</string>
+    <string name="welcome_step1_title">Collega il PC.</string>
+    <string name="welcome_step1_body">Serve lo stesso repository GitHub che usa Command Quiver sul computer.</string>
+    <string name="welcome_step2_title">Tocca una voce per copiarla</string>
+    <string name="welcome_step2_body">e incollala dove ti serve: chat con l\'AI, terminale, email.</string>
+    <string name="welcome_step3_title">Aggiungi voci da qui</string>
+    <string name="welcome_step3_body">con «Nuova voce»: arrivano sul PC al sync successivo.</string>
+    <string name="welcome_offline_add">Puoi già aggiungere voci: restano sul telefono finché non colleghi il PC.</string>
     <string name="empty_synced_title">La libreria è vuota</string>
     <string name="empty_synced_body">Crea la prima voce qui o sul PC: dopo il sync la trovi su entrambi.</string>
     <string name="empty_search_title">Nessun risultato per «%1$s»</string>
-    <string name="empty_search_body">Prova un\'altra parola, oppure guarda in tutte le sezioni.</string>
+    <string name="empty_search_body">Nessuna voce contiene questa parola nel nome, nel contenuto o nei tag.</string>
+    <string name="empty_search_body_section">In questa sezione non c\'è: prova a cercare in tutte.</string>
     <string name="empty_section_title">Questa sezione è vuota</string>
     <string name="error_title">Non riesco a leggere la libreria</string>
 
     <string name="editor_title">Nuova voce</string>
     <string name="editor_name">Nome (facoltativo)</string>
     <string name="editor_name_help">Se lo lasci vuoto si usa la prima riga del contenuto</string>
+    <string name="editor_name_auto">Se lo lasci vuoto si chiamerà «%1$s»</string>
+    <string name="editor_type_prompt">Prompt AI</string>
+    <string name="editor_type_shell">Comando</string>
+    <string name="editor_type_prompt_desc">Testo da incollare in ChatGPT, Claude e simili. Si copia.</string>
+    <string name="editor_type_shell_desc">Riga da terminale. Si copia.</string>
+    <string name="editor_placeholder_prompt">Es. Riassumi il testo seguente in 5 punti, con tono neutro:</string>
+    <string name="editor_placeholder_shell">Es. git log --oneline -10</string>
+    <string name="editor_tags_used">Già usati:</string>
+    <string name="editor_discard_title">Scartare la nuova voce?</string>
+    <string name="editor_discard_body">Se esci senza salvare, il testo scritto si perde.</string>
+    <string name="editor_discard_keep">Continua a scrivere</string>
+    <string name="editor_discard_confirm">Scarta</string>
     <string name="editor_content">Contenuto</string>
     <string name="editor_content_required">Scrivi il prompt o il comando da salvare</string>
     <string name="editor_section">Sezione</string>
-    <string name="editor_section_default">Sezione predefinita</string>
+    
     <string name="editor_tags">Tag, separati da virgola</string>
 
-    <string name="settings_title">Sync con GitHub</string>
-    <string name="settings_intro">Usa lo stesso repository privato e lo stesso file dell\'app sul PC.</string>
+    <string name="settings_title">Collegamento al PC</string>
+    <string name="settings_step1">Sul PC apri ☰ › Sincronizzazione… e copia il nome del repository.</string>
+    <string name="settings_step2">Crea un token su GitHub per quel repository (link sotto il campo) e incollalo qui.</string>
+    <string name="settings_step3">Tocca «Collega e sincronizza»: le voci arrivano in pochi secondi.</string>
+    <string name="settings_advanced">Opzioni avanzate (file: %1$s) ▾</string>
+    <string name="settings_advanced_open">Opzioni avanzate (file: %1$s) ▴</string>
+    <string name="settings_token_link">Crea un token su GitHub</string>
+    <string name="settings_connect">Collega e sincronizza</string>
+    <string name="settings_connected">Collegato a %1$s</string>
+    <string name="settings_connected_detail">Ultimo aggiornamento: %1$s</string>
+    <string name="action_paste">Incolla</string>
+    <string name="action_show_token">Mostra il token</string>
+    <string name="action_hide_token">Nascondi il token</string>
     <string name="settings_repo">Repository (utente/repo o URL)</string>
     <string name="settings_repo_invalid">Scrivi utente/repo oppure l\'indirizzo del repository</string>
     <string name="settings_path">File nel repository</string>

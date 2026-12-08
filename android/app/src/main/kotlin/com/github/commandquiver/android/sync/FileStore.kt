@@ -25,6 +25,11 @@ class FileStore(private val dir: File) {
 
     fun writeVault(json: String) = writeAtomically(name = VAULT_FILE, text = json)
 
+    /** Ora dell'ultimo sync riuscito, null se non ce n'è mai stato uno. */
+    fun readLastSync(): String? = File(dir, LAST_SYNC_FILE).takeIf { it.exists() }?.readText()?.trim()?.ifEmpty { null }
+
+    fun writeLastSync(timestamp: String) = writeAtomically(name = LAST_SYNC_FILE, text = timestamp)
+
     fun readPending(): List<Entry> =
         File(dir, PENDING_FILE).takeIf { it.exists() }?.readText()?.let(VaultCodec::decodeEntries).orEmpty()
 
@@ -46,6 +51,7 @@ class FileStore(private val dir: File) {
     companion object {
         const val VAULT_FILE = "vault.json"
         const val PENDING_FILE = "pending.json"
+        const val LAST_SYNC_FILE = "last_sync.txt"
         private val LOCKS = ConcurrentHashMap<String, Any>()
         private val SYNC_LOCKS = ConcurrentHashMap<String, Any>()
     }

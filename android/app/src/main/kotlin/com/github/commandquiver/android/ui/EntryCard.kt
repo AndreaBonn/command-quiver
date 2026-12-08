@@ -1,0 +1,195 @@
+package com.github.commandquiver.android.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.github.commandquiver.android.R
+import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.core.EntryType
+import com.github.commandquiver.android.core.LibraryFilter
+import com.github.commandquiver.android.core.LibraryOverview
+import com.github.commandquiver.android.core.Presentation
+
+private const val PROMPT_PREVIEW_LINES = 2
+private const val SHELL_PREVIEW_LINES = 1
+
+/** Come la voce si presenta nella lista, calcolato dalla schermata. */
+data class EntryCardInfo(
+    val sectionName: String,
+    val pending: Boolean,
+    val pinned: Boolean,
+    val copied: Boolean,
+)
+
+/** Azioni della card: copiare la voce, filtrare la lista per uno dei suoi tag. */
+data class EntryCardActions(val onCopy: () -> Unit, val onTag: (String) -> Unit)
+
+/** Voce della lista: il tocco la copia, «Mostra tutto» la apre per leggerla intera. */
+@Composable
+fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions) {
+    val copyLabel = stringResource(R.string.action_copy)
+    val border = if (info.pinned) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = border,
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "$copyLabel ${entry.name}", onClick = actions.onCopy),
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                MetaLine(entry = entry, info = info, onTag = actions.onTag)
+                if (!LibraryOverview.contentRepeatsName(entry)) EntryContent(entry)
+            }
+            CopyButton(onCopy = actions.onCopy, entryName = entry.name)
+        }
+    }
+}
+
+@Composable
+private fun CopyButton(onCopy: () -> Unit, entryName: String) {
+    val description = stringResource(R.string.action_copy) + " " + entryName
+    OutlinedButton(
+        onClick = onCopy,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.padding(start = 4.dp).semantics { contentDescription = description },
+    ) {
+        Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(R.string.action_copy), Modifier.padding(start = 4.dp))
+    }
+}
+
+@Composable
+private fun EntryContent(entry: Entry) {
+    var expanded by rememberSaveable(entry.uuid) { mutableStateOf(false) }
+    var overflows by rememberSaveable(entry.uuid) { mutableStateOf(false) }
+    val shell = entry.type == EntryType.SHELL
+    val colors = LocalTypeColors.current
+    val text = if (expanded) LibraryOverview.trimmedContent(entry.content) else Presentation.preview(entry.content)
+    if (shell) {
+        Surface(color = colors.codeBackground, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = colors.codeText,
+                maxLines = if (expanded) Int.MAX_VALUE else SHELL_PREVIEW_LINES,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow || entry.content.trim().contains('\n') },
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+    } else {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (expanded) Int.MAX_VALUE else PROMPT_PREVIEW_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow || entry.content.trim().contains('\n') },
+        )
+    }
+    if (overflows || expanded) {
+        TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+            Text(stringResource(if (expanded) R.string.action_collapse_arrow else R.string.action_expand_arrow))
+        }
+    }
+}
+
+@Composable
+private fun MetaLine(entry: Entry, info: EntryCardInfo, onTag: (String) -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // I tag stanno sulla stessa riga del tipo: hanno l'area di tocco minima senza aggiungere una riga alla card
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        TypeBadge(entry.type)
+        if (info.sectionName.isNotEmpty()) {
+            Text(info.sectionName, style = MaterialTheme.typography.labelMedium, color = muted)
+        }
+        if (info.copied) {
+            Text(stringResource(R.string.copied_badge), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = LocalTypeColors.current.shellText)
+        }
+        if (info.pending) {
+            val why = stringResource(if (info.pinned) R.string.just_added else R.string.pending_why)
+            Text(
+                stringResource(R.string.pending_badge) + " · " + why,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        Presentation.splitTags(entry.tags).forEach { TagChip(tag = it, onTag = onTag) }
+    }
+}
+
+/** Tipo della voce come etichetta colorata, come il badge del desktop. */
+@Composable
+fun TypeBadge(type: EntryType) {
+    val colors = LocalTypeColors.current
+    val shell = type == EntryType.SHELL
+    Surface(
+        color = if (shell) colors.shellBackground else colors.promptBackground,
+        contentColor = if (shell) colors.shellText else colors.promptText,
+        shape = RoundedCornerShape(5.dp),
+    ) {
+        Text(
+            stringResource(if (shell) R.string.badge_shell else R.string.type_prompt),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun TagChip(tag: String, onTag: (String) -> Unit) {
+    val label = stringResource(R.string.action_filter_tag, tag)
+    Surface(
+        onClick = { onTag(tag) },
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.semantics { contentDescription = label },
+    ) {
+        Text(
+            LibraryFilter.TAG_PREFIX + tag,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}

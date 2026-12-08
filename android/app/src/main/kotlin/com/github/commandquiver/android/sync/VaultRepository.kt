@@ -44,6 +44,8 @@ class VaultRepository(
         cached.copy(entries = cached.entries + store.readPending().filter { it.uuid !in known })
     }
 
+    fun lastSyncAt(): String? = synchronized(store.lock) { store.readLastSync() }
+
     fun pendingUuids(): Set<String> = synchronized(store.lock) { store.readPending().map { it.uuid }.toSet() }
 
     fun addEntry(draft: EntryDraft): Entry {
@@ -78,7 +80,9 @@ class VaultRepository(
         val repoTarget = target() ?: throw SyncNotConfiguredException()
         for (attempt in 1..MAX_ATTEMPTS) {
             try {
-                return syncOnce(client = client, repoTarget = repoTarget)
+                return syncOnce(client = client, repoTarget = repoTarget).also {
+                    synchronized(store.lock) { store.writeLastSync(now()) }
+                }
             } catch (err: GitHubException) {
                 if (err.kind != GitHubErrorKind.CONFLICT || attempt == MAX_ATTEMPTS) throw err
             }
