@@ -150,7 +150,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `MainActivity.onStop`. Stringhe it+en. 25m.
   verify: emulatore: elimina → voce sparita → Annulla → voce tornata; elimina e attendi → voce assente dopo
   riavvio dell'Activity | livello e2e | dip T019 | par seq | rollback revert | R8
-- [ ] T021 Documentazione: `android/README.md` ("Cosa fa", sezione su conflitti LWW e limite dei 90 giorni, | dip: T020
+- [x] T021 Documentazione: `android/README.md` ("Cosa fa", sezione su conflitti LWW e limite dei 90 giorni, | dip: T020
   migrazione automatica), `CLAUDE.md` riga "Il telefono aggiunge solo voci in coda (`core/VaultCodec.mergePending`)
   ... va portato `sync_merge.py`" sostituita con: il telefono usa il port di `merge_states` (`core/SyncMerge.kt`)
   verificato dai vector `tests/fixtures/sync_vectors/`; un cambio al merge va su entrambi i lati. 15m.
