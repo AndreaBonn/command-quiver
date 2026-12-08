@@ -102,6 +102,38 @@ object VaultEdits {
         return result.put("tombstones", tombstones)
     }
 
+    /**
+     * Copia di [working] in cui ogni sezione nata sul telefono (assente da [base]) con lo stesso nome, senza
+     * distinguere maiuscole, di una sezione di [remote] con uuid diverso è tolta: le sue voci passano all'uuid
+     * remoto, con `updated_at` monotono. Come l'adozione dell'uuid sul desktop (B1), ma senza toccare il remoto:
+     * il merge LWW lascerebbe due sezioni omonime, che il desktop rifiuta di creare.
+     * Se il remoto ha già lo stesso uuid (un giro interrotto l'ha inviata) non è un'omonima.
+     */
+    fun adoptSameNameSections(base: JSONObject, working: JSONObject, remote: JSONObject, now: String): JSONObject {
+        val result = copy(working)
+        val baseUuids = byUuid(base, "sections").keys
+        val remoteSections = byUuid(remote, "sections")
+        val remoteByName = remoteSections.values.associateBy { nameKey(it) }
+        val adopted = byUuid(result, "sections").filter { (uuid, section) ->
+            val twin = remoteByName[nameKey(section)]
+            uuid !in baseUuids && uuid !in remoteSections && twin != null
+        }.mapValues { (_, section) -> remoteByName.getValue(nameKey(section)).getString("uuid") }
+        if (adopted.isEmpty()) return result
+        val sections = JSONArray()
+        val current = result.getJSONArray("sections")
+        for (i in 0 until current.length()) if (current.getJSONObject(i).getString("uuid") !in adopted) sections.put(current.getJSONObject(i))
+        result.put("sections", sections)
+        val entries = result.optJSONArray("entries") ?: JSONArray()
+        for (i in 0 until entries.length()) {
+            val entry = entries.getJSONObject(i)
+            val target = adopted[entry.optString("section_uuid")] ?: continue
+            entry.put("section_uuid", target).put("updated_at", monotonicStamp(previous = entry.optString("updated_at"), now = now))
+        }
+        return result
+    }
+
+    private fun nameKey(section: JSONObject) = SectionRules.foldCase(section.optString("name").trim())
+
     // max(now, precedente + 1 ms): un orologio indietro non perde il LWW
     private fun monotonicStamp(previous: String, now: String): String {
         val floor = Timestamps.parse(previous).plus(MIN_BUMP)

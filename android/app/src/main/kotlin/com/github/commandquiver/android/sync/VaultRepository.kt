@@ -112,17 +112,21 @@ class VaultRepository(
 
     private fun syncOnce(client: GitHubClient, repoTarget: RepoTarget): SyncOutcome {
         val remote = client.getFile(repoTarget)
-        val (base, working) = synchronized(store.lock) { baseState() to readWorkingOrSetAside() }
+        val (base, stored) = synchronized(store.lock) { baseState() to readWorkingOrSetAside() }
+        val remoteState = remote?.let { VaultCodec.parseVault(it.content) } ?: VaultCodec.emptyVault()
+        // Sezioni omonime create offline: si adotta l'uuid remoto prima di confrontare e unire (R12)
+        val working = VaultEdits.adoptSameNameSections(base = base, working = stored, remote = remoteState, now = now())
         val changed = VaultEdits.changedUuids(base = base, working = working)
         if (changed.isEmpty()) return pull(client = client, repoTarget = repoTarget, remote = remote, base = base)
-        val remoteState = remote?.let { VaultCodec.parseVault(it.content) } ?: VaultCodec.emptyVault()
         val merged = SyncMerge.mergeStates(local = working, remote = remoteState, now = now())
         VaultEdits.checkNoSilentLoss(remote = remoteState, merged = merged)
         client.putFile(repoTarget, content = VaultCodec.encodeVault(merged), sha = remote?.sha.orEmpty(), message = commitMessage(changed.size))
         synchronized(store.lock) {
             store.writeVault(VaultCodec.encodeVault(merged))
             // Ciò che è stato fatto durante la rete è nel working di adesso e non nel merge: si riunisce, non si sovrascrive
-            val current = VaultCodec.parseVault(store.readWorking(now()))
+            val current = VaultEdits.adoptSameNameSections(
+                base = base, working = VaultCodec.parseVault(store.readWorking(now())), remote = merged, now = now(),
+            )
             store.writeWorking(VaultCodec.encodeVault(SyncMerge.mergeStates(local = current, remote = merged, now = now())))
             // La coda del vecchio APK è confluita nel working alla migrazione: ora il remoto la contiene
             store.deletePending()
@@ -153,11 +157,14 @@ class VaultRepository(
         VaultCodec.parseLibrary(remote.content)
         synchronized(store.lock) {
             store.writeVault(remote.content)
-            val current = VaultCodec.parseVault(store.readWorking(now()))
+            val remoteState = VaultCodec.parseVault(remote.content)
+            val current = VaultEdits.adoptSameNameSections(
+                base = base, working = VaultCodec.parseVault(store.readWorking(now())), remote = remoteState, now = now(),
+            )
             // Una voce creata mentre si leggeva la rete non si perde: il working si riunisce col remoto
             val untouched = VaultEdits.changedUuids(base = base, working = current).isEmpty()
             store.writeWorking(
-                if (untouched) remote.content else VaultCodec.encodeVault(SyncMerge.mergeStates(local = current, remote = VaultCodec.parseVault(remote.content), now = now())),
+                if (untouched) remote.content else VaultCodec.encodeVault(SyncMerge.mergeStates(local = current, remote = remoteState, now = now())),
             )
         }
         return SyncOutcome(pushed = 0)

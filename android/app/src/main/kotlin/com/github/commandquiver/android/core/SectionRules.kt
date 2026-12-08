@@ -38,5 +38,5 @@ object SectionRules {
     fun nextPosition(sections: List<Section>): Int = (sections.maxOfOrNull { it.position } ?: -1) + 1
 
     // Stesso confronto di UNICODE_LOWER del desktop
-    private fun foldCase(text: String): String = text.lowercase(Locale.ROOT)
+    fun foldCase(text: String): String = text.lowercase(Locale.ROOT)
 }
