@@ -62,7 +62,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   del test esistente sul golden nuovo. Generazione con `CQ_UPDATE_GOLDEN=1`. 25m.
   verify: con il golden appena scritto entrambi verdi; modificando a mano un campo del golden il test Kotlin
   fallisce | livello integrazione (vero `SyncEngine`) | dip T006 | par seq | rollback revert | I1, I4
-- [ ] T008 Messaggio di commit `sync: <N> changes from Android` (N = `changedUuids` al momento del PUT, al | dip: T006
+- [x] T008 Messaggio di commit `sync: <N> changes from Android` (N = `changedUuids` al momento del PUT, al | dip: T006
   singolare per 1) e commento di testa di `VaultCodec.kt`/`VaultRepository.kt` riscritti (non "solo aggiunta").
   15m.
   verify: JVM test sul messaggio con 1 e 3 cambi | livello unit | dip T006 | par seq | rollback revert | SIGNAL

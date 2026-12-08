@@ -26,11 +26,13 @@ data class SyncOutcome(val pushed: Int)
 class SyncNotConfiguredException : Exception("Sync non configurato: repository e token mancanti")
 
 /**
- * Libreria del telefono: copia locale di vault.json più le voci create qui e non ancora inviate.
+ * Libreria del telefono: `vault.json` è l'ultima copia del remoto (base), `working.json` la base
+ * con le modifiche fatte qui, che la libreria mostra subito.
  *
- * Il sync legge il file remoto, aggiunge la coda e lo riscrive con lo sha letto; se nel frattempo
- * il PC l'ha cambiato (CONFLICT) rilegge e riprova. Dalla coda escono solo le voci effettivamente
- * inviate: una voce creata mentre il sync è in corso resta per il giro successivo.
+ * Il sync legge il remoto; senza cambi locali si limita a scaricarlo, con cambi li unisce al remoto
+ * con lo stesso merge last-write-wins del desktop e riscrive il file con lo sha letto. Se nel
+ * frattempo il PC l'ha cambiato (CONFLICT) rilegge e riunisce. Ciò che nasce durante il giro resta
+ * nel working per il successivo.
  */
 class VaultRepository(
     private val store: FileStore,
@@ -142,7 +144,7 @@ class VaultRepository(
     }
 
     private fun commitMessage(count: Int) =
-        if (count == 1) "sync: add 1 entry from Android" else "sync: add $count entries from Android"
+        if (count == 1) "sync: 1 change from Android" else "sync: $count changes from Android"
 
     private companion object {
         const val MAX_ATTEMPTS = 3

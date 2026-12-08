@@ -347,7 +347,15 @@ class VaultRepositoryTest {
         val repo = repository()
         repo.addEntry(draft())
         repo.sync()
-        assertEquals("sync: add 1 entry from Android", github.lastMessage)
+        assertEquals("sync: 1 change from Android", github.lastMessage)
+    }
+
+    @Test
+    fun sync_threeChangesUseThePluralCommitMessage() {
+        val repo = repository()
+        repeat(3) { repo.addEntry(draft(content = "echo $it")) }
+        repo.sync()
+        assertEquals("sync: 3 changes from Android", github.lastMessage)
     }
 
     @Test
