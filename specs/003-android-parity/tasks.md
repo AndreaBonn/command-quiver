@@ -42,13 +42,13 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   installazione nuova, `working.json` già presente con `pending.json` ancora lì (nessun duplicato). 30m.
   verify: JVM `*FileStoreTest` verde con i 3 casi nuovi; mutazione "migra sempre" → duplicato rilevato |
   livello unit | dip T003 | par seq | rollback revert (i file vecchi restano leggibili) | R2
-- [ ] T005 `VaultRepository.library()` legge `working.json` via `parseLibrary`; `pendingUuids()` =
+- [ ] T005 `VaultRepository.library()` legge `working.json` via `parseLibrary`; `pendingUuids()` = | dip: T004
   `changedUuids(base, working)` ristretto alle voci; `addEntry` scrive nel working invece che in
   `pending.json`. 25m.
   verify: JVM `*VaultRepositoryTest` verde (I5) + test nuovo "voce creata è in library() e in pendingUuids()";
   il test su `pending.json` inesistente non deve più toccarlo | livello integrazione (FileStore reale su tmp) |
   dip T004 | par seq | rollback revert | R2, I5
-- [ ] T006 `VaultRepository.sync()` sul merge: senza cambi locali solo pull (comportamento attuale: valida,
+- [ ] T006 `VaultRepository.sync()` sul merge: senza cambi locali solo pull (comportamento attuale: valida, | dip: T005
   `checkRepo` se il remoto manca, base = working = remoto); con cambi `merged = mergeStates(working, remote,
   now)`, `checkNoSilentLoss`, PUT con sha, CONFLICT → rilegge e riunisce (max 3), dopo il PUT base = merged,
   working = `mergeStates(working letto adesso, merged, now)`, poi cancella `pending.json` se c'è. Test nuovi:
@@ -56,13 +56,13 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   remoto nuovo, nessun PUT senza cambi (FakeGitHub conta i PUT). 30m.
   verify: JVM `*VaultRepositoryTest` verde, 24 test esistenti inclusi (I5); `FakeGitHub` registra 0 PUT nel
   caso senza cambi | livello integrazione | dip T005 | par seq | rollback revert | R3, R4, I5
-- [ ] T007 Contratto: `DesktopContractTest.kt` aggiunge un test che produce `tests/fixtures/android/vault_phone_sync.json`
+- [ ] T007 Contratto: `DesktopContractTest.kt` aggiunge un test che produce `tests/fixtures/android/vault_phone_sync.json` | dip: T006
   col percorso nuovo (base `vault_base.json` + voce creata + `mergeStates`) e verifica che `parseLibrary` e
   `mergePending` (il codice dell'app vecchia) lo leggano. `test_android_contract.py` aggiunge lo stesso controllo
   del test esistente sul golden nuovo. Generazione con `CQ_UPDATE_GOLDEN=1`. 25m.
   verify: con il golden appena scritto entrambi verdi; modificando a mano un campo del golden il test Kotlin
   fallisce | livello integrazione (vero `SyncEngine`) | dip T006 | par seq | rollback revert | I1, I4
-- [ ] T008 Messaggio di commit `sync: <N> changes from Android` (N = `changedUuids` al momento del PUT, al
+- [ ] T008 Messaggio di commit `sync: <N> changes from Android` (N = `changedUuids` al momento del PUT, al | dip: T006
   singolare per 1) e commento di testa di `VaultCodec.kt`/`VaultRepository.kt` riscritti (non "solo aggiunta").
   15m.
   verify: JVM test sul messaggio con 1 e 3 cambi | livello unit | dip T006 | par seq | rollback revert | SIGNAL
@@ -74,7 +74,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   plurali. 25m.
   verify: rosso sul commit di partenza (`values-en` assente, il test lo nomina); verde con T010 | livello unit |
   dip - | par ok | rollback revert | R6
-- [ ] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py`
+- [ ] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py` | dip: T009
   dove il concetto coincide (Prompt, Command, Section, Sync). 30m.
   verify: `*StringsParityTest` verde | livello unit | dip T009 | par seq | rollback revert | R5, R6
 - [ ] T011 `A/settings/UiPrefs.kt` (SharedPreferences `ui`, già usate da `MainActivity` per `has_copied`):
@@ -82,7 +82,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `it*` → it, tutto il resto → en). 20m.
   verify: JVM `*UiPrefsTest`: `(null,"it-IT")→it`, `(null,"de-DE")→en`, `("it","en-US")→it` | livello unit |
   dip - | par ok | rollback revert | R5
-- [ ] T012 Applicazione: `MainActivity.attachBaseContext` con `createConfigurationContext` sulla lingua
+- [ ] T012 Applicazione: `MainActivity.attachBaseContext` con `createConfigurationContext` sulla lingua | dip: T010,T011
   risolta; `AndroidUiTexts` riceve lo stesso contesto localizzato (non l'`Application` nuda); selettore
   Italiano/English in `SettingsScreen`, `recreate()` al cambio. Prima di tutto la prova che
   `stringResource` segue il contesto (UNVERIFIED in plan). Test su emulatore: scegli English → la barra mostra
@@ -97,44 +97,44 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   callback `onConfigured` che avvia il sync. Comportamento invariato; test spostati. 30m.
   verify: JVM `*ViewModel*` tutti verdi con lo stesso conteggio di prima; `wc -l A/ui/LibraryViewModel.kt` < 220
   | livello unit | dip - | par ok | rollback revert | I5
-- [ ] T014 `VaultEdits.updateEntry(working, uuid, draft, now)`: conserva `uuid`, `created_at` e campi
+- [ ] T014 `VaultEdits.updateEntry(working, uuid, draft, now)`: conserva `uuid`, `created_at` e campi | dip: T006
   sconosciuti, `updated_at = max(now, vecchio + 1 ms)`, nome di ripiego da contenuto, tag normalizzati come
   `addEntry`; contenuto vuoto o uuid sconosciuto → errore. 25m.
   verify: JVM `*VaultEditsTest` casi: modifica normale, orologio indietro (updated_at vecchio nel futuro →
   vecchio + 1 ms), campo sconosciuto conservato, uuid assente | livello unit | dip T006 | par ok | rollback
   revert | R7
-- [ ] T015 `VaultEdits.deleteEntry(working, uuid, now)`: toglie la voce e aggiunge tombstone `{uuid,
+- [ ] T015 `VaultEdits.deleteEntry(working, uuid, now)`: toglie la voce e aggiunge tombstone `{uuid, | dip: T006
   entity_type: "entry", deleted_at}` (sempre, anche per voci mai inviate, come il PC). 20m.
   verify: JVM test: voce assente da `parseLibrary(working)`, tombstone presente, `changedUuids` la contiene |
   livello unit | dip T006 | par ok | rollback revert | R8
-- [ ] T016 `VaultRepository.updateEntry/deleteEntry` sotto `store.lock`, scrittura atomica del working. 20m.
+- [ ] T016 `VaultRepository.updateEntry/deleteEntry` sotto `store.lock`, scrittura atomica del working. 20m. | dip: T014,T015
   verify: JVM `*VaultRepositoryTest` nuovi: modifica poi sync → il PUT contiene la versione nuova; elimina poi
   sync → PUT con tombstone | livello integrazione | dip T014, T015 | par seq | rollback revert | R7, R8
-- [ ] T017 Golden `vault_phone_edit.json` e `vault_phone_delete.json` (Kotlin, `CQ_UPDATE_GOLDEN=1`) + test
+- [ ] T017 Golden `vault_phone_edit.json` e `vault_phone_delete.json` (Kotlin, `CQ_UPDATE_GOLDEN=1`) + test | dip: T016
   Python con `Device`/`FakeRemote` di `tests/core/test_sync_engine_flows.py`: PC con la voce vecchia sincronizza
   → contenuto nuovo, stesso uuid, `created_at` invariato; PC sincronizza il delete → voce sparita, tombstone in
   `sync_tombstones`; R9 nei due ordini (cancellazione PC dopo modifica telefono e viceversa, con
   `set_entry_updated_at`). 30m.
   verify: pytest `tests/core/test_android_contract.py` verde; rosso se il golden porta `updated_at` uguale al
   vecchio | livello integrazione | dip T016 | par seq | rollback revert | R7, R8, R9
-- [ ] T018 `LibraryViewModel`: `saveEdit(uuid, draft)`, `requestDelete(uuid)` (uuid in `pendingDeleteUuid`,
+- [ ] T018 `LibraryViewModel`: `saveEdit(uuid, draft)`, `requestDelete(uuid)` (uuid in `pendingDeleteUuid`, | dip: T013,T016
   escluso dalla lista), `undoDelete()`, commit dopo `UNDO_WINDOW_MS = 5000` o su `flushPendingDelete()`
   chiamato da `onStop`; una nuova eliminazione conferma la precedente; dopo il commit parte il sync se
   configurato. 30m.
   verify: JVM con `runTest` e tempo virtuale: nascosta subito, undo non chiama il repository, a 5000 ms
   `deleteEntry` una volta, seconda eliminazione conferma la prima | livello unit (repository reale su tmp) |
   dip T013, T016 | par seq | rollback revert | R8
-- [ ] T019 UI modifica: azioni "Modifica"/"Elimina" sulla card come nel mockup V16
+- [ ] T019 UI modifica: azioni "Modifica"/"Elimina" sulla card come nel mockup V16 | dip: T018
   (`docs/ux-proposte/android/index.html`), `EntryEditorScreen` in modalità modifica (titolo "Modifica voce",
   campi precompilati, salva → `saveEdit`), navigazione `Screen.EDITOR` con uuid opzionale salvabile. Stringhe it+en.
   30m.
   verify: `connectedDebugAndroidTest` `EntryEditorScreenTest` nuovo caso: modifica contenuto → la card mostra il
   testo nuovo; `*StringsParityTest` verde | livello e2e | dip T018 | par seq | rollback revert | R7
-- [ ] T020 UI eliminazione: Snackbar "Eliminata" con azione "Annulla" per 5 s, `flushPendingDelete` da
+- [ ] T020 UI eliminazione: Snackbar "Eliminata" con azione "Annulla" per 5 s, `flushPendingDelete` da | dip: T019
   `MainActivity.onStop`. Stringhe it+en. 25m.
   verify: emulatore: elimina → voce sparita → Annulla → voce tornata; elimina e attendi → voce assente dopo
   riavvio dell'Activity | livello e2e | dip T019 | par seq | rollback revert | R8
-- [ ] T021 Documentazione: `android/README.md` ("Cosa fa", sezione su conflitti LWW e limite dei 90 giorni,
+- [ ] T021 Documentazione: `android/README.md` ("Cosa fa", sezione su conflitti LWW e limite dei 90 giorni, | dip: T020
   migrazione automatica), `CLAUDE.md` riga "Il telefono aggiunge solo voci in coda (`core/VaultCodec.mergePending`)
   ... va portato `sync_merge.py`" sostituita con: il telefono usa il port di `merge_states` (`core/SyncMerge.kt`)
   verificato dai vector `tests/fixtures/sync_vectors/`; un cambio al merge va su entrambi i lati. 15m.
@@ -143,38 +143,38 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F4 Sezioni
 
-- [ ] T022 `A/core/SectionRules.kt` puro: nome non vuoto (trim), unico per confronto case-insensitive escluso se
+- [ ] T022 `A/core/SectionRules.kt` puro: nome non vuoto (trim), unico per confronto case-insensitive escluso se | dip: T006
   stesso (come `UNICODE_LOWER` del PC: `lowercase(Locale.ROOT)` su Unicode), predefinita non eliminabile,
   posizione nuova = max + 1. Prima leggere `command_quiver/ui/section_manager.py` per i messaggi. 25m.
   verify: JVM `*SectionRulesTest`: "git" vs "Git" rifiutato, rinomina a sé stessa ammessa, predefinita rifiutata
   | livello unit | dip T006 | par ok | rollback revert | R10, I8
-- [ ] T023 `VaultEdits.createSection/renameSection/deleteSection`: nuova sezione `{uuid, name, icon: "folder",
+- [ ] T023 `VaultEdits.createSection/renameSection/deleteSection`: nuova sezione `{uuid, name, icon: "folder", | dip: T022
   position, is_default: 0, updated_at}`; rinomina aggiorna nome e `updated_at` conservando i campi
   sconosciuti; elimina = rimozione + tombstone `entity_type: "section"`, voci invariate (in lettura vanno nella
   predefinita, come fa già `LibraryFilter.effectiveSection`). 30m.
   verify: JVM: dopo delete `LibraryFilter.apply(..., sectionUuid = predefinita)` contiene le voci della sezione
   eliminata | livello unit | dip T022 | par seq | rollback revert | R10, R11
-- [ ] T024 Adozione omonime prima del merge: funzione pura `adoptSameNameSections(base, working, remote)`: una
+- [ ] T024 Adozione omonime prima del merge: funzione pura `adoptSameNameSections(base, working, remote)`: una | dip: T023
   sezione del working assente dalla base con nome uguale (case-insensitive) a una del remoto con uuid diverso
   viene tolta e le voci che la usano passano all'uuid remoto con `updated_at` aggiornato. Chiamata da
   `VaultRepository.sync` prima di `mergeStates`. 30m.
   verify: JVM: telefono crea "Server" offline, remoto ha "Server" → merged con una sola "Server" e le voci del
   telefono dentro; caso negativo appaiato: nome diverso → nessuna adozione | livello integrazione | dip T023 |
   par seq | rollback revert | R12
-- [ ] T025 Golden `vault_phone_sections.json` (crea "Telefono", rinomina "Server" → "Server prod", elimina una
+- [ ] T025 Golden `vault_phone_sections.json` (crea "Telefono", rinomina "Server" → "Server prod", elimina una | dip: T024
   sezione con voci) + test Python col vero sync: il PC ha la sezione nuova e quella rinominata, le voci della
   sezione eliminata sono in Generale; più il caso R12 con un PC che ha già "Server". 30m.
   verify: pytest `tests/core/test_android_contract.py` verde; rosso se il golden scrive due "Server" | livello
   integrazione | dip T024 | par seq | rollback revert | R10, R11, R12
-- [ ] T026 `VaultRepository` + `LibraryViewModel`: `createSection/renameSection/deleteSection` con errori di
+- [ ] T026 `VaultRepository` + `LibraryViewModel`: `createSection/renameSection/deleteSection` con errori di | dip: T023
   validazione restituiti come messaggio (it+en), sync dopo ogni scrittura se configurato. 25m.
   verify: JVM `*LibraryViewModelTest` nuovi: nome duplicato → messaggio, nessuna scrittura | livello unit |
   dip T023 | par seq | rollback revert | R10
-- [ ] T027 UI `A/ui/SectionsScreen.kt`: elenco, aggiungi, rinomina (dialog), elimina con conferma "Le N voci
+- [ ] T027 UI `A/ui/SectionsScreen.kt`: elenco, aggiungi, rinomina (dialog), elimina con conferma "Le N voci | dip: T026
   andranno in Generale"; ingresso da menu della libreria; predefinita senza "Elimina". Stringhe it+en. 30m.
   verify: emulatore `SectionsScreenTest`: crea "Prova" → compare nel filtro sezioni; elimina → voci visibili in
   Generale | livello e2e | dip T026 | par seq | rollback revert | R10, R11
-- [ ] T028 README android: sezioni, adozione delle omonime. 10m.
+- [ ] T028 README android: sezioni, adozione delle omonime. 10m. | dip: T027
   verify: README menziona `SectionsScreen` e la regola di adozione | livello - | dip T027 | par ok | rollback
   revert | -
 
@@ -186,20 +186,20 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `NAME_ASC`. 25m.
   verify: JVM `*LocalOrderTest` + `LibraryFilterTest` invariato verde (I6) | livello unit | dip - | par ok |
   rollback revert | R13, I6
-- [ ] T030 `A/core/Reordering.kt`: port di `command_quiver/core/ordering.py::reorder_positions` su uuid, con i 7
+- [ ] T030 `A/core/Reordering.kt`: port di `command_quiver/core/ordering.py::reorder_positions` su uuid, con i 7 | dip: T029
   casi di `tests/core/test_ordering.py` riscritti in Kotlin; `FileStore.readOrder/writeOrder` (`order.json`,
   uuid → posizione, fuori da `working.json`). 30m.
   verify: JVM `*ReorderingTest` verde; test che un riordino lascia `working.json` byte-identico e
   `changedUuids` vuoto (I7) | livello unit | dip T029 | par seq | rollback revert | R14, I7
-- [ ] T031 `UiPrefs` salva il modo; `LibraryViewModel.setSort`, `moveEntry(uuid, up/down)`; selettore
+- [ ] T031 `UiPrefs` salva il modo; `LibraryViewModel.setSort`, `moveEntry(uuid, up/down)`; selettore | dip: T030
   ordinamento nella barra della libreria. Stringhe it+en. 25m.
   verify: JVM: setSort persiste e ricarica; emulatore: scegli "Più recenti" → ordine cambia e resta dopo
   `recreate()` | livello e2e | dip T030 | par seq | rollback revert | R13
-- [ ] T032 "Sposta su"/"Sposta giù" nel menu della card, visibili solo in ordinamento personale senza ricerca
+- [ ] T032 "Sposta su"/"Sposta giù" nel menu della card, visibili solo in ordinamento personale senza ricerca | dip: T031
   attiva (alternativa al trascinamento richiesta da WCAG 2.5.7). 20m.
   verify: emulatore: sposta giù la prima voce → è seconda, resta dopo riavvio | livello e2e | dip T031 | par seq
   | rollback revert | R14
-- [ ] T033 Trascinamento. Prima: verificare via context7/Maven versione e compatibilità di
+- [ ] T033 Trascinamento. Prima: verificare via context7/Maven versione e compatibilità di | dip: T032
   `sh.calvin.reorderable` col BOM Compose 2026.06 e la licenza (decisione Q1). Poi pressione lunga +
   trascinamento in `LibraryScreen` che chiama la stessa `moveEntry`/`reorder`. 30m.
   verify: emulatore: trascina la terza voce in cima → ordine salvato; `./gradlew lintDebug` verde con la
@@ -214,30 +214,30 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   (`parse_import` + `normalize_import_item`), port `A/core/LibraryIo.kt` + `AT/core/LibraryIoVectorTest.kt`. 30m.
   verify: entrambi verdi sugli stessi file; mutazione del trim lato Kotlin → rosso | livello unit | dip - |
   par ok | rollback revert | R15, R17
-- [ ] T035 Export Kotlin: `{"format": "command-quiver-export", "version": 1, "entries": [...]}` con
+- [ ] T035 Export Kotlin: `{"format": "command-quiver-export", "version": 1, "entries": [...]}` con | dip: T034
   `section_name` (orfane → nome della predefinita), indent 2, newline finale; golden
   `tests/fixtures/android/export_from_phone.json` + test Python che lo passa a `parse_import` e confronta le
   voci. 25m.
   verify: pytest e JVM verdi; rosso se l'export omette `format` | livello integrazione | dip T034 | par seq |
   rollback revert | R16
-- [ ] T036 `VaultRepository.importEntries(items)`: limite `MAX_IMPORT_ENTRIES = 10_000`, sezioni per nome
+- [ ] T036 `VaultRepository.importEntries(items)`: limite `MAX_IMPORT_ENTRIES = 10_000`, sezioni per nome | dip: T035,T023
   case-insensitive create se mancano (T023), uuid e timestamp nuovi, una sola scrittura del working (tutto o
   niente), ritorna il numero importato. 25m.
   verify: JVM: import di 3 voci con una sezione nuova → 3 voci, 1 sezione; file invalido → working
   byte-identico | livello integrazione | dip T035, T023 | par seq | rollback revert | R15
-- [ ] T037 UI: "Importa"/"Esporta" nel menu, `ActivityResultContracts.OpenDocument`/`CreateDocument`
+- [ ] T037 UI: "Importa"/"Esporta" nel menu, `ActivityResultContracts.OpenDocument`/`CreateDocument` | dip: T036
   (`application/json`, nome `command-quiver-export.json` come il PC), lettura/scrittura stream su IO, messaggi
   "Importate N voci" e errori it+en. 30m.
   verify: JVM ViewModel con stream finti (ok, invalido); emulatore a mano: esporta, reimporta → conteggio
   atteso | livello e2e | dip T036 | par seq | rollback revert | R15, R16
-- [ ] T038 README android: import/export, ordinamento, lingua; tabella "Cosa fa / cosa non fa" (solo
+- [ ] T038 README android: import/export, ordinamento, lingua; tabella "Cosa fa / cosa non fa" (solo | dip: T037
   esecuzione esclusa). 15m.
   verify: README coerente con le funzioni presenti, nessuna frase "non modifica" | livello - | dip T037 | par ok
   | rollback revert | -
 
 ## Chiusura
 
-- [ ] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK
+- [ ] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK | dip: T038
   con `-PcqApiBase=http://10.0.2.2:8799`, `pc --db /tmp/pc.db --port 8799 --add "Dal PC"`; sul telefono
   modifica "Dal PC", elimina un'altra voce, crea una sezione; poi `pc --db /tmp/pc.db --port 8799` e lettura
   del DB. Esiti registrati (comando → osservato). 30m.
