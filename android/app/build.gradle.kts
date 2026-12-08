@@ -1,0 +1,89 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// The GitHub API base is fixed in release. Debug builds accept -PcqApiBase=http://10.0.2.2:PORT so the
+// emulator can talk to the local fake GitHub server used by the end-to-end test (scripts/fake_github.py).
+val githubApiBase = "https://api.github.com"
+val debugApiBase = (findProperty("cqApiBase") as String?) ?: githubApiBase
+
+// Release signing comes from Gradle properties or the environment, never from the repository.
+fun signingValue(name: String): String? = (findProperty(name) as String?) ?: System.getenv(name)
+val releaseSigning = listOf("CQ_KEYSTORE_PATH", "CQ_KEYSTORE_PASSWORD", "CQ_KEY_ALIAS", "CQ_KEY_PASSWORD")
+    .associateWith(::signingValue)
+val hasReleaseSigning = releaseSigning.values.none { it.isNullOrBlank() }
+
+android {
+    namespace = "com.github.commandquiver.android"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.github.commandquiver.android"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(releaseSigning.getValue("CQ_KEYSTORE_PATH")!!)
+                storePassword = releaseSigning.getValue("CQ_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("CQ_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("CQ_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "GITHUB_API_BASE", "\"$debugApiBase\"")
+        }
+        release {
+            buildConfigField("String", "GITHUB_API_BASE", "\"$githubApiBase\"")
+            optimization {
+                enable = true
+            }
+            proguardFiles("proguard-rules.pro")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2026.06.00")
+    implementation(composeBom)
+    androidTestImplementation(composeBom)
+
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("junit:junit:4.13.2")
+    // JVM unit tests parse vault.json; the android.jar stub of org.json throws.
+    testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+}
