@@ -182,7 +182,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   predefinita, come fa già `LibraryFilter.effectiveSection`). 30m.
   verify: JVM: dopo delete `LibraryFilter.apply(..., sectionUuid = predefinita)` contiene le voci della sezione
   eliminata | livello unit | dip T022 | par seq | rollback revert | R10, R11
-- [ ] T024 Adozione omonime prima del merge: funzione pura `adoptSameNameSections(base, working, remote)`: una | dip: T023
+- [x] T024 Adozione omonime prima del merge: funzione pura `adoptSameNameSections(base, working, remote)`: una | dip: T023
   sezione del working assente dalla base con nome uguale (case-insensitive) a una del remoto con uuid diverso
   viene tolta e le voci che la usano passano all'uuid remoto con `updated_at` aggiornato. Chiamata da
   `VaultRepository.sync` prima di `mergeStates`. 30m.
