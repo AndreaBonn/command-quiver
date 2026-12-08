@@ -146,7 +146,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   30m.
   verify: `connectedDebugAndroidTest` `EntryEditorScreenTest` nuovo caso: modifica contenuto → la card mostra il
   testo nuovo; `*StringsParityTest` verde | livello e2e | dip T018 | par seq | rollback revert | R7
-- [ ] T020 UI eliminazione: Snackbar "Eliminata" con azione "Annulla" per 5 s, `flushPendingDelete` da (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T019
+- [x] T020 UI eliminazione: Snackbar "Eliminata" con azione "Annulla" per 5 s, `flushPendingDelete` da (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T019
   `MainActivity.onStop`. Stringhe it+en. 25m.
   verify: emulatore: elimina → voce sparita → Annulla → voce tornata; elimina e attendi → voce assente dopo
   riavvio dell'Activity | livello e2e | dip T019 | par seq | rollback revert | R8
