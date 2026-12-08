@@ -147,3 +147,60 @@ def test_main_module_version_prints_version_and_exits_successfully(
 
     assert result.value.code == 0
     assert capsys.readouterr().out == f"{APP_NAME} {__version__}\n"
+
+
+def test_logging_creates_nested_directory_twice_and_configures_handlers(tmp_path: Path) -> None:
+    from logging.handlers import RotatingFileHandler
+
+    log_dir = tmp_path / "a" / "b" / "logs"
+    log_file = log_dir / "app.log"
+    with (
+        patch("command_quiver.main.LOG_DIR", log_dir),
+        patch("command_quiver.main.LOG_FILE", log_file),
+    ):
+        root = logging.getLogger()
+        root.handlers.clear()
+        setup_logging()
+        setup_logging()
+        file_handlers = [h for h in root.handlers if isinstance(h, RotatingFileHandler)]
+        streams = [h for h in root.handlers if type(h) is logging.StreamHandler]
+        assert len(file_handlers) == 2
+        assert all(
+            h.maxBytes > 0 and h.backupCount > 0 and h.level == logging.DEBUG for h in file_handlers
+        )
+        assert len(streams) == 2
+        assert all(h.level == logging.WARNING for h in streams)
+        assert log_file.is_file()
+
+
+@pytest.mark.parametrize("flag", ["--version", "-V"])
+def test_version_flags_do_not_start_app_or_logging(
+    flag: str, tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from command_quiver import APP_NAME, __version__
+    from command_quiver.main import main
+
+    monkeypatch.setattr("sys.argv", ["command_quiver", flag])
+    with (
+        patch("command_quiver.main.LOG_DIR", tmp_path / "logs"),
+        patch("command_quiver.main.LOG_FILE", tmp_path / "logs" / "app.log"),
+        patch("command_quiver.app.CommandQuiverApp") as app,
+    ):
+        assert main() == 0
+    assert capsys.readouterr().out == f"{APP_NAME} {__version__}\n"
+    app.assert_not_called()
+    assert not (tmp_path / "logs").exists()
+
+
+def test_main_passes_process_arguments_to_application(tmp_path: Path, monkeypatch) -> None:
+    from command_quiver.main import main
+
+    args = ["command_quiver", "--example"]
+    monkeypatch.setattr("sys.argv", args)
+    with (
+        patch("command_quiver.main.LOG_DIR", tmp_path / "logs"),
+        patch("command_quiver.main.LOG_FILE", tmp_path / "logs" / "app.log"),
+        patch("command_quiver.app.CommandQuiverApp") as app,
+    ):
+        main()
+    app.return_value.run.assert_called_once_with(args)

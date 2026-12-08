@@ -327,16 +327,16 @@ class TestSyncLifecycle:
         assert runtime.call_on_main is glib.idle_add
 
     def test_shutdown_gives_the_final_sync_its_timeout(self) -> None:
-        from command_quiver.app import _FINAL_SYNC_TIMEOUT_SECONDS
-
         with patch("command_quiver.app.Gtk"), patch("command_quiver.app.Gdk"):
             app, runtime = _app_with_fake_sync()
             app._sync.set_enabled(True)
             runtime.complete_syncs()
 
-            app.do_shutdown()
+            with patch.object(app._sync, "final_sync", wraps=app._sync.final_sync) as final_sync:
+                app.do_shutdown()
 
-        assert runtime.threads[-1].joined_with == _FINAL_SYNC_TIMEOUT_SECONDS
+        final_sync.assert_called_once_with(timeout=5)
+        assert runtime.threads[-1].joined_with == 5
 
     def test_sync_runs_in_a_daemon_thread(self) -> None:
         with patch("command_quiver.app.threading") as mock_threading:
@@ -392,12 +392,14 @@ class TestSyncLifecycle:
         app, _runtime = _app_with_fake_sync()
         sidebar = MagicMock()
         app._sidebar = sidebar
-        result = MagicMock(success=False, entries_pulled=0, sections_pulled=0)
+        result = MagicMock(success=False, entries_pulled=2, sections_pulled=0)
 
         app._on_sync_finished(result)
 
         sidebar.refresh_all.assert_not_called()
         sidebar.update_sync_status.assert_called_once_with(result)
+        app._on_sync_finished(MagicMock(success=True, entries_pulled=2, sections_pulled=0))
+        sidebar.refresh_all.assert_called_once()
 
     def test_sync_finished_without_sidebar_is_a_noop(self) -> None:
         app, _runtime = _app_with_fake_sync()
@@ -547,7 +549,6 @@ def test_language_switch_keeps_current_window_size() -> None:
         app._settings = Settings(window_width=640, window_height=600)
         app._db = MagicMock()
         old_sidebar = MagicMock()
-        old_sidebar.get_default_size.return_value = (640, 600)
         old_sidebar.get_default_size.return_value = (900, 700)
         app._sidebar = old_sidebar
         with (
@@ -713,3 +714,104 @@ def test_language_change_without_window_still_saves_the_choice() -> None:
     i18n_init.assert_called_once_with("en")
     assert app._settings.language == "en"
     save.assert_called_once_with(app._settings)
+
+
+def test_application_is_single_instance() -> None:
+    from gi.repository import Gio
+
+    from command_quiver.app import CommandQuiverApp
+
+    assert CommandQuiverApp().get_flags() == Gio.ApplicationFlags.FLAGS_NONE
+
+
+def test_services_use_configured_english_language() -> None:
+    from command_quiver.app import CommandQuiverApp
+    from command_quiver.core.settings import Settings
+
+    settings = Settings(language="en")
+    with (
+        patch("command_quiver.app.load_settings", return_value=settings),
+        patch("command_quiver.app.Database") as database,
+        patch("command_quiver.core.i18n.init") as init,
+    ):
+        CommandQuiverApp()._init_services()
+    init.assert_called_once_with("en")
+    database.return_value.initialize.assert_called_once_with(language="en")
+
+
+def test_language_change_orders_translation_and_window_replacement() -> None:
+    from unittest.mock import call
+
+    from command_quiver.app import CommandQuiverApp
+    from command_quiver.core.settings import Settings
+
+    app = CommandQuiverApp()
+    app._settings = Settings(language="it")
+    old = MagicMock()
+    old.get_default_size.return_value = (640, 600)
+    app._sidebar = old
+    events = MagicMock()
+    with (
+        patch("command_quiver.core.i18n.get_language", return_value="it"),
+        patch("command_quiver.core.i18n.init", events.init),
+        patch("command_quiver.app.save_settings"),
+        patch("command_quiver.app.SidebarPanel", events.create),
+        patch.object(app, "add_window", events.add),
+        patch.object(app, "remove_window", events.remove),
+    ):
+        app._change_language("en")
+    names = [
+        entry[0] for entry in events.mock_calls if entry[0] in {"init", "create", "add", "remove"}
+    ]
+    assert names == ["init", "create", "add", "remove"]
+    assert events.mock_calls[0] == call.init("en")
+    events.add.assert_called_once_with(events.create.return_value)
+    events.remove.assert_called_once_with(old)
+
+
+def test_sidebar_callbacks_update_language_and_sync() -> None:
+    from command_quiver.core.settings import Settings
+
+    app, runtime = _app_with_fake_sync()
+    app._db = MagicMock()
+    app._settings = Settings(language="it")
+    with (
+        patch("command_quiver.app.SidebarPanel") as sidebar,
+        patch("command_quiver.core.i18n.get_language", return_value="it"),
+        patch("command_quiver.core.i18n.init") as init,
+        patch("command_quiver.app.save_settings"),
+    ):
+        app._create_sidebar()
+        assert sidebar.call_args.kwargs["db"] is app._db
+        callbacks = sidebar.call_args.kwargs["callbacks"]
+        callbacks.on_language_changed("en")
+        app._settings.sync.enabled = True
+        callbacks.on_sync_toggled()
+    init.assert_called_once_with("en")
+    assert app._settings.language == "en"
+    assert app._sync.is_enabled
+    assert len(runtime.spawned) == 1
+
+
+def test_error_dialog_displays_message_and_button() -> None:
+    from command_quiver.app import CommandQuiverApp
+
+    app = CommandQuiverApp()
+    with patch("command_quiver.app.Gtk") as gtk:
+        app._show_error_dialog("details")
+    gtk.AlertDialog.assert_called_once_with(message="Errore avvio", detail="details")
+    gtk.AlertDialog.return_value.set_buttons.assert_called_once_with(["OK"])
+    gtk.Window.assert_called_once_with(application=app)
+    gtk.AlertDialog.return_value.show.assert_called_once_with(gtk.Window.return_value)
+
+
+def test_lifecycle_chains_to_gtk() -> None:
+    from command_quiver.app import CommandQuiverApp
+
+    app = CommandQuiverApp()
+    with patch("command_quiver.app.Gtk") as gtk, patch("command_quiver.app.Gdk"):
+        with patch.object(app, "_init_services"):
+            app.do_startup()
+        app.do_shutdown()
+    gtk.Application.do_startup.assert_called_once_with(app)
+    gtk.Application.do_shutdown.assert_called_once_with(app)
