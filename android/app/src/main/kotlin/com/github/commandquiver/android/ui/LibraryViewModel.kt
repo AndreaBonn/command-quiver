@@ -43,6 +43,10 @@ class LibraryViewModel(
     private var resyncRequested = false
     private val reloadMutex = Mutex()
     private var copiedJob: Job? = null
+    private var undoJob: Job? = null
+
+    // Eliminazioni confermate ma non ancora scritte: un reload nel mezzo non deve far riapparire la voce
+    private val committing = mutableSetOf<String>()
 
     init {
         viewModelScope.launch {
@@ -135,6 +139,55 @@ class LibraryViewModel(
         }
     }
 
+    /** Salva la modifica della voce [uuid]; [onSaved] solo a scrittura riuscita, [onFailed] se il testo va tenuto. */
+    fun saveEdit(uuid: String, draft: EntryDraft, onSaved: () -> Unit = {}, onFailed: () -> Unit = {}) {
+        viewModelScope.launch {
+            attempt { repository.updateEntry(uuid, draft) }
+                .onFailure { error ->
+                    _state.update { it.copy(message = failure(error)) }
+                    onFailed()
+                }
+                .onSuccess {
+                    onSaved()
+                    reload()
+                    if (_state.value.configured) sync() else _state.update { it.copy(message = string(R.string.entry_saved_offline)) }
+                }
+        }
+    }
+
+    /** Nasconde subito la voce; si cancella davvero dopo [UNDO_WINDOW_MS], salvo [undoDelete]. */
+    fun requestDelete(uuid: String) {
+        if (_state.value.showingDemo) return
+        flushPendingDelete()
+        _state.update { it.copy(pendingDeleteUuid = uuid, library = it.library.without(setOf(uuid))) }
+        undoJob = viewModelScope.launch {
+            delay(UNDO_WINDOW_MS)
+            flushPendingDelete()
+        }
+    }
+
+    /** La voce in attesa torna in lista e non viene mai cancellata. */
+    fun undoDelete() {
+        if (_state.value.pendingDeleteUuid == null) return
+        undoJob?.cancel()
+        _state.update { it.copy(pendingDeleteUuid = null) }
+        viewModelScope.launch { reload() }
+    }
+
+    /** Rende definitiva subito la cancellazione in attesa (nuova eliminazione, `onStop`). */
+    fun flushPendingDelete() {
+        val uuid = _state.value.pendingDeleteUuid ?: return
+        undoJob?.cancel()
+        committing += uuid
+        _state.update { it.copy(pendingDeleteUuid = null) }
+        viewModelScope.launch {
+            attempt { repository.deleteEntry(uuid) }.onFailure { error -> _state.update { it.copy(message = failure(error)) } }
+            committing -= uuid
+            reload()
+            if (_state.value.configured) sync(manual = false)
+        }
+    }
+
     // Serializzato: due reload paralleli (sync e nuova voce) potevano pubblicare per ultimo lo snapshot vecchio
     private suspend fun reload() = reloadMutex.withLock {
         attempt { Snapshot(repository.library(), repository.pendingUuids(), settings.load() != null, repository.lastSyncAt()) }
@@ -142,7 +195,7 @@ class LibraryViewModel(
                 _state.update { current ->
                     // Gli esempi restano solo finché non c'è niente di vero da mostrare al loro posto
                     val demo = current.showingDemo && !snap.configured && snap.library.entries.isEmpty()
-                    val library = if (demo) DemoLibrary.library else snap.library
+                    val library = if (demo) DemoLibrary.library else snap.library.without(committing + setOfNotNull(current.pendingDeleteUuid))
                     // Una sezione cancellata sul PC non resta come filtro che svuota la lista
                     val section = current.sectionUuid?.takeIf { uuid -> library.sections.any { it.uuid == uuid } }
                     current.copy(

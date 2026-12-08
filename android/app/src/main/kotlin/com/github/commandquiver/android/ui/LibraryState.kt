@@ -10,6 +10,9 @@ import com.github.commandquiver.android.settings.SyncSettings
 /** Quanto resta visibile «Copiato» sulla voce appena copiata. */
 internal const val COPIED_VISIBLE_MS = 2_000L
 
+/** Per quanto tempo un'eliminazione resta annullabile prima di diventare definitiva. */
+internal const val UNDO_WINDOW_MS = 5_000L
+
 data class LibraryUiState(
     val loaded: Boolean = false,
     val library: Library = Library.EMPTY,
@@ -27,6 +30,8 @@ data class LibraryUiState(
     /** Vero mentre si vedono le voci di esempio, che vivono solo in memoria. */
     val showingDemo: Boolean = false,
     val copiedUuid: String? = null,
+    /** Voce eliminata ma ancora annullabile: già tolta da [library], non ancora dal vault. */
+    val pendingDeleteUuid: String? = null,
 )
 
 /** Campo del modulo a cui appartiene l'errore; null quando l'errore non dipende da un campo. */
@@ -76,3 +81,7 @@ internal class AndroidUiTexts(private val localized: () -> Context) : UiTexts {
         const val TAG = "CommandQuiver"
     }
 }
+
+/** La libreria senza le voci [uuids] (eliminate ma non ancora scritte); le sezioni restano come sono. */
+internal fun Library.without(uuids: Set<String>): Library =
+    if (uuids.isEmpty()) this else copy(entries = entries.filterNot { it.uuid in uuids })
