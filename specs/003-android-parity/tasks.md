@@ -217,7 +217,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `NAME_ASC`. 25m.
   verify: JVM `*LocalOrderTest` + `LibraryFilterTest` invariato verde (I6) | livello unit | dip - | par ok |
   rollback revert | R13, I6
-- [ ] T030 `A/core/Reordering.kt`: port di `command_quiver/core/ordering.py::reorder_positions` su uuid, con i 7 | dip: T029
+- [x] T030 `A/core/Reordering.kt`: port di `command_quiver/core/ordering.py::reorder_positions` su uuid, con i 7 | dip: T029
   casi di `tests/core/test_ordering.py` riscritti in Kotlin; `FileStore.readOrder/writeOrder` (`order.json`,
   uuid → posizione, fuori da `working.json`). 30m.
   verify: JVM `*ReorderingTest` verde; test che un riordino lascia `working.json` byte-identico e
