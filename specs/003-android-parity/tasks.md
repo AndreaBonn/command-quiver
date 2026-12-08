@@ -90,7 +90,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   plurali. 25m.
   verify: rosso sul commit di partenza (`values-en` assente, il test lo nomina); verde con T010 | livello unit |
   dip - | par ok | rollback revert | R6
-- [ ] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py` (Sera: default, terminologia di locales/en.py; dove manca la scrivo io e la elenco al mattino) | dip: T009
+- [x] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py` (Sera: default, terminologia di locales/en.py; dove manca la scrivo io e la elenco al mattino) | dip: T009
   dove il concetto coincide (Prompt, Command, Section, Sync). 30m.
   verify: `*StringsParityTest` verde | livello unit | dip T009 | par seq | rollback revert | R5, R6
 - [ ] T011 `A/settings/UiPrefs.kt` (SharedPreferences `ui`, già usate da `MainActivity` per `has_copied`):
