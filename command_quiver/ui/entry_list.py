@@ -160,10 +160,6 @@ class EntryRow(Gtk.Box):
             return
         run_entry(self.entry, on_use=self._callbacks.on_use, parent=self.get_root())
 
-    def _show_terminal_error(self, message: str) -> None:
-        """Mostra un dialog di errore per gnome-terminal mancante."""
-        show_terminal_error(parent=self.get_root(), message=message)
-
 
 def run_entry(
     entry: Entry,

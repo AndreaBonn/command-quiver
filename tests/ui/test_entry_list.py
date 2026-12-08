@@ -304,15 +304,6 @@ class TestEntryRowEditClick:
 class TestEntryRowTerminalError:
     """Test dialog errore terminale."""
 
-    def test_terminal_error_no_crash_without_window(self, gtk_init) -> None:
-        from command_quiver.ui.entry_list import EntryRow, RowCallbacks
-
-        entry = _make_entry(entry_type="shell")
-        row = EntryRow(entry=entry, callbacks=RowCallbacks(on_edit=MagicMock()))
-
-        # get_root() non restituisce una Window → noop
-        row._show_terminal_error("Test error")
-
     def test_update_entries_with_show_move_builds_rows_without_arrow_buttons(
         self, gtk_init
     ) -> None:
