@@ -163,7 +163,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: test strumentale: elimina, `recreate()` dell'Activity, lo snackbar Annulla c'è ancora e Annulla riporta la voce; rosso prima del fix
 - [x] B5 `deleteEntry` scrive `deleted_at = now` senza floor: con `updated_at` della voce nel futuro la tombstone perde e la voce risorge al sync (CR-D5). Fix: `deleted_at` monotono come `updateEntry` | dip: T016
   verify: test JVM `deleteEntry` + `SyncMerge.mergeStates` con `updated_at` = now + 1 h: la voce resta eliminata; rosso prima
-- [ ] B6 Lo snackbar Annulla aspetta un messaggio già a schermo sullo stesso `SnackbarHostState` e può non comparire mai (CR-D6). Fix: chiudere il messaggio corrente prima di mostrare l'Annulla | dip: T020
+- [x] B6 Lo snackbar Annulla aspetta un messaggio già a schermo sullo stesso `SnackbarHostState` e può non comparire mai (CR-D6). Fix: chiudere il messaggio corrente prima di mostrare l'Annulla | dip: T020
   verify: test Compose: messaggio a schermo, poi eliminazione, lo snackbar Annulla compare subito; rosso prima
 
 - [x] B7 Gemello di B5 sul desktop: `insert_tombstone` (`command_quiver/db/tombstone_repository.py:13`) scrive `deleted_at = utc_now_iso()`; con `updated_at` della voce o sezione nel futuro (orologio del telefono avanti) la cancellazione del PC perde il merge e l'entità risorge. Fix: `deleted_at` = max(now, updated_at + 1 ms) nelle eliminazioni di voci e sezioni | dip: B5
