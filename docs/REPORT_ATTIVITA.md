@@ -547,3 +547,30 @@ Sono stati corretti i difetti emersi dall'audit. Sul telefono, una voce appena c
 ### Riepilogo
 - Complessità: Media
 - Stato: Completato lato codice e test (branch `test/audit-remediation`, non unito a `main` e non pushato); restano i test su emulatore, la verifica a runtime del desktop e la prova sul telefono reale
+
+## 2026-12-08 | Sessione #9 [UX] [FEATURE] [TEST]
+
+### Richiesta
+Analizzare l'esperienza d'uso dell'app Android per chi la apre la prima volta e applicare le migliorie scelte. L'utente ha scelto 43 proposte su 44; la V16 (modificare ed eliminare le voci dal telefono) è stata rimandata perché ha allargato la richiesta: l'app Android deve diventare lo stesso strumento del desktop.
+
+### Azioni Eseguite
+- Analisi UX con 44 proposte codificate, consegnata come mockup a interruttori in `docs/ux-proposte/android/index.html` (`aa526a5`).
+- Applicate 43 proposte su libreria, editor e collegamento al PC (`cdf7ff7`), unite a `main` con il merge `920ef19`. Fra le principali: voci di esempio al primo avvio tenute solo in memoria e mai inviate, filtro per tag (`#tag` cerca il tag esatto oppure il testo, così `#!/bin/bash` resta cercabile), palette fissa con i badge del desktop (blu prompt, verde comando), lessico allineato al desktop ("Comando", "Prompt AI", "Collega il PC"), bozza dell'editor con conferma prima di uscire, voce non ancora inviata in cima alla lista.
+
+### Verifiche
+- 147 test JVM e 38 test su emulatore verdi, `lintDebug` pulito.
+- Prova manuale sull'emulatore con un finto GitHub: primo avvio, esempi, copia, filtro per tag, collegamento con token sbagliato e giusto, ricerca vuota che propone di creare la voce, bozza, voce offline, invio di 4 voci, "Libreria già aggiornata", tema scuro.
+- `code-reviewer` eseguito sul diff. Le correzioni fatte dopo i suoi rilievi non sono state ricontrollate.
+
+### Aperti
+- V16 e parità con il desktop (modifica, eliminazione con Annulla, sezioni, ordinamento locale, import/export, lingua): piano in preparazione sul branch `feat/android-parity`.
+- Rilievi minori non corretti, già presenti prima: una rotazione dello schermo durante il salvataggio può bloccare l'editor o creare un duplicato; un errore nel salvare l'ora dell'ultima sync può segnalare un fallimento su una sync riuscita; il caricamento delle impostazioni può sovrascrivere lo stato di un salvataggio in corso.
+- Tastiera per i comandi: correzione automatica e maiuscole disattivate, ma Gboard mostra comunque i suggerimenti; l'effetto reale non è verificabile dall'emulatore.
+- Push di `main` non autorizzato.
+
+### Note per il Cliente
+L'app sul telefono è più chiara al primo avvio: mostra voci di esempio, spiega come collegarsi al computer e usa le stesse parole e gli stessi colori dell'app desktop. Per ora dal telefono si possono ancora solo aggiungere voci; modificarle ed eliminarle arriverà con il prossimo lavoro.
+
+### Riepilogo
+- Complessità: Media
+- Stato: Completato e unito a `main` in locale, non pushato; V16 rimandata al piano di parità
