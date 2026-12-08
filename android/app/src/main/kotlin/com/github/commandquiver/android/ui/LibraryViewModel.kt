@@ -13,6 +13,9 @@ import com.github.commandquiver.android.core.Library
 import com.github.commandquiver.android.core.Presentation
 import com.github.commandquiver.android.settings.SyncConfig
 import com.github.commandquiver.android.settings.SyncSettings
+import com.github.commandquiver.android.settings.UiPrefs
+import com.github.commandquiver.android.settings.currentLanguage
+import com.github.commandquiver.android.settings.localizedContext
 import com.github.commandquiver.android.sync.EntryDraft
 import com.github.commandquiver.android.sync.FileStore
 import com.github.commandquiver.android.sync.GitHubClient
@@ -268,7 +271,7 @@ class LibraryViewModel(
                 repository = repository,
                 settings = settings,
                 newClient = ::newClient,
-                texts = AndroidUiTexts(app),
+                texts = AndroidUiTexts { localizedContext(base = app, language = UiPrefs(app).currentLanguage(app)) },
             )
         }
     }

@@ -2,7 +2,9 @@ package com.github.commandquiver.android.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import androidx.core.content.edit
+import java.util.Locale
 
 private const val UI_PREFS = "ui"
 private const val KEY_LANGUAGE = "language"
@@ -34,4 +36,18 @@ class UiPrefs(context: Context) {
         }
 
     fun language(systemTag: String): String = resolveLanguage(saved = savedLanguage, systemTag = systemTag)
+}
+
+/** Lingua da usare adesso: quella salvata, o quella di sistema del contesto se l'utente non ha mai scelto. */
+fun UiPrefs.currentLanguage(base: Context): String =
+    language(systemTag = base.resources.configuration.locales[0].toLanguageTag())
+
+/**
+ * Contesto con le risorse nella lingua data. Una `ContextWrapper` (Activity compresa) che lo usa come base
+ * fa leggere `stringResource` e `getString` dalle risorse localizzate.
+ */
+fun localizedContext(base: Context, language: String): Context {
+    val configuration = Configuration(base.resources.configuration)
+    configuration.setLocale(Locale.forLanguageTag(language))
+    return base.createConfigurationContext(configuration)
 }

@@ -123,6 +123,9 @@
     <string name="settings_token_required">Incolla il token GitHub</string>
     <string name="settings_checking">Verifico il repository…</string>
     <string name="settings_saved">Collegato: sincronizzo la libreria</string>
+    <string name="settings_language">Lingua</string>
+    <string name="language_it">Italiano</string>
+    <string name="language_en">English</string>
 
     <string name="error_not_configured">Il sync non è configurato</string>
     <string name="error_bad_token">Token GitHub non valido o scaduto</string>

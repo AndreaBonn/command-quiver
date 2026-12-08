@@ -123,6 +123,9 @@
     <string name="settings_token_required">Paste the GitHub token</string>
     <string name="settings_checking">Checking the repository…</string>
     <string name="settings_saved">Connected: syncing the library</string>
+    <string name="settings_language">Language</string>
+    <string name="language_it">Italiano</string>
+    <string name="language_en">English</string>
 
     <string name="error_not_configured">Sync is not set up</string>
     <string name="error_bad_token">GitHub token invalid or expired</string>

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.github.commandquiver.android.R
+import com.github.commandquiver.android.settings.LANGUAGE_IT
 
 /** Pagina di GitHub per creare il token, la stessa che apre il desktop (`sync_dialog.py`). */
 private const val TOKEN_HELP_URL = "https://github.com/settings/personal-access-tokens/new"
@@ -50,7 +51,13 @@ data class SettingsActions(
 /** Collegamento al repo di sync: stessi valori dell'app desktop, verificati su GitHub prima di salvarli. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, library: LibraryUiState, actions: SettingsActions) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    library: LibraryUiState,
+    actions: SettingsActions,
+    language: String = LANGUAGE_IT,
+    onLanguage: (String) -> Unit = {},
+) {
     var repo by rememberSaveable(state.repo) { mutableStateOf(state.repo) }
     var path by rememberSaveable(state.path) { mutableStateOf(state.path) }
     // remember e non rememberSaveable: il token non deve finire nel Bundle di stato dell'activity
@@ -87,6 +94,7 @@ fun SettingsScreen(state: SettingsUiState, library: LibraryUiState, actions: Set
             )
             TokenField(token = token, state = state, onToken = { token = it; edited() })
             AdvancedPath(path = path, enabled = !state.checking, onPath = { path = it; edited() })
+            LanguagePicker(language = language, onLanguage = onLanguage)
             if (state.error != null && state.errorField == null) Text(state.error, color = MaterialTheme.colorScheme.error)
             Button(onClick = { actions.onSave(repo, path, token) }, enabled = !state.checking, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(if (state.checking) R.string.settings_checking else R.string.settings_connect))

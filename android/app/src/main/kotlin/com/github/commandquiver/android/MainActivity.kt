@@ -17,6 +17,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.settings.UiPrefs
+import com.github.commandquiver.android.settings.currentLanguage
+import com.github.commandquiver.android.settings.localizedContext
 import com.github.commandquiver.android.ui.AppTheme
 import com.github.commandquiver.android.ui.EditorStart
 import com.github.commandquiver.android.ui.EntryEditorScreen
@@ -37,6 +40,12 @@ class MainActivity : ComponentActivity() {
 
     // L'aiuto «tocca una voce per copiarla» serve finché l'utente non ha mai copiato
     private var hasCopied by mutableStateOf(false)
+
+    // Le risorse dell'Activity seguono la lingua scelta (o quella di sistema al primo avvio): vale anche
+    // per stringResource di Compose, che legge da LocalContext, cioè da questa Activity
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(localizedContext(base = newBase, language = UiPrefs(newBase).currentLanguage(newBase)))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,8 +100,18 @@ class MainActivity : ComponentActivity() {
                     onEdited = viewModel::clearSettingsError,
                     onBack = { screen = Screen.LIBRARY },
                 ),
+                language = UiPrefs(this).currentLanguage(applicationContext),
+                onLanguage = ::changeLanguage,
             )
         }
+    }
+
+    private fun changeLanguage(language: String) {
+        val prefs = UiPrefs(this)
+        if (language == prefs.currentLanguage(applicationContext)) return
+        prefs.savedLanguage = language
+        // Le risorse si legano alla creazione dell'Activity: serve ricrearla per rileggerle
+        recreate()
     }
 
     private fun copy(entry: Entry) {

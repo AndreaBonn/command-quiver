@@ -1,6 +1,6 @@
 package com.github.commandquiver.android.ui
 
-import android.app.Application
+import android.content.Context
 import android.util.Log
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.Library
@@ -55,17 +55,21 @@ interface UiTexts {
     fun failure(error: Throwable): String
 }
 
-internal class AndroidUiTexts(private val app: Application) : UiTexts {
-    override fun string(id: Int): String = app.getString(id)
+/**
+ * I testi si risolvono a ogni chiamata dal contesto che `localized` restituisce: il ViewModel sopravvive alla
+ * `recreate()` del cambio lingua, quindi un contesto fissato alla costruzione resterebbe nella lingua vecchia.
+ */
+internal class AndroidUiTexts(private val localized: () -> Context) : UiTexts {
+    override fun string(id: Int): String = localized().getString(id)
 
-    override fun syncPushed(count: Int): String = app.resources.getQuantityString(R.plurals.sync_pushed, count, count)
+    override fun syncPushed(count: Int): String = localized().resources.getQuantityString(R.plurals.sync_pushed, count, count)
 
-    override fun newFromPc(count: Int): String = app.resources.getQuantityString(R.plurals.sync_new_from_pc, count, count)
+    override fun newFromPc(count: Int): String = localized().resources.getQuantityString(R.plurals.sync_new_from_pc, count, count)
 
     override fun failure(error: Throwable): String {
         // Solo tipo e messaggio: i messaggi del client non contengono mai il token
         Log.w(TAG, "Operazione fallita: ${error::class.simpleName}: ${error.message}")
-        return errorMessage(app.resources, error)
+        return errorMessage(localized().resources, error)
     }
 
     private companion object {
