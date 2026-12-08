@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from command_quiver.core.timestamps import parse_timestamp, utc_now_iso
+from command_quiver.core.timestamps import deletion_timestamp, parse_timestamp, utc_now_iso
 
 
 def test_parse_timestamp_sqlite_default_format_is_read_as_utc() -> None:
@@ -129,3 +129,51 @@ def test_parse_timestamp_z_suffix_is_read_as_utc_on_python_310(
 
     assert parse_timestamp("2026-01-02T00:00:00Z") == datetime(2026, 1, 2, tzinfo=timezone.utc)
     assert parse_timestamp("2026-01-02T00:00:00+00:00") == datetime(2026, 1, 2, tzinfo=timezone.utc)
+
+
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+
+
+def test_deletion_timestamp_past_updated_at_returns_now() -> None:
+    assert deletion_timestamp(updated_at="2026-12-09T11:00:00+00:00", now=NOW) == (
+        "2026-12-09T12:00:00+00:00"
+    )
+
+
+def test_deletion_timestamp_future_updated_at_is_one_millisecond_later() -> None:
+    result = deletion_timestamp(updated_at="2026-12-09T13:00:00+00:00", now=NOW)
+
+    assert result == "2026-12-09T13:00:00.001000+00:00"
+
+
+def test_deletion_timestamp_equal_to_now_is_one_millisecond_later() -> None:
+    result = deletion_timestamp(updated_at="2026-12-09T12:00:00+00:00", now=NOW)
+
+    assert result == "2026-12-09T12:00:00.001000+00:00"
+
+
+@pytest.mark.parametrize("missing", [None, "", "non una data"])
+def test_deletion_timestamp_missing_or_invalid_updated_at_returns_now(missing) -> None:
+    assert deletion_timestamp(updated_at=missing, now=NOW) == "2026-12-09T12:00:00+00:00"
+
+
+def test_deletion_timestamp_reads_sqlite_format_as_utc() -> None:
+    # "2026-12-09 13:00:00" senza offset e con spazio = UTC
+    result = deletion_timestamp(updated_at="2026-12-09 13:00:00", now=NOW)
+
+    assert result == "2026-12-09T13:00:00.001000+00:00"
+
+
+def test_deletion_timestamp_offset_updated_at_is_written_in_utc_never_z() -> None:
+    result = deletion_timestamp(updated_at="2026-12-09T15:00:00+02:00", now=NOW)
+
+    assert result == "2026-12-09T13:00:00.001000+00:00"
+    assert "Z" not in result
+
+
+def test_deletion_timestamp_without_now_uses_current_time() -> None:
+    before = datetime.now(timezone.utc)
+
+    result = deletion_timestamp(updated_at=None)
+
+    assert before <= datetime.fromisoformat(result) <= datetime.now(timezone.utc)

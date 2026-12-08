@@ -386,3 +386,37 @@ def test_rename_unknown_section_returns_false(sections: SectionRepository) -> No
 
     assert sections.rename(section_id=existing.id, new_name="Podman") is True
     assert sections.get_by_id(section_id=existing.id).name == "Podman"
+
+
+def test_delete_section_with_future_updated_at_survives_no_resurrection(
+    db: Database, sections: SectionRepository
+) -> None:
+    from command_quiver.core.sync_merge import build_sync_state, merge_states
+    from command_quiver.db.tombstone_repository import TombstoneRepository
+
+    section = sections.create(name="Futura")
+    future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    db.connection.execute("UPDATE sections SET updated_at = ? WHERE id = ?", (future, section.id))
+    db.connection.commit()
+    remote_section = {
+        "uuid": sections.get_by_id(section_id=section.id).uuid,
+        "name": "Futura",
+        "icon": "folder",
+        "position": 9,
+        "is_default": 0,
+        "updated_at": future,
+    }
+
+    sections.delete(section_id=section.id)
+
+    now = datetime.now(timezone.utc).isoformat()
+    local = build_sync_state(
+        sections=[vars(s) for s in sections.get_all()],
+        entries=[],
+        tombstones=TombstoneRepository(db.connection).get_all(),
+        now=now,
+    )
+    remote = {"entries": [], "sections": [remote_section], "tombstones": []}
+    merged = merge_states(local_state=local, remote_state=remote, now=now)
+
+    assert remote_section["uuid"] not in {s["uuid"] for s in merged["sections"]}

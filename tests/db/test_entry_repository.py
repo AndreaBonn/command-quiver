@@ -579,3 +579,30 @@ def test_get_all_unlimited_returns_every_entry_beyond_default_limit(
 
     assert len(entries.get_all()) == EntryRepository.DEFAULT_LIMIT
     assert len(entries.get_all(limit=EntryRepository.UNLIMITED)) == total
+
+
+def test_delete_entry_with_future_updated_at_survives_no_resurrection(
+    db: Database, entries: EntryRepository, sections: SectionRepository
+) -> None:
+    from command_quiver.core.sync_merge import build_sync_state, merge_states
+    from command_quiver.db.sync_repository import SyncRepository
+
+    entry = entries.create(EntryCreate(name="x", content="y"))
+    future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    db.connection.execute("UPDATE entries SET updated_at = ? WHERE id = ?", (future, entry.id))
+    db.connection.commit()
+    remote_entry = SyncRepository(db.connection).export_for_sync()[0]
+
+    entries.delete(entry_id=entry.id)
+
+    now = datetime.now(timezone.utc).isoformat()
+    local = build_sync_state(
+        sections=[],
+        entries=SyncRepository(db.connection).export_for_sync(),
+        tombstones=TombstoneRepository(db.connection).get_all(),
+        now=now,
+    )
+    remote = {"entries": [remote_entry], "sections": [], "tombstones": []}
+    merged = merge_states(local_state=local, remote_state=remote, now=now)
+
+    assert merged["entries"] == []
