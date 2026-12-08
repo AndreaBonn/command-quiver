@@ -212,10 +212,6 @@ def _pc_with_synced(tmp_path: Path, remote: FakeRemote, base: str) -> Device:
     remote.sha = "1"
     device = Device(db_path=tmp_path / "pc.db", remote=remote)
     assert device.engine.sync().success
-    # Il PC stampa le sezioni scaricate con l'ora del sync: le riporto a quella del vault, come se
-    # l'avesse ricevuto giorni prima della modifica del telefono (stesso accorgimento delle voci)
-    device.db.connection.execute("UPDATE sections SET updated_at = ?", (OLD_PC_STAMP,))
-    device.db.connection.commit()
     return device
 
 

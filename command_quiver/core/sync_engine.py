@@ -268,6 +268,7 @@ class SyncEngine:
                 name=remote_sec["name"],
                 section_uuid=uid,
                 icon=remote_sec.get("icon", "folder"),
+                updated_at=remote_sec.get("updated_at", ""),
             )
             return 1
         if same_name.uuid not in remote_sections:

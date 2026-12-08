@@ -767,3 +767,41 @@ def test_sync_remote_rename_onto_local_name_with_other_case_does_not_crash(
 
     assert result.success is True
     assert device.sync_repo.get_section_by_uuid(utility.uuid).name == "Utility"
+
+
+def test_sync_new_section_keeps_remote_updated_at(device: Device, remote: FakeRemote) -> None:
+    """Regressione B8: la sezione scaricata non prende l'ora del sync."""
+    device.engine.sync()
+    remote.edit(sections=[*remote.state["sections"], _remote_section("new", "New", _PAST)])
+
+    device.engine.sync()
+
+    assert device.sync_repo.get_section_by_uuid("new").updated_at == _PAST
+
+
+def test_sync_phone_rename_survives_pc_downloading_and_pushing_the_original(
+    tmp_path: Path, device: Device, other_device: Device, remote: FakeRemote
+) -> None:
+    """Regressione B8: il PC che scarica una sezione non la ripubblica più recente del vero."""
+    lavoro = device.sections.create(name="Lavoro")
+    _set_section_updated_at(device, lavoro.uuid, _PAST)
+    device.engine.sync()
+    other_device.engine.sync()
+    # Il secondo dispositivo (telefono) rinomina offline a T1, dopo l'originale
+    other_device.db.connection.execute(
+        "UPDATE sections SET name = ?, updated_at = ? WHERE uuid = ?",
+        ("Lavoro 2", _PAST_LATER, lavoro.uuid),
+    )
+    other_device.db.connection.commit()
+    pc = Device(db_path=tmp_path / "c.db", remote=remote)
+    try:
+        pc.engine.sync()
+        assert pc.sync_repo.get_section_by_uuid(lavoro.uuid).name == "Lavoro"
+    finally:
+        pc.db.close()
+
+    other_device.engine.sync()
+
+    assert other_device.sync_repo.get_section_by_uuid(lavoro.uuid).name == "Lavoro 2"
+    remote_names = {s["uuid"]: s["name"] for s in remote.state["sections"]}
+    assert remote_names[lavoro.uuid] == "Lavoro 2"

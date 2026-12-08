@@ -32,15 +32,21 @@ class SyncRepository:
         name: str,
         section_uuid: str,
         icon: str = "folder",
+        updated_at: str = "",
     ) -> Section:
-        """Crea una sezione con UUID specifico (usato dal sync engine)."""
+        """Crea una sezione con UUID e timestamp remoto (usato dal sync engine).
+
+        Un `updated_at` vuoto usa l'ora UTC. Quello remoto va conservato: con l'ora
+        del sync il push successivo la ripubblicherebbe più recente del vero e
+        vincerebbe su una rinomina fatta altrove nel frattempo.
+        """
         cursor = self._conn.execute("SELECT COALESCE(MAX(position), -1) + 1 FROM sections")
         next_pos = cursor.fetchone()[0]
         now = utc_now_iso()
 
         cursor = self._conn.execute(
             "INSERT INTO sections (name, icon, position, uuid, updated_at) VALUES (?, ?, ?, ?, ?)",
-            (name, icon, next_pos, section_uuid, now),
+            (name, icon, next_pos, section_uuid, updated_at or now),
         )
         self._conn.commit()
         logger.info("Sezione creata via sync: %s (uuid=%s)", name, section_uuid)
