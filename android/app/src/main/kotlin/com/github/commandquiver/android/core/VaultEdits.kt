@@ -25,9 +25,7 @@ object VaultEdits {
         require(draft.content.isNotBlank()) { "Il contenuto della voce è vuoto" }
         val result = copy(working)
         val entry = byUuid(result, "entries")[uuid] ?: throw IllegalArgumentException("Voce $uuid non trovata")
-        val previous = Timestamps.parse(entry.optString("updated_at"))
-        val floor = previous.plus(MIN_BUMP)
-        val updatedAt = if (Timestamps.parse(now).isBefore(floor)) Timestamps.formatUtc(floor) else now
+        val updatedAt = monotonicStamp(previous = entry.optString("updated_at"), now = now)
         entry.put("name", draft.name.trim().ifEmpty { Presentation.nameFromContent(draft.content) })
             .put("content", draft.content)
             .put("type", draft.type.wire)
@@ -50,6 +48,60 @@ object VaultEdits {
         val tombstones = filtered(result.optJSONArray("tombstones") ?: JSONArray(), uuid)
         tombstones.put(JSONObject().put("uuid", uuid).put("entity_type", "entry").put("deleted_at", now))
         return result.put("tombstones", tombstones)
+    }
+
+    /**
+     * Copia di [working] con una sezione nuova in coda, con i campi del desktop (`icon` "folder", non predefinita).
+     *
+     * @throws IllegalArgumentException nome vuoto
+     */
+    fun createSection(working: JSONObject, uuid: String, name: String, now: String): JSONObject {
+        require(name.isNotBlank()) { "Il nome della sezione è vuoto" }
+        val result = copy(working)
+        val sections = result.optJSONArray("sections") ?: JSONArray().also { result.put("sections", it) }
+        val maxPosition = (0 until sections.length()).maxOfOrNull { sections.getJSONObject(it).optInt("position", -1) }
+        sections.put(
+            JSONObject().put("uuid", uuid).put("name", name.trim()).put("icon", "folder")
+                .put("position", (maxPosition ?: -1) + 1).put("is_default", 0).put("updated_at", now),
+        )
+        return result
+    }
+
+    /**
+     * Copia di [working] con la sezione [uuid] rinominata; `updated_at` monotono come in [updateEntry],
+     * campi sconosciuti conservati.
+     *
+     * @throws IllegalArgumentException nome vuoto o sezione assente
+     */
+    fun renameSection(working: JSONObject, uuid: String, name: String, now: String): JSONObject {
+        require(name.isNotBlank()) { "Il nome della sezione è vuoto" }
+        val result = copy(working)
+        val section = byUuid(result, "sections")[uuid] ?: throw IllegalArgumentException("Sezione $uuid non trovata")
+        section.put("name", name.trim())
+            .put("updated_at", monotonicStamp(previous = section.optString("updated_at"), now = now))
+        return result
+    }
+
+    /**
+     * Copia di [working] senza la sezione [uuid] e con la sua tombstone. Le voci restano invariate: con la
+     * sezione sparita finiscono nella predefinita (`LibraryFilter`), come sul desktop.
+     *
+     * @throws IllegalArgumentException sezione assente o predefinita
+     */
+    fun deleteSection(working: JSONObject, uuid: String, now: String): JSONObject {
+        val result = copy(working)
+        val section = byUuid(result, "sections")[uuid] ?: throw IllegalArgumentException("Sezione $uuid non trovata")
+        require(section.optInt("is_default", 0) == 0) { "La sezione predefinita non si elimina" }
+        result.put("sections", filtered(result.getJSONArray("sections"), uuid))
+        val tombstones = filtered(result.optJSONArray("tombstones") ?: JSONArray(), uuid)
+        tombstones.put(JSONObject().put("uuid", uuid).put("entity_type", "section").put("deleted_at", now))
+        return result.put("tombstones", tombstones)
+    }
+
+    // max(now, precedente + 1 ms): un orologio indietro non perde il LWW
+    private fun monotonicStamp(previous: String, now: String): String {
+        val floor = Timestamps.parse(previous).plus(MIN_BUMP)
+        return if (Timestamps.parse(now).isBefore(floor)) Timestamps.formatUtc(floor) else now
     }
 
     private fun copy(state: JSONObject) = JSONObject(state.toString())
