@@ -81,6 +81,15 @@
     <string name="error_title">Can\'t read the library</string>
 
     <string name="editor_title">New entry</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="entry_deleted">Deleted</string>
+    <string name="action_edit_entry">Edit %1$s</string>
+    <string name="action_delete_entry">Delete %1$s</string>
+    <string name="editor_edit_title">Edit entry</string>
+    <string name="editor_discard_edit_title">Discard the changes?</string>
+    <string name="editor_discard_edit_body">If you leave without saving, your changes are lost.</string>
     <string name="editor_name">Name (optional)</string>
     <string name="editor_name_help">Leave it empty to use the first line of the content</string>
     <string name="editor_name_auto">If you leave it empty it will be called “%1$s”</string>

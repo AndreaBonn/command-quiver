@@ -262,6 +262,21 @@ class LibraryViewModelEditTest {
     }
 
     @Test
+    fun flushPendingDelete_writesTheWorkingCopyBeforeReturning_soAKillRightAfterCannotLoseIt() {
+        val vm = loadedViewModel()
+        vm.requestDelete("a")
+
+        // Nessun settle(): la coda IO non gira, come se il processo morisse subito dopo onStop
+        vm.flushPendingDelete()
+
+        val working = JSONObject(FileStore(dir).readWorking("2026-12-09 00:00:00"))
+        val entries = working.getJSONArray("entries")
+        assertEquals(listOf("b"), (0 until entries.length()).map { entries.getJSONObject(it).getString("uuid") })
+        val tombstones = working.getJSONArray("tombstones")
+        assertEquals(listOf("a"), (0 until tombstones.length()).map { tombstones.getJSONObject(it).getString("uuid") })
+    }
+
+    @Test
     fun flushPendingDelete_withNothingPending_doesNothing() {
         val vm = loadedViewModel()
 

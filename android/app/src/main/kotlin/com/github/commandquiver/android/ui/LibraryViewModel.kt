@@ -180,8 +180,16 @@ class LibraryViewModel(
         undoJob?.cancel()
         committing += uuid
         _state.update { it.copy(pendingDeleteUuid = null) }
+        // Scrittura locale sincrona (un file piccolo): da `onStop` il processo può morire prima che parta una
+        // coroutine, e la cancellazione andrebbe persa. Solo reload e sync restano asincroni
+        val deleteError = try {
+            repository.deleteEntry(uuid)
+            null
+        } catch (error: Exception) {
+            error
+        }
+        deleteError?.let { error -> _state.update { it.copy(message = failure(error)) } }
         viewModelScope.launch {
-            attempt { repository.deleteEntry(uuid) }.onFailure { error -> _state.update { it.copy(message = failure(error)) } }
             committing -= uuid
             reload()
             if (_state.value.configured) sync(manual = false)

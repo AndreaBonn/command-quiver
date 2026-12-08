@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,10 +63,20 @@ class MainActivity : ComponentActivity() {
         val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
         var editorContent by rememberSaveable { mutableStateOf("") }
+        // Uuid della voce in modifica, stringa vuota per una voce nuova: sopravvive a rotazione e morte del processo
+        var editingUuid by rememberSaveable { mutableStateOf("") }
         val openEditor = { content: String ->
             editorContent = content
+            editingUuid = ""
             screen = Screen.EDITOR
         }
+        val openEditEditor = { entry: Entry ->
+            editingUuid = entry.uuid
+            screen = Screen.EDITOR
+        }
+        val editingEntry = state.library.entries.firstOrNull { it.uuid == editingUuid }
+        // La voce da modificare non c'è più (eliminata dal PC col sync): niente editor vuoto, si torna alla lista
+        if (screen == Screen.EDITOR && editingUuid.isNotEmpty() && state.loaded && editingEntry == null) screen = Screen.LIBRARY
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
@@ -83,17 +94,29 @@ class MainActivity : ComponentActivity() {
                     },
                     onDemo = viewModel::showDemo,
                     onMessageShown = viewModel::consumeMessage,
+                    onEdit = openEditEditor,
+                    onDelete = { viewModel.requestDelete(it.uuid) },
+                    onUndoDelete = viewModel::undoDelete,
                 ),
                 showCopyHint = !hasCopied,
             )
-            Screen.EDITOR -> EntryEditorScreen(
-                library = state.library,
-                start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent),
-                onSave = { draft, onFailed ->
-                    viewModel.addEntry(draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
-                },
-                onBack = { screen = Screen.LIBRARY },
-            )
+            Screen.EDITOR -> if (editingUuid.isEmpty() || editingEntry != null) {
+                // key: aprire un'altra voce riparte da campi nuovi invece di riusare lo stato dell'editor precedente
+                key(editingUuid) {
+                    EntryEditorScreen(
+                        library = state.library,
+                        start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent, entry = editingEntry),
+                        onSave = { draft, onFailed ->
+                            if (editingEntry == null) {
+                                viewModel.addEntry(draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
+                            } else {
+                                viewModel.saveEdit(editingEntry.uuid, draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
+                            }
+                        },
+                        onBack = { screen = Screen.LIBRARY },
+                    )
+                }
+            }
             Screen.SETTINGS -> SettingsScreen(
                 state = settingsState,
                 library = state,
@@ -114,6 +137,12 @@ class MainActivity : ComponentActivity() {
                 onLanguage = ::changeLanguage,
             )
         }
+    }
+
+    // La cancellazione in attesa diventa definitiva quando l'app esce dalla vista: in background il processo può morire
+    override fun onStop() {
+        viewModel.flushPendingDelete()
+        super.onStop()
     }
 
     private fun changeLanguage(language: String) {

@@ -31,9 +31,11 @@ class LibraryScreenTest {
         onMessageShown: () -> Unit = {},
         onQuery: (String) -> Unit = {},
         onNewEntryWith: (String) -> Unit = {},
+        onDelete: (Entry) -> Unit = {},
+        onUndoDelete: () -> Unit = {},
     ) = LibraryActions(
         onQuery = onQuery, onSection = {}, onSync = {}, onCopy = onCopy, onNewEntry = {}, onNewEntryWith = onNewEntryWith,
-        onSettings = {}, onDemo = {}, onMessageShown = onMessageShown,
+        onSettings = {}, onDemo = {}, onMessageShown = onMessageShown, onDelete = onDelete, onUndoDelete = onUndoDelete,
     )
 
     @Test
@@ -80,5 +82,32 @@ class LibraryScreenTest {
         compose.setItalianContent { LibraryScreen(state = state, actions = actions(), showCopyHint = false) }
         compose.onNodeWithText("Disco").assertIsDisplayed()
         compose.onNodeWithText("Da inviare", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun deleteButton_deletesThatEntry() {
+        val deleted = mutableListOf<Entry>()
+        val state = LibraryUiState(loaded = true, library = Library(sections = emptyList(), entries = listOf(entry)))
+        compose.setItalianContent { LibraryScreen(state = state, actions = actions(onDelete = { deleted += it }), showCopyHint = false) }
+        compose.onNodeWithContentDescription("Elimina Disco").performClick()
+        assertEquals(listOf(entry), deleted)
+    }
+
+    @Test
+    fun pendingDelete_showsUndoSnackbarAndUndoCallsBack() {
+        var undone = 0
+        val state = LibraryUiState(loaded = true, pendingDeleteUuid = "e-1")
+        compose.setItalianContent { LibraryScreen(state = state, actions = actions(onUndoDelete = { undone++ }), showCopyHint = false) }
+        compose.onNodeWithText("Eliminata").assertIsDisplayed()
+        compose.onNodeWithText("Annulla").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { undone == 1 }
+    }
+
+    @Test
+    fun noPendingDelete_showsNoUndoSnackbar() {
+        val state = LibraryUiState(loaded = true, library = Library(sections = emptyList(), entries = listOf(entry)))
+        compose.setItalianContent { LibraryScreen(state = state, actions = actions(), showCopyHint = false) }
+        compose.onNodeWithText("Disco").assertIsDisplayed()
+        compose.onNodeWithText("Annulla").assertDoesNotExist()
     }
 }

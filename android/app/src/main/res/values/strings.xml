@@ -81,6 +81,15 @@
     <string name="error_title">Non riesco a leggere la libreria</string>
 
     <string name="editor_title">Nuova voce</string>
+    <string name="action_edit">Modifica</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_undo">Annulla</string>
+    <string name="entry_deleted">Eliminata</string>
+    <string name="action_edit_entry">Modifica %1$s</string>
+    <string name="action_delete_entry">Elimina %1$s</string>
+    <string name="editor_edit_title">Modifica voce</string>
+    <string name="editor_discard_edit_title">Scartare le modifiche?</string>
+    <string name="editor_discard_edit_body">Se esci senza salvare, le modifiche si perdono.</string>
     <string name="editor_name">Nome (facoltativo)</string>
     <string name="editor_name_help">Se lo lasci vuoto si usa la prima riga del contenuto</string>
     <string name="editor_name_auto">Se lo lasci vuoto si chiamerà «%1$s»</string>

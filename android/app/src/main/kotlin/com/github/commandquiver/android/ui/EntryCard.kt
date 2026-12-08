@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import com.github.commandquiver.android.core.Presentation
 
 private const val PROMPT_PREVIEW_LINES = 2
 private const val SHELL_PREVIEW_LINES = 1
+private val MIN_TOUCH_TARGET = 48.dp
 
 /** Come la voce si presenta nella lista, calcolato dalla schermata. */
 data class EntryCardInfo(
@@ -52,8 +54,13 @@ data class EntryCardInfo(
     val copied: Boolean,
 )
 
-/** Azioni della card: copiare la voce, filtrare la lista per uno dei suoi tag. */
-data class EntryCardActions(val onCopy: () -> Unit, val onTag: (String) -> Unit)
+/** Azioni della card: copiare, modificare o eliminare la voce, filtrare la lista per uno dei suoi tag. */
+data class EntryCardActions(
+    val onCopy: () -> Unit,
+    val onTag: (String) -> Unit,
+    val onEdit: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+)
 
 /** Voce della lista: il tocco la copia, «Mostra tutto» la apre per leggerla intera. */
 @Composable
@@ -74,9 +81,29 @@ fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions) {
                 Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 MetaLine(entry = entry, info = info, onTag = actions.onTag)
                 if (!LibraryOverview.contentRepeatsName(entry)) EntryContent(entry)
+                ManageButtons(entryName = entry.name, onEdit = actions.onEdit, onDelete = actions.onDelete)
             }
             CopyButton(onCopy = actions.onCopy, entryName = entry.name)
         }
+    }
+}
+
+/** «Modifica» ed «Elimina» in chiaro sulla card (proposta V16): niente gesture nascoste, area di tocco da 48 dp. */
+@Composable
+private fun ManageButtons(entryName: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val editDescription = stringResource(R.string.action_edit_entry, entryName)
+    val deleteDescription = stringResource(R.string.action_delete_entry, entryName)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = onEdit,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).semantics { contentDescription = editDescription },
+        ) { Text(stringResource(R.string.action_edit)) }
+        OutlinedButton(
+            onClick = onDelete,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).semantics { contentDescription = deleteDescription },
+        ) { Text(stringResource(R.string.action_delete)) }
     }
 }
 

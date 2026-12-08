@@ -22,7 +22,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -56,6 +58,9 @@ data class LibraryActions(
     val onSettings: () -> Unit,
     val onDemo: () -> Unit,
     val onMessageShown: () -> Unit,
+    val onEdit: (Entry) -> Unit = {},
+    val onDelete: (Entry) -> Unit = {},
+    val onUndoDelete: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +74,7 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
             actions.onMessageShown()
         }
     }
+    UndoDeleteSnackbar(snackbar = snackbar, pendingUuid = state.pendingDeleteUuid, onUndo = actions.onUndoDelete)
     val listState = rememberLazyListState()
     val fabVisible = rememberFabVisibility(listState, resetKey = state.query to state.sectionUuid)
     // Libreria vuota e niente da cercare: ricerca e filtri distrarrebbero dall'unica azione utile
@@ -183,9 +189,31 @@ private fun LibraryContent(state: LibraryUiState, actions: LibraryActions, listS
                         pinned = entry.uuid == state.pinnedUuid,
                         copied = entry.uuid == state.copiedUuid,
                     ),
-                    actions = EntryCardActions(onCopy = { actions.onCopy(entry) }, onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) }),
+                    actions = EntryCardActions(
+                        onCopy = { actions.onCopy(entry) },
+                        onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) },
+                        onEdit = { actions.onEdit(entry) },
+                        onDelete = { actions.onDelete(entry) },
+                    ),
                 )
             }
         }
+    }
+}
+
+/**
+ * «Eliminata» con «Annulla» finché la voce è in attesa: la durata la decide il ViewModel (`UNDO_WINDOW_MS`),
+ * lo snackbar resta finché `pendingUuid` non torna nullo, così le due durate non possono divergere.
+ */
+@Composable
+private fun UndoDeleteSnackbar(snackbar: SnackbarHostState, pendingUuid: String?, onUndo: () -> Unit) {
+    if (pendingUuid == null) return
+    val message = stringResource(R.string.entry_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
+    // Chiave = uuid: una seconda eliminazione riavvia lo snackbar; quando la voce non è più in attesa l'effetto
+    // viene annullato e showSnackbar toglie il messaggio dallo schermo
+    LaunchedEffect(pendingUuid) {
+        val result = snackbar.showSnackbar(message = message, actionLabel = undoLabel, duration = SnackbarDuration.Indefinite)
+        if (result == SnackbarResult.ActionPerformed) onUndo()
     }
 }
