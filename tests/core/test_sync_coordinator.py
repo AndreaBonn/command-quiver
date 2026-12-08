@@ -2,7 +2,7 @@
 
 import logging
 
-from command_quiver.core.sync_coordinator import DEBOUNCE_SECONDS, SyncCoordinator
+from command_quiver.core.sync_coordinator import SyncCoordinator
 from command_quiver.core.sync_engine import SyncResult
 from tests.conftest import FakeRuntime
 
@@ -49,7 +49,7 @@ class TestDebounce:
 
         h.coordinator.request_soon()
 
-        assert [seconds for _id, seconds in h.runtime.scheduled] == [DEBOUNCE_SECONDS]
+        assert [seconds for _id, seconds in h.runtime.scheduled] == [30]
         assert h.coordinator.has_pending_request
 
     def test_request_soon_without_sync_enabled_schedules_nothing(self) -> None:

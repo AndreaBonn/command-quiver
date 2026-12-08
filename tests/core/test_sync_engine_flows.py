@@ -627,3 +627,65 @@ def test_sync_success_records_parseable_last_sync(device: Device, remote: FakeRe
         result.success
         and before <= datetime.fromisoformat(settings.sync.last_sync) <= datetime.now()
     )
+
+
+def test_sync_keeps_89_day_tombstone(device: Device) -> None:
+    tombstones = TombstoneRepository(connection=device.db.connection)
+    deleted_at = (datetime.now(timezone.utc) - timedelta(days=89)).isoformat()
+    tombstones.add(tombstone_uuid="kept", entity_type="entry", deleted_at=deleted_at)
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert [(item["uuid"], item["deleted_at"]) for item in tombstones.get_all()] == [
+        ("kept", deleted_at)
+    ]
+
+
+def test_sync_uses_custom_path_for_read_and_write(device: Device) -> None:
+    class RecordingRemote(FakeRemote):
+        def __init__(self) -> None:
+            super().__init__()
+            self.paths: list[tuple[str, str]] = []
+
+        def get_file(self, path: str) -> FileContent | None:
+            self.paths.append(("read", path))
+            return super().get_file(path=path)
+
+        def put_file(self, path: str, content: str, sha: str = "") -> str:
+            self.paths.append(("write", path))
+            return super().put_file(path=path, content=content, sha=sha)
+
+    remote = RecordingRemote()
+    device.engine._create_client = lambda: remote
+    device.engine._settings.sync.file_path = "x/y.json"
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert remote.paths == [("read", "x/y.json"), ("write", "x/y.json")]
+
+
+def test_sync_preserves_remote_tombstone_timestamp(device: Device, remote: FakeRemote) -> None:
+    device.engine.sync()
+    remote.edit(tombstones=[{"uuid": "deleted", "entity_type": "entry", "deleted_at": _PAST}])
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    tombstones = TombstoneRepository(connection=device.db.connection).get_all()
+    assert [(item["uuid"], item["deleted_at"]) for item in tombstones] == [("deleted", _PAST)]
+
+
+def test_sync_remote_entry_without_type_defaults_to_prompt(
+    device: Device, remote: FakeRemote
+) -> None:
+    device.engine.sync()
+    entry = _remote_entry(entry_uuid="untyped", updated_at=_PAST)
+    del entry["type"]
+    remote.edit(entries=[entry])
+
+    result = device.engine.sync()
+
+    assert result.success is True
+    assert device.sync_repo.get_entry_by_uuid(entry_uuid="untyped").type == "prompt"

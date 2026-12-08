@@ -58,3 +58,10 @@ def test_parse_keeps_valid_section_name_trimmed() -> None:
 def test_parse_rejects_non_string_name_or_content() -> None:
     with pytest.raises(InvalidExportError):
         parse_import(json.dumps([{"name": ["x"], "content": {"a": 1}}]))
+
+
+@pytest.mark.parametrize("field", ["name", "content"])
+def test_parse_skips_whitespace_only_required_fields(field: str) -> None:
+    invalid = {**ENTRY, field: "   "}
+
+    assert parse_import(json.dumps([ENTRY, invalid])) == [ENTRY]

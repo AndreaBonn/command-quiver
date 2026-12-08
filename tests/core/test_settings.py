@@ -73,6 +73,10 @@ class TestSettings:
         s = Settings(window_height=300)
         assert s.window_height == 300
 
+    def test_window_height_below_minimum_uses_default(self) -> None:
+        assert Settings(window_height=299).window_height == 600
+        assert Settings(window_height=300).window_height == 300
+
 
 class TestLoadSettings:
     """Test caricamento impostazioni da file."""
@@ -143,8 +147,10 @@ class TestSaveSettings:
     """Test salvataggio impostazioni su file."""
 
     def test_save_creates_file(self, config_path: Path) -> None:
-        save_settings(Settings(), config_path=config_path)
+        save_settings(Settings(language="en", window_height=720), config_path=config_path)
         assert config_path.exists()
+        assert load_settings(config_path=config_path).language == "en"
+        assert load_settings(config_path=config_path).window_height == 720
 
     def test_save_roundtrip(self, config_path: Path) -> None:
         original = Settings(sort_order="personal", last_section_id=5, window_width=700)
@@ -178,10 +184,10 @@ class TestSaveSettings:
         assert path.exists()
 
     def test_save_writes_valid_json(self, config_path: Path) -> None:
-        save_settings(Settings(), config_path=config_path)
+        save_settings(Settings(sort_order="alpha_asc", last_section_id=42), config_path=config_path)
         data = json.loads(config_path.read_text())
-        assert isinstance(data, dict)
-        assert "sort_order" in data
+        assert data["sort_order"] == "alpha_asc"
+        assert data["last_section_id"] == 42
 
 
 class TestUxSettings:

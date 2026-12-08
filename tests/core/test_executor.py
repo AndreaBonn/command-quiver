@@ -113,3 +113,11 @@ def test_terminal_script_runs_the_command_literally() -> None:
     output = _run_in_bash(_script_for("echo prima"))
 
     assert output.startswith("prima\n")
+
+
+def test_terminal_script_preserves_quotes_variables_and_newlines() -> None:
+    command = "VAR='hello world'\nprintf '%s\\n' \"$VAR\"\nprintf '%s\\n' \"it's literal\""
+
+    output = _run_in_bash(_script_for(command))
+
+    assert output.startswith("hello world\nit's literal\n")
