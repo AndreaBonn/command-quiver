@@ -16,7 +16,7 @@ import com.github.commandquiver.android.settings.SyncSettings
 import com.github.commandquiver.android.settings.UiPrefs
 import com.github.commandquiver.android.settings.currentLanguage
 import com.github.commandquiver.android.settings.localizedContext
-import com.github.commandquiver.android.sync.EntryDraft
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.sync.FileStore
 import com.github.commandquiver.android.sync.GitHubClient
 import com.github.commandquiver.android.sync.GitHubErrorKind

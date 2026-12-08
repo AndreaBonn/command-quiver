@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
-import com.github.commandquiver.android.sync.EntryDraft
+import com.github.commandquiver.android.core.EntryDraft
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

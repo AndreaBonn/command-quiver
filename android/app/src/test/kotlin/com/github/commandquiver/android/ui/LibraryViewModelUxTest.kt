@@ -5,7 +5,7 @@ import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.DemoLibrary
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.settings.SyncConfig
-import com.github.commandquiver.android.sync.EntryDraft
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.sync.FakeGitHub
 import com.github.commandquiver.android.sync.FileStore
 import com.github.commandquiver.android.sync.GitHubClient

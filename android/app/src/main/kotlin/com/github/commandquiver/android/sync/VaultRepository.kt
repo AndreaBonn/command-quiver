@@ -1,6 +1,7 @@
 package com.github.commandquiver.android.sync
 
 import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
 import com.github.commandquiver.android.core.Presentation
@@ -11,15 +12,6 @@ import com.github.commandquiver.android.core.VaultEdits
 import com.github.commandquiver.android.core.VaultFormatException
 import org.json.JSONObject
 import java.util.UUID
-
-/** Dati inseriti dall'utente per una voce nuova. */
-data class EntryDraft(
-    val name: String,
-    val content: String,
-    val type: EntryType,
-    val tags: String,
-    val sectionUuid: String,
-)
 
 /** Esito di un sync riuscito: quante voci del telefono sono arrivate al repo. */
 data class SyncOutcome(val pushed: Int)

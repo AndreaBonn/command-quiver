@@ -1,6 +1,5 @@
 package com.github.commandquiver.android.core
 
-import com.github.commandquiver.android.sync.EntryDraft
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

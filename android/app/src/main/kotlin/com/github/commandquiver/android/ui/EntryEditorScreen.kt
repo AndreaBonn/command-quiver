@@ -41,7 +41,7 @@ import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
 import com.github.commandquiver.android.core.Presentation
-import com.github.commandquiver.android.sync.EntryDraft
+import com.github.commandquiver.android.core.EntryDraft
 
 private const val CONTENT_MIN_LINES = 5
 

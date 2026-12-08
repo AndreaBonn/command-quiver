@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.sync
 
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.VaultCodec
 import java.io.File
