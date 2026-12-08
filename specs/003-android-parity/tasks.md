@@ -76,8 +76,8 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   non dallo snapshot (con la libreria illeggibile non partiva), provato sull'emulatore. CR-D2 (crash fra scrittura di vault e working:
   un PUT spurio al giro dopo, nessuna perdita) accettato: invertire l'ordine lo sposta senza toglierlo.
   CR-D3 (campi top-level sconosciuti del remoto scartati dal merge) accettato: `merge_states` fa lo stesso
-- [ ] B1 `Timestamps.kt`: suffisso "z" minuscolo letto come UTC, come `timestamps.py:38`; oggi cade su OLDEST | dip: T008
-  verify: vector `lowercase_z` verde in pytest e JVM, rosso in JVM prima del fix
+- [ ] B1 `Timestamps.kt`: suffisso "z" minuscolo letto come UTC, come `timestamps.py:38`. Premessa corretta la sera: java.time lo legge già come UTC (parser ISO case-insensitive), la voce diventa un vector di regressione condiviso, nessun fix | dip: T008
+  verify: vector `lowercase_z_suffix` verde in pytest e JVM; discrimina: se la z cadesse su OLDEST vincerebbe il remoto
 - [ ] B2 `SyncMerge.kt:84`: tombstone senza `deleted_at` solleva `VaultFormatException` (Python: KeyError), non sparisce in silenzio | dip: T008
   verify: test JVM rosso prima (tombstone scartata), verde dopo
 - [ ] B3 Vector con `local_zone` (es. Europe/Rome) per timestamp "T" senza offset scritti dalle versioni vecchie del desktop: runner Python con TZ+tzset, runner Kotlin con ZoneId; casi ora legale e bordo dei 90 giorni | dip: B1
@@ -90,7 +90,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   plurali. 25m.
   verify: rosso sul commit di partenza (`values-en` assente, il test lo nomina); verde con T010 | livello unit |
   dip - | par ok | rollback revert | R6
-- [ ] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py` | dip: T009
+- [ ] T010 `values-en/strings.xml` con le 110 voci, riusando la terminologia di `command_quiver/core/locales/en.py` (Sera: default, terminologia di locales/en.py; dove manca la scrivo io e la elenco al mattino) | dip: T009
   dove il concetto coincide (Prompt, Command, Section, Sync). 30m.
   verify: `*StringsParityTest` verde | livello unit | dip T009 | par seq | rollback revert | R5, R6
 - [ ] T011 `A/settings/UiPrefs.kt` (SharedPreferences `ui`, già usate da `MainActivity` per `has_copied`):
@@ -98,7 +98,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `it*` → it, tutto il resto → en). 20m.
   verify: JVM `*UiPrefsTest`: `(null,"it-IT")→it`, `(null,"de-DE")→en`, `("it","en-US")→it` | livello unit |
   dip - | par ok | rollback revert | R5
-- [ ] T012 Applicazione: `MainActivity.attachBaseContext` con `createConfigurationContext` sulla lingua | dip: T010,T011
+- [ ] T012 Applicazione: `MainActivity.attachBaseContext` con `createConfigurationContext` sulla lingua (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T010,T011
   risolta; `AndroidUiTexts` riceve lo stesso contesto localizzato (non l'`Application` nuda); selettore
   Italiano/English in `SettingsScreen`, `recreate()` al cambio. Prima di tutto la prova che
   `stringResource` segue il contesto (UNVERIFIED in plan). Test su emulatore: scegli English → la barra mostra
@@ -146,7 +146,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   30m.
   verify: `connectedDebugAndroidTest` `EntryEditorScreenTest` nuovo caso: modifica contenuto → la card mostra il
   testo nuovo; `*StringsParityTest` verde | livello e2e | dip T018 | par seq | rollback revert | R7
-- [ ] T020 UI eliminazione: Snackbar "Eliminata" con azione "Annulla" per 5 s, `flushPendingDelete` da | dip: T019
+- [ ] T020 UI eliminazione: Snackbar "Eliminata" con azione "Annulla" per 5 s, `flushPendingDelete` da (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T019
   `MainActivity.onStop`. Stringhe it+en. 25m.
   verify: emulatore: elimina → voce sparita → Annulla → voce tornata; elimina e attendi → voce assente dopo
   riavvio dell'Activity | livello e2e | dip T019 | par seq | rollback revert | R8
@@ -186,7 +186,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   validazione restituiti come messaggio (it+en), sync dopo ogni scrittura se configurato. 25m.
   verify: JVM `*LibraryViewModelTest` nuovi: nome duplicato → messaggio, nessuna scrittura | livello unit |
   dip T023 | par seq | rollback revert | R10
-- [ ] T027 UI `A/ui/SectionsScreen.kt`: elenco, aggiungi, rinomina (dialog), elimina con conferma "Le N voci | dip: T026
+- [ ] T027 UI `A/ui/SectionsScreen.kt`: elenco, aggiungi, rinomina (dialog), elimina con conferma "Le N voci (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T026
   andranno in Generale"; ingresso da menu della libreria; predefinita senza "Elimina". Stringhe it+en. 30m.
   verify: emulatore `SectionsScreenTest`: crea "Prova" → compare nel filtro sezioni; elimina → voci visibili in
   Generale | livello e2e | dip T026 | par seq | rollback revert | R10, R11
@@ -207,15 +207,15 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   uuid → posizione, fuori da `working.json`). 30m.
   verify: JVM `*ReorderingTest` verde; test che un riordino lascia `working.json` byte-identico e
   `changedUuids` vuoto (I7) | livello unit | dip T029 | par seq | rollback revert | R14, I7
-- [ ] T031 `UiPrefs` salva il modo; `LibraryViewModel.setSort`, `moveEntry(uuid, up/down)`; selettore | dip: T030
+- [ ] T031 `UiPrefs` salva il modo; `LibraryViewModel.setSort`, `moveEntry(uuid, up/down)`; selettore (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T030
   ordinamento nella barra della libreria. Stringhe it+en. 25m.
   verify: JVM: setSort persiste e ricarica; emulatore: scegli "Più recenti" → ordine cambia e resta dopo
   `recreate()` | livello e2e | dip T030 | par seq | rollback revert | R13
-- [ ] T032 "Sposta su"/"Sposta giù" nel menu della card, visibili solo in ordinamento personale senza ricerca | dip: T031
+- [ ] T032 "Sposta su"/"Sposta giù" nel menu della card, visibili solo in ordinamento personale senza ricerca (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T031
   attiva (alternativa al trascinamento richiesta da WCAG 2.5.7). 20m.
   verify: emulatore: sposta giù la prima voce → è seconda, resta dopo riavvio | livello e2e | dip T031 | par seq
   | rollback revert | R14
-- [ ] T033 Trascinamento. Prima: verificare via context7/Maven versione e compatibilità di | dip: T032
+- [ ] T033 Trascinamento. Prima: verificare via context7/Maven versione e compatibilità di (Sera: S1 A - scarico sh.calvin.reorderable da Maven, versione pinnata, un solo tentativo di build; se incompatibile o licenza non adatta, ripiego a mano) | dip: T032
   `sh.calvin.reorderable` col BOM Compose 2026.06 e la licenza (decisione Q1). Poi pressione lunga +
   trascinamento in `LibraryScreen` che chiama la stessa `moveEntry`/`reorder`. 30m.
   verify: emulatore: trascina la terza voce in cima → ordine salvato; `./gradlew lintDebug` verde con la
@@ -253,7 +253,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## Chiusura
 
-- [ ] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK | dip: T038
+- [ ] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T038
   con `-PcqApiBase=http://10.0.2.2:8799`, `pc --db /tmp/pc.db --port 8799 --add "Dal PC"`; sul telefono
   modifica "Dal PC", elimina un'altra voce, crea una sezione; poi `pc --db /tmp/pc.db --port 8799` e lettura
   del DB. Esiti registrati (comando → osservato). 30m.
