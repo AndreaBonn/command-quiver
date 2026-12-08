@@ -1,6 +1,7 @@
 package com.github.commandquiver.android.core
 
 import java.io.File
+import java.time.ZoneId
 import java.time.ZoneOffset
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,7 +25,8 @@ class SyncMergeVectorTest(private val name: String, private val file: File) {
             local = vector.getJSONObject("local"),
             remote = vector.getJSONObject("remote"),
             now = vector.getString("now"),
-            localZone = ZoneOffset.UTC,
+            // Stessa regola del runner Python: senza zona dichiarata, UTC
+            localZone = if (vector.has("local_zone")) ZoneId.of(vector.getString("local_zone")) else ZoneOffset.UTC,
         )
         assertEquals(vector.getString("description"), canonical(vector.getJSONObject("expected")), canonical(merged))
     }
