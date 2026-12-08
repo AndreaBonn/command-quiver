@@ -1,0 +1,9 @@
+{
+  "format_version": 1,
+  "last_modified": "2026-12-07T18:00:00.000000+00:00",
+  "sections": [
+    {"uuid": "11111111-1111-4111-8111-111111111111", "name": "Generale", "icon": "folder", "position": 0, "is_default": 1, "updated_at": "2026-12-01 09:00:00"}
+  ],
+  "entries": [],
+  "tombstones": []
+}

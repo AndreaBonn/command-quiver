@@ -197,3 +197,87 @@ def test_pc_delete_made_after_phone_edit_wins_over_the_edit(tmp_path: Path) -> N
     assert result.success, result.message
     assert _pc_entry(device) is None
     assert PC_ENTRY_UUID not in {e["uuid"] for e in remote.state["entries"]}
+
+
+# --- sezioni create, rinominate, eliminate sul telefono (R10, R11, R12) ---
+
+SECTIONS_ARCHIVE_UUID = "55555555-5555-4555-8555-555555555555"
+SECTIONS_SERVER_UUID = "22222222-2222-4222-8222-222222222222"
+SECTIONS_ARCHIVED_ENTRY_UUID = "77777777-7777-4777-8777-777777777777"
+SAME_NAME_ENTRY_UUID = "99999999-9999-4999-8999-999999999999"
+
+
+def _pc_with_synced(tmp_path: Path, remote: FakeRemote, base: str) -> Device:
+    remote.content = (FIXTURES / base).read_text(encoding="utf-8")
+    remote.sha = "1"
+    device = Device(db_path=tmp_path / "pc.db", remote=remote)
+    assert device.engine.sync().success
+    # Il PC stampa le sezioni scaricate con l'ora del sync: le riporto a quella del vault, come se
+    # l'avesse ricevuto giorni prima della modifica del telefono (stesso accorgimento delle voci)
+    device.db.connection.execute("UPDATE sections SET updated_at = ?", (OLD_PC_STAMP,))
+    device.db.connection.commit()
+    return device
+
+
+def _section_names(device: Device) -> list[str]:
+    rows = device.db.connection.execute("SELECT name FROM sections ORDER BY position").fetchall()
+    return [row["name"] for row in rows]
+
+
+def _entry_section(device: Device, entry_uuid: str) -> str:
+    row = device.db.connection.execute(
+        "SELECT s.name FROM entries e JOIN sections s ON s.id = e.section_id WHERE e.uuid = ?",
+        (entry_uuid,),
+    ).fetchone()
+    return row["name"]
+
+
+def test_pc_sync_applies_phone_section_create_rename_delete(tmp_path: Path) -> None:
+    remote = FakeRemote()
+    device = _pc_with_synced(tmp_path, remote, "vault_sections_base.json")
+    assert "Archivio" in _section_names(device)
+    _phone_wrote(remote, "vault_phone_sections.json")
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    names = _section_names(device)
+    assert "Telefono" in names
+    assert "Server prod" in names
+    assert "Server" not in names
+    assert "Archivio" not in names
+    # R11: la voce della sezione eliminata sul telefono si vede in Generale anche sul PC
+    assert _entry_section(device, SECTIONS_ARCHIVED_ENTRY_UUID) == "Generale"
+    # La rinomina tiene l'identità: la voce resta nella stessa sezione
+    assert _entry_section(device, PC_ENTRY_UUID) == "Server prod"
+
+
+def test_phone_section_delete_is_not_undone_by_the_next_pc_push(tmp_path: Path) -> None:
+    remote = FakeRemote()
+    device = _pc_with_synced(tmp_path, remote, "vault_sections_base.json")
+    _phone_wrote(remote, "vault_phone_sections.json")
+    device.engine.sync()
+
+    device.add_entry(name="Dal PC")
+    assert device.engine.sync().success
+
+    uuids = {section["uuid"] for section in remote.state["sections"]}
+    assert SECTIONS_ARCHIVE_UUID not in uuids
+    assert {SECTIONS_SERVER_UUID, "66666666-6666-4666-8666-666666666666"} <= uuids
+
+
+def test_section_created_offline_with_a_name_the_pc_has_leaves_a_single_one(tmp_path: Path) -> None:
+    """R12: il telefono ha adottato l'uuid del PC, il PC non si ritrova due "Server"."""
+    remote = FakeRemote()
+    device = _pc_with_synced(tmp_path, remote, "vault_base.json")
+    _phone_wrote(remote, "vault_phone_same_name.json")
+
+    result = device.engine.sync()
+
+    assert result.success, result.message
+    names = [name.lower() for name in _section_names(device)]
+    assert names.count("server") == 1
+    assert _entry_section(device, SAME_NAME_ENTRY_UUID) == "Server"
+    assert _entry_section(device, PC_ENTRY_UUID) == "Server"
+    remote_names = [section["name"].lower() for section in remote.state["sections"]]
+    assert remote_names.count("server") == 1

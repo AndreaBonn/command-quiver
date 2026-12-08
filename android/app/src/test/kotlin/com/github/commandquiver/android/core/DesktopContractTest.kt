@@ -130,6 +130,47 @@ class DesktopContractTest {
         assertMatchesGolden("vault_phone_delete.json", merged)
     }
 
+    private fun readFixture(name: String) = File(fixtures, name).readText()
+
+    /** Come il sync del telefono, adozione delle omonime inclusa, contro lo stato [remote] del PC. */
+    private fun syncedSections(base: String, remote: String, edit: (JSONObject) -> JSONObject): String {
+        val now = "2026-12-08T10:15:31.000000+00:00"
+        val working = VaultEdits.adoptSameNameSections(
+            base = JSONObject(base), working = edit(VaultCodec.parseVault(base)), remote = JSONObject(remote), now = now,
+        )
+        return VaultCodec.encodeVault(
+            SyncMerge.mergeStates(local = working, remote = JSONObject(remote), now = now, localZone = ZoneOffset.UTC),
+        )
+    }
+
+    @Test
+    fun createRenameDeleteSection_matchesTheFileThePcTestReads() {
+        val base = readFixture("vault_sections_base.json")
+        val editedAt = "2026-12-08T10:15:30.500000+00:00"
+        val merged = syncedSections(base = base, remote = base) { working ->
+            val created = VaultEdits.createSection(working = working, uuid = "66666666-6666-4666-8666-666666666666", name = "Telefono", now = editedAt)
+            val renamed = VaultEdits.renameSection(working = created, uuid = "22222222-2222-4222-8222-222222222222", name = "Server prod", now = editedAt)
+            VaultEdits.deleteSection(working = renamed, uuid = "55555555-5555-4555-8555-555555555555", now = editedAt)
+        }
+        assertMatchesGolden("vault_phone_sections.json", merged)
+    }
+
+    @Test
+    fun sectionCreatedOfflineWithAnExistingPcName_matchesTheFileThePcTestReads() {
+        val phoneBase = readFixture("vault_general_only.json")
+        val merged = syncedSections(base = phoneBase, remote = readFixture("vault_base.json")) { working ->
+            val created = VaultEdits.createSection(working = working, uuid = "88888888-8888-4888-8888-888888888888", name = "server", now = "2026-12-08T10:15:30.000000+00:00")
+            VaultCodec.parseVault(
+                VaultCodec.mergePending(
+                    remoteJson = created.toString(),
+                    pending = listOf(phoneEntry().copy(uuid = "99999999-9999-4999-8999-999999999999", sectionUuid = "88888888-8888-4888-8888-888888888888")),
+                    now = "2026-12-08T10:15:30.500000+00:00",
+                ),
+            )
+        }
+        assertMatchesGolden("vault_phone_same_name.json", merged)
+    }
+
     // Confronto semantico: l'ordine delle chiavi e la spaziatura non fanno parte del contratto
     private fun plain(value: Any?): Any? = when (value) {
         is JSONObject -> value.keys().asSequence().associateWith { plain(value.get(it)) }
