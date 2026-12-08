@@ -104,4 +104,25 @@ class FileStoreTest {
         assertEquals(baseVault, store.readWorking())
         assertFalse(File(dir, "working.json.tmp").exists())
     }
+
+    @Test
+    fun writeWorking_concurrentWritersNeverCorruptOrFail() {
+        val stores = listOf(FileStore(dir), FileStore(dir))
+        val errors = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+        val workers = stores.mapIndexed { index, writer ->
+            Thread {
+                repeat(300) { n ->
+                    try {
+                        writer.writeWorking("{\"writer\": $index, \"n\": $n}")
+                    } catch (err: Throwable) {
+                        errors += err
+                    }
+                }
+            }
+        }
+        workers.forEach(Thread::start)
+        workers.forEach { it.join() }
+        assertEquals(emptyList<Throwable>(), errors.toList())
+        assertEquals(299, JSONObject(File(dir, "working.json").readText()).getInt("n"))
+    }
 }

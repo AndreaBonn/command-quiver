@@ -52,7 +52,13 @@ class FileStore(private val dir: File) {
 
     fun writePending(entries: List<Entry>) = writeAtomically(name = PENDING_FILE, text = VaultCodec.encodeEntries(entries))
 
-    private fun writeAtomically(name: String, text: String) {
+    /** Toglie la vecchia coda, già confluita nel working e nel remoto. */
+    fun deletePending() {
+        File(dir, PENDING_FILE).delete()
+    }
+
+    // Sotto lock: il file temporaneo ha nome fisso, due scritture insieme se lo pesterebbero
+    private fun writeAtomically(name: String, text: String): Unit = synchronized(lock) {
         dir.mkdirs()
         val temp = File(dir, "$name.tmp")
         // fsync prima del rename: senza, un'interruzione di corrente può lasciare il file vuoto

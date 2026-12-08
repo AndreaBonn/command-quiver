@@ -4,8 +4,11 @@ import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
 import com.github.commandquiver.android.core.Presentation
+import com.github.commandquiver.android.core.SyncMerge
 import com.github.commandquiver.android.core.Timestamps
 import com.github.commandquiver.android.core.VaultCodec
+import com.github.commandquiver.android.core.VaultEdits
+import org.json.JSONObject
 import java.util.UUID
 
 /** Dati inseriti dall'utente per una voce nuova. */
@@ -37,16 +40,21 @@ class VaultRepository(
     private val newUuid: () -> String = { UUID.randomUUID().toString() },
 ) {
 
-    /** Voci del vault locale seguite da quelle in coda, che si vedono subito. */
-    fun library(): Library = synchronized(store.lock) {
-        val cached = store.readVault()?.let { VaultCodec.parseLibrary(it) } ?: Library.EMPTY
-        val known = cached.entries.map { it.uuid }.toSet()
-        cached.copy(entries = cached.entries + store.readPending().filter { it.uuid !in known })
-    }
+    /** Documento di lavoro: la copia del remoto più ciò che è stato fatto sul telefono. */
+    fun library(): Library = synchronized(store.lock) { VaultCodec.parseLibrary(store.readWorking(now())) }
 
     fun lastSyncAt(): String? = synchronized(store.lock) { store.readLastSync() }
 
-    fun pendingUuids(): Set<String> = synchronized(store.lock) { store.readPending().map { it.uuid }.toSet() }
+    /** Voci cambiate rispetto all'ultima copia del remoto: sezioni e tombstone non contano. */
+    fun pendingUuids(): Set<String> = synchronized(store.lock) { pendingEntries().map { it.uuid }.toSet() }
+
+    private fun pendingEntries(): List<Entry> {
+        val working = store.readWorking(now())
+        val changed = VaultEdits.changedUuids(base = baseState(), working = VaultCodec.parseVault(working))
+        return VaultCodec.parseLibrary(working).entries.filter { it.uuid in changed }
+    }
+
+    private fun baseState(): JSONObject = store.readVault()?.let(VaultCodec::parseVault) ?: VaultCodec.emptyVault()
 
     fun addEntry(draft: EntryDraft): Entry {
         require(draft.content.isNotBlank()) { "Il contenuto della voce è vuoto" }
@@ -61,7 +69,9 @@ class VaultRepository(
             createdAt = timestamp,
             updatedAt = timestamp,
         )
-        synchronized(store.lock) { store.writePending(store.readPending() + entry) }
+        synchronized(store.lock) {
+            store.writeWorking(VaultCodec.mergePending(remoteJson = store.readWorking(now()), pending = listOf(entry), now = timestamp))
+        }
         return entry
     }
 
@@ -92,24 +102,43 @@ class VaultRepository(
 
     private fun syncOnce(client: GitHubClient, repoTarget: RepoTarget): SyncOutcome {
         val remote = client.getFile(repoTarget)
-        val pending = synchronized(store.lock) { store.readPending() }
-        if (pending.isEmpty()) {
-            // GitHub risponde 404 anche per un repo privato senza accesso: senza file e senza coda
-            // un "Sincronizzato" non avrebbe letto nulla, quindi si verifica che il repo esista
-            if (remote == null) client.checkRepo(repoTarget)
-            // Si valida prima di sostituire la copia locale: un file remoto rotto non deve cancellarla
-            remote?.let { VaultCodec.parseLibrary(it.content) }
-            synchronized(store.lock) { remote?.let { store.writeVault(it.content) } }
+        val (base, working) = synchronized(store.lock) { baseState() to VaultCodec.parseVault(store.readWorking(now())) }
+        val changed = VaultEdits.changedUuids(base = base, working = working)
+        if (changed.isEmpty()) return pull(client = client, repoTarget = repoTarget, remote = remote, base = base)
+        val remoteState = remote?.let { VaultCodec.parseVault(it.content) } ?: VaultCodec.emptyVault()
+        val merged = SyncMerge.mergeStates(local = working, remote = remoteState, now = now())
+        VaultEdits.checkNoSilentLoss(remote = remoteState, merged = merged)
+        client.putFile(repoTarget, content = VaultCodec.encodeVault(merged), sha = remote?.sha.orEmpty(), message = commitMessage(changed.size))
+        synchronized(store.lock) {
+            store.writeVault(VaultCodec.encodeVault(merged))
+            // Ciò che è stato fatto durante la rete è nel working di adesso e non nel merge: si riunisce, non si sovrascrive
+            val current = VaultCodec.parseVault(store.readWorking(now()))
+            store.writeWorking(VaultCodec.encodeVault(SyncMerge.mergeStates(local = current, remote = merged, now = now())))
+            // La coda del vecchio APK è confluita nel working alla migrazione: ora il remoto la contiene
+            store.deletePending()
+        }
+        return SyncOutcome(pushed = changed.size)
+    }
+
+    private fun pull(client: GitHubClient, repoTarget: RepoTarget, remote: RemoteFile?, base: JSONObject): SyncOutcome {
+        // GitHub risponde 404 anche per un repo privato senza accesso: senza file e senza cambi locali
+        // un "Sincronizzato" non avrebbe letto nulla, quindi si verifica che il repo esista
+        if (remote == null) {
+            client.checkRepo(repoTarget)
             return SyncOutcome(pushed = 0)
         }
-        val merged = VaultCodec.mergePending(remoteJson = remote?.content, pending = pending, now = now())
-        client.putFile(repoTarget, content = merged, sha = remote?.sha.orEmpty(), message = commitMessage(pending.size))
-        val pushed = pending.map { it.uuid }.toSet()
+        // Si valida prima di sostituire la copia locale: un file remoto rotto non deve cancellarla
+        VaultCodec.parseLibrary(remote.content)
         synchronized(store.lock) {
-            store.writeVault(merged)
-            store.writePending(store.readPending().filterNot { it.uuid in pushed })
+            store.writeVault(remote.content)
+            val current = VaultCodec.parseVault(store.readWorking(now()))
+            // Una voce creata mentre si leggeva la rete non si perde: il working si riunisce col remoto
+            val untouched = VaultEdits.changedUuids(base = base, working = current).isEmpty()
+            store.writeWorking(
+                if (untouched) remote.content else VaultCodec.encodeVault(SyncMerge.mergeStates(local = current, remote = VaultCodec.parseVault(remote.content), now = now())),
+            )
         }
-        return SyncOutcome(pushed = pending.size)
+        return SyncOutcome(pushed = 0)
     }
 
     private fun commitMessage(count: Int) =

@@ -39,7 +39,8 @@ object SyncMerge {
         localZone: ZoneId,
     ): Map<String, JSONObject> {
         val merged = LinkedHashMap<String, JSONObject>()
-        for (uuid in local.keys + remote.keys) {
+        // Prima l'ordine del remoto, poi le voci nuove: il file su GitHub cambia solo dove serve
+        for (uuid in remote.keys + local.keys) {
             val mine = local[uuid]
             val theirs = remote[uuid]
             val candidate = mine ?: theirs ?: continue

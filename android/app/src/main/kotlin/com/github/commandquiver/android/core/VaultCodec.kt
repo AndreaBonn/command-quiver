@@ -70,6 +70,20 @@ object VaultCodec {
         throw VaultFormatException("Coda delle voci non leggibile", err)
     }
 
+    /** Documento del vault come oggetto JSON, dopo gli stessi controlli di formato della lettura. */
+    fun parseVault(json: String): JSONObject = parseRoot(json)
+
+    /** Vault vuoto: base di un telefono che non ha ancora letto nulla dal remoto. */
+    fun emptyVault(): JSONObject = JSONObject()
+        .put("format_version", FORMAT_VERSION)
+        .put("last_modified", "")
+        .put("sections", JSONArray())
+        .put("entries", JSONArray())
+        .put("tombstones", JSONArray())
+
+    /** Testo di vault.json pronto da scrivere. */
+    fun encodeVault(state: JSONObject): String = state.toString(JSON_INDENT)
+
     private fun parseRoot(json: String): JSONObject {
         val root = try {
             JSONObject(json)
@@ -88,13 +102,6 @@ object VaultCodec {
         }
         return root
     }
-
-    private fun emptyVault(): JSONObject = JSONObject()
-        .put("format_version", FORMAT_VERSION)
-        .put("last_modified", "")
-        .put("sections", JSONArray())
-        .put("entries", JSONArray())
-        .put("tombstones", JSONArray())
 
     private fun latestTombstones(root: JSONObject, localZone: ZoneId): Map<String, Instant> {
         val latest = mutableMapOf<String, Instant>()

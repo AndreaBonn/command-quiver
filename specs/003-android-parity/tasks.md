@@ -42,13 +42,13 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   installazione nuova, `working.json` già presente con `pending.json` ancora lì (nessun duplicato). 30m.
   verify: JVM `*FileStoreTest` verde con i 3 casi nuovi; mutazione "migra sempre" → duplicato rilevato |
   livello unit | dip T003 | par seq | rollback revert (i file vecchi restano leggibili) | R2
-- [ ] T005 `VaultRepository.library()` legge `working.json` via `parseLibrary`; `pendingUuids()` = | dip: T004
+- [x] T005 `VaultRepository.library()` legge `working.json` via `parseLibrary`; `pendingUuids()` = | dip: T004
   `changedUuids(base, working)` ristretto alle voci; `addEntry` scrive nel working invece che in
   `pending.json`. 25m.
   verify: JVM `*VaultRepositoryTest` verde (I5) + test nuovo "voce creata è in library() e in pendingUuids()";
   il test su `pending.json` inesistente non deve più toccarlo | livello integrazione (FileStore reale su tmp) |
   dip T004 | par seq | rollback revert | R2, I5
-- [ ] T006 `VaultRepository.sync()` sul merge: senza cambi locali solo pull (comportamento attuale: valida, | dip: T005
+- [x] T006 `VaultRepository.sync()` sul merge: senza cambi locali solo pull (comportamento attuale: valida, | dip: T005
   `checkRepo` se il remoto manca, base = working = remoto); con cambi `merged = mergeStates(working, remote,
   now)`, `checkNoSilentLoss`, PUT con sha, CONFLICT → rilegge e riunisce (max 3), dopo il PUT base = merged,
   working = `mergeStates(working letto adesso, merged, now)`, poi cancella `pending.json` se c'è. Test nuovi:
