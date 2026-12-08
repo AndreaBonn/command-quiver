@@ -31,7 +31,7 @@ class EntryEditorScreenTest {
     private val bottomSave = hasText("Salva") and hasAnyAncestor(hasScrollAction())
 
     private fun showEditor() {
-        compose.setContent {
+        compose.setItalianContent {
             EntryEditorScreen(
                 library = Library.EMPTY,
                 start = EditorStart(sectionUuid = null),

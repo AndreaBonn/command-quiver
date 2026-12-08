@@ -1,6 +1,5 @@
 package com.github.commandquiver.android.ui
 
-import androidx.test.platform.app.InstrumentationRegistry
 import com.github.commandquiver.android.core.VaultFormatException
 import com.github.commandquiver.android.sync.GitHubErrorKind
 import com.github.commandquiver.android.sync.GitHubException
@@ -10,7 +9,7 @@ import org.junit.Test
 
 class ErrorMessagesTest {
 
-    private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+    private val resources = italianContext.resources
 
     private fun messageFor(kind: GitHubErrorKind): String =
         errorMessage(resources, GitHubException(kind, "dettaglio tecnico"))
