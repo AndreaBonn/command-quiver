@@ -1,9 +1,11 @@
 package com.github.commandquiver.android.core
 
 import java.io.File
+import java.time.ZoneOffset
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -15,18 +17,13 @@ class DesktopContractTest {
 
     private val fixtures = File("../../tests/fixtures/android")
 
+    private companion object {
+        const val PHONE_ENTRY_UUID = "44444444-4444-4444-8444-444444444444"
+    }
+
     @Test
     fun phoneEntryAppendedToPcVault_matchesTheFileThePcTestReads() {
-        val phoneEntry = Entry(
-            uuid = "44444444-4444-4444-8444-444444444444",
-            name = "Log nginx",
-            content = "sudo tail -f /var/log/nginx/error.log\n# perché \"così\"",
-            type = EntryType.SHELL,
-            tags = "server, log",
-            sectionUuid = "22222222-2222-4222-8222-222222222222",
-            createdAt = "2026-12-08T10:15:30.123456+00:00",
-            updatedAt = "2026-12-08T10:15:30.123456+00:00",
-        )
+        val phoneEntry = phoneEntry()
         val merged = VaultCodec.mergePending(
             remoteJson = File(fixtures, "vault_base.json").readText(),
             pending = listOf(phoneEntry),
@@ -39,6 +36,47 @@ class DesktopContractTest {
             plain(JSONObject(golden.readText())),
             plain(JSONObject(merged)),
         )
+    }
+
+    private fun phoneEntry() = Entry(
+        uuid = PHONE_ENTRY_UUID,
+        name = "Log nginx",
+        content = "sudo tail -f /var/log/nginx/error.log\n# perché \"così\"",
+        type = EntryType.SHELL,
+        tags = "server, log",
+        sectionUuid = "22222222-2222-4222-8222-222222222222",
+        createdAt = "2026-12-08T10:15:30.123456+00:00",
+        updatedAt = "2026-12-08T10:15:30.123456+00:00",
+    )
+
+    @Test
+    fun mergeStatesOutput_matchesTheFileThePcTestReadsAndOldCodeStillParsesIt() {
+        val base = File(fixtures, "vault_base.json").readText()
+        val working = VaultCodec.mergePending(
+            remoteJson = base,
+            pending = listOf(phoneEntry()),
+            now = "2026-12-08T10:15:30.500000+00:00",
+        )
+        val merged = VaultCodec.encodeVault(
+            SyncMerge.mergeStates(
+                local = JSONObject(working),
+                remote = JSONObject(base),
+                now = "2026-12-08T10:15:31.000000+00:00",
+                localZone = ZoneOffset.UTC,
+            ),
+        )
+        val golden = File(fixtures, "vault_phone_sync.json")
+        if (System.getenv("CQ_UPDATE_GOLDEN") == "1") golden.writeText(merged + "\n")
+        assertEquals(
+            "il file scritto dal sync del telefono è cambiato: rigenera con CQ_UPDATE_GOLDEN=1 e rilancia il test Python",
+            plain(JSONObject(golden.readText())),
+            plain(JSONObject(merged)),
+        )
+        // Il codice dell'app precedente deve leggere il file nuovo
+        val library = VaultCodec.parseLibrary(golden.readText())
+        assertTrue(library.entries.any { it.uuid == PHONE_ENTRY_UUID })
+        val reread = VaultCodec.mergePending(remoteJson = golden.readText(), pending = listOf(phoneEntry()), now = "2026-12-08T11:00:00.000000+00:00")
+        assertEquals(library.entries.size, VaultCodec.parseLibrary(reread).entries.size)
     }
 
     // Confronto semantico: l'ordine delle chiavi e la spaziatura non fanno parte del contratto

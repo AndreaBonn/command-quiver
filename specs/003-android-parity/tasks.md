@@ -56,7 +56,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   remoto nuovo, nessun PUT senza cambi (FakeGitHub conta i PUT). 30m.
   verify: JVM `*VaultRepositoryTest` verde, 24 test esistenti inclusi (I5); `FakeGitHub` registra 0 PUT nel
   caso senza cambi | livello integrazione | dip T005 | par seq | rollback revert | R3, R4, I5
-- [ ] T007 Contratto: `DesktopContractTest.kt` aggiunge un test che produce `tests/fixtures/android/vault_phone_sync.json` | dip: T006
+- [x] T007 Contratto: `DesktopContractTest.kt` aggiunge un test che produce `tests/fixtures/android/vault_phone_sync.json` | dip: T006
   col percorso nuovo (base `vault_base.json` + voce creata + `mergeStates`) e verifica che `parseLibrary` e
   `mergePending` (il codice dell'app vecchia) lo leggano. `test_android_contract.py` aggiunge lo stesso controllo
   del test esistente sul golden nuovo. Generazione con `CQ_UPDATE_GOLDEN=1`. 25m.
