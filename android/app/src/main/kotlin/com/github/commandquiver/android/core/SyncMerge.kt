@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.core
 
+import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import org.json.JSONArray
@@ -82,7 +83,11 @@ object SyncMerge {
         throw VaultFormatException("Stato di sync con voci o tombstone incomplete", err)
     }
 
-    private fun deletedAt(tombstone: JSONObject, zone: ZoneId) = Timestamps.parse(tombstone.optString("deleted_at"), zone)
+    // Chiave assente = tombstone incompleta (Python: KeyError), da segnalare; null resta "assente" come in Python
+    private fun deletedAt(tombstone: JSONObject, zone: ZoneId): Instant {
+        if (!tombstone.has("deleted_at")) throw JSONException("Tombstone senza deleted_at")
+        return Timestamps.parse(text(tombstone, "deleted_at"), zone)
+    }
 
     private fun updatedAt(entity: JSONObject, zone: ZoneId) = Timestamps.parse(text(entity, "updated_at"), zone)
 
