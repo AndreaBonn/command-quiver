@@ -59,6 +59,11 @@ android {
         }
     }
 
+    lint {
+        // Il controllo ortografico di lint è inglese: segnala "comando" e "momento" come refusi
+        disable += "Typos"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

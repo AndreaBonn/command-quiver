@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import com.github.commandquiver.android.sync.RepoTarget
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -37,16 +38,16 @@ class SyncSettings(context: Context) {
 
     fun save(config: SyncConfig) {
         val (iv, cipherText) = TokenCipher.encrypt(config.token)
-        prefs.edit()
-            .putString(KEY_OWNER, config.owner)
-            .putString(KEY_REPO, config.repo)
-            .putString(KEY_PATH, config.path)
-            .putString(KEY_TOKEN_IV, iv)
-            .putString(KEY_TOKEN, cipherText)
-            .apply()
+        prefs.edit {
+            putString(KEY_OWNER, config.owner)
+            putString(KEY_REPO, config.repo)
+            putString(KEY_PATH, config.path)
+            putString(KEY_TOKEN_IV, iv)
+            putString(KEY_TOKEN, cipherText)
+        }
     }
 
-    fun clear() = prefs.edit().clear().apply()
+    fun clear() = prefs.edit { clear() }
 
     private fun readToken(): String? {
         val iv = prefs.getString(KEY_TOKEN_IV, null) ?: return null

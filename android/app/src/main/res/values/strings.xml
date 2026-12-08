@@ -1,4 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Command Quiver</string>
+
+    <string name="action_sync">Sincronizza</string>
+    <string name="action_settings">Impostazioni</string>
+    <string name="action_new_entry">Nuova voce</string>
+    <string name="action_copy">Copia</string>
+    <string name="action_back">Indietro</string>
+    <string name="action_retry">Riprova</string>
+    <string name="action_configure">Configura il sync</string>
+    <string name="action_save">Salva</string>
+    <string name="action_expand">mostra tutto il contenuto</string>
+    <string name="action_collapse">riduci</string>
+
+    <string name="search_hint">Cerca per nome, contenuto o tag</string>
+    <string name="section_all">Tutte</string>
+    <string name="type_prompt">Prompt</string>
+    <string name="type_shell">Shell</string>
+    <string name="pending_badge">Da inviare</string>
+    <string name="copied">Copiato negli appunti</string>
+    <string name="sync_done">Sincronizzato</string>
+    <plurals name="sync_pushed">
+        <item quantity="one">Inviata %1$d voce al PC</item>
+        <item quantity="other">Inviate %1$d voci al PC</item>
+    </plurals>
+    <string name="sync_slow">Ci sta mettendo più del previsto, controlla la connessione</string>
+    <string name="entry_saved_offline">Voce salvata sul telefono: partirà al prossimo sync</string>
+
+    <string name="empty_first_title">Nessuna voce ancora</string>
+    <string name="empty_first_body">Collega il repository GitHub che usi sul PC: le voci compariranno qui e potrai copiarle con un tocco.</string>
+    <string name="empty_synced_title">La libreria è vuota</string>
+    <string name="empty_synced_body">Crea la prima voce qui o sul PC: dopo il sync la trovi su entrambi.</string>
+    <string name="empty_search_title">Nessun risultato per «%1$s»</string>
+    <string name="empty_search_body">Prova un\'altra parola, oppure guarda in tutte le sezioni.</string>
+    <string name="empty_section_title">Questa sezione è vuota</string>
+    <string name="error_title">Non riesco a leggere la libreria</string>
+
+    <string name="editor_title">Nuova voce</string>
+    <string name="editor_name">Nome (facoltativo)</string>
+    <string name="editor_name_help">Se lo lasci vuoto si usa la prima riga del contenuto</string>
+    <string name="editor_content">Contenuto</string>
+    <string name="editor_content_required">Scrivi il prompt o il comando da salvare</string>
+    <string name="editor_section">Sezione</string>
+    <string name="editor_section_default">Sezione predefinita</string>
+    <string name="editor_tags">Tag, separati da virgola</string>
+
+    <string name="settings_title">Sync con GitHub</string>
+    <string name="settings_intro">Usa lo stesso repository privato e lo stesso file dell\'app sul PC.</string>
+    <string name="settings_repo">Repository (utente/repo o URL)</string>
+    <string name="settings_repo_invalid">Scrivi utente/repo oppure l\'indirizzo del repository</string>
+    <string name="settings_path">File nel repository</string>
+    <string name="settings_token">Token GitHub</string>
+    <string name="settings_token_help">Token fine-grained, solo questo repository, permesso Contents in lettura e scrittura</string>
+    <string name="settings_token_keep">Lascia vuoto per tenere il token salvato</string>
+    <string name="settings_token_required">Incolla il token GitHub</string>
+    <string name="settings_checking">Verifico il repository…</string>
+    <string name="settings_saved">Collegato: sincronizzo la libreria</string>
+
+    <string name="error_not_configured">Il sync non è configurato</string>
+    <string name="error_bad_token">Token GitHub non valido o scaduto</string>
+    <string name="error_forbidden">Il token non ha il permesso Contents su questo repository</string>
+    <string name="error_not_found">Repository non trovato, o il token non lo vede</string>
+    <string name="error_moved">Il repository è stato rinominato o spostato: aggiorna le impostazioni</string>
+    <string name="error_conflict">Il PC sta scrivendo nello stesso momento: riprova tra poco</string>
+    <string name="error_rate_limited">Troppe richieste a GitHub: riprova tra qualche minuto</string>
+    <string name="error_network">Nessuna connessione: le voci restano sul telefono</string>
+    <string name="error_too_large">Il file di sync supera 1 MB, GitHub non lo restituisce</string>
+    <string name="error_format">Il file di sync non è leggibile o è di una versione più nuova dell\'app</string>
+    <string name="error_unknown">Errore imprevisto: %1$s</string>
 </resources>
