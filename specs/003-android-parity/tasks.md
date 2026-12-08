@@ -157,6 +157,15 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: `grep -n "aggiunge solo voci" CLAUDE.md android/README.md` vuoto | livello - | dip T020 | par ok |
   rollback revert | -
 
+### F3 difetti (review di 179ca47^..0df1194)
+
+- [ ] B4 Rotazione o cambio lingua confermano l'eliminazione in attesa e tolgono l'Annulla: `MainActivity.onStop` chiama `flushPendingDelete` anche con `isChangingConfigurations` (CR-D4) | dip: T020
+  verify: test strumentale: elimina, `recreate()` dell'Activity, lo snackbar Annulla c'è ancora e Annulla riporta la voce; rosso prima del fix
+- [ ] B5 `deleteEntry` scrive `deleted_at = now` senza floor: con `updated_at` della voce nel futuro la tombstone perde e la voce risorge al sync (CR-D5). Fix: `deleted_at` monotono come `updateEntry` | dip: T016
+  verify: test JVM `deleteEntry` + `SyncMerge.mergeStates` con `updated_at` = now + 1 h: la voce resta eliminata; rosso prima
+- [ ] B6 Lo snackbar Annulla aspetta un messaggio già a schermo sullo stesso `SnackbarHostState` e può non comparire mai (CR-D6). Fix: chiudere il messaggio corrente prima di mostrare l'Annulla | dip: T020
+  verify: test Compose: messaggio a schermo, poi eliminazione, lo snackbar Annulla compare subito; rosso prima
+
 ## F4 Sezioni
 
 - [x] T022 `A/core/SectionRules.kt` puro: nome non vuoto (trim), unico per confronto case-insensitive escluso se | dip: T006
