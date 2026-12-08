@@ -139,3 +139,13 @@ def test_action_toast_shows_button_and_is_targetable(toast) -> None:
     assert button.get_visible() is True
     assert button.get_label() == "Annulla"
     assert revealer.get_can_target() is True
+
+
+def test_long_unbroken_name_wraps_inside_a_narrow_window(toast) -> None:
+    # "Copiato: <nome>" con un nome senza spazi non deve uscire dai bordi della finestra
+    from gi.repository import Gtk
+
+    toast.show_message("Copiato: " + "n" * 100)
+
+    assert toast._label.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 300
+    assert "insert-hyphens false" in toast._label.get_attributes().to_string()

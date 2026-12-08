@@ -5,7 +5,9 @@ from collections.abc import Callable
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk
+from gi.repository import GLib, Gtk, Pango
+
+from command_quiver.ui.label_wrap import without_hyphens
 
 TOAST_TIMEOUT_MS = 2500
 
@@ -25,7 +27,13 @@ class ToastOverlay(Gtk.Overlay):
         # Messaggio arrivato mentre era visibile un avviso con azione: mostrato dopo
         self._queued: str | None = None
 
-        self._label = Gtk.Label(wrap=True, xalign=0)
+        # WORD_CHAR: "Copiato: <nome>" con un nome senza spazi resta dentro la finestra
+        self._label = Gtk.Label(
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            attributes=without_hyphens(),
+            xalign=0,
+        )
         self._action = Gtk.Button(visible=False, valign=Gtk.Align.CENTER)
         self._action.connect("clicked", self._on_action_clicked)
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)

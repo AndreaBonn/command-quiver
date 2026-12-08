@@ -292,6 +292,29 @@ class TestRunConfirmDialog:
         assert minimum_width(spaced) <= 460
         assert minimum_width(token) <= 460
 
+    @pytest.mark.parametrize("shown", ["name", "command"])
+    def test_dialog_breaks_long_text_without_showing_hyphens(self, gtk_init, shown) -> None:
+        # Un trattino a fine riga sembrerebbe parte del comando che sta per essere eseguito
+        from gi.repository import Gtk
+
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        name, content = "n" * 100, "curl https://x.example/" + "a" * 680
+        dialog = RunConfirmDialog(
+            parent=Gtk.Window(),
+            entry=Entry(id=7, name=name, content=content, type="shell"),
+            on_confirm=MagicMock(),
+        )
+        text = name if shown == "name" else content[:600]
+
+        label = next(
+            w for w in _descendants(dialog) if isinstance(w, Gtk.Label) and w.get_label() == text
+        )
+        attributes = label.get_attributes()
+
+        assert attributes is not None
+        assert "insert-hyphens false" in attributes.to_string()
+
     def test_dialog_long_name_without_spaces_keeps_default_width(self, gtk_init) -> None:
         from gi.repository import Gtk
 

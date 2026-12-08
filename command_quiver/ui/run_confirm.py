@@ -12,6 +12,7 @@ from command_quiver.core.i18n import t
 from command_quiver.core.settings import Settings, save_settings
 from command_quiver.db.models import Entry
 from command_quiver.ui.entry_list import run_entry
+from command_quiver.ui.label_wrap import without_hyphens
 
 _MAX_PREVIEW_CHARS = 600
 
@@ -60,7 +61,13 @@ class RunConfirmDialog(Gtk.Window):
     @staticmethod
     def _build_preview(entry: Entry) -> list[Gtk.Label]:
         """Nome della voce, comando selezionabile e, se troncato, quanto resta nascosto."""
-        name = Gtk.Label(label=entry.name, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        name = Gtk.Label(
+            label=entry.name,
+            xalign=0,
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            attributes=without_hyphens(),
+        )
         name.add_css_class("heading")
         # WORD_CHAR: un URL o un base64 senza spazi va a capo invece di allargare il dialog
         command = Gtk.Label(
@@ -68,6 +75,7 @@ class RunConfirmDialog(Gtk.Window):
             xalign=0,
             wrap=True,
             wrap_mode=Pango.WrapMode.WORD_CHAR,
+            attributes=without_hyphens(),
             selectable=True,
         )
         command.add_css_class("command-preview")
