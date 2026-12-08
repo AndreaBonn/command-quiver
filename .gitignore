@@ -27,3 +27,6 @@ backup/
 *.jks
 *.keystore
 keystore.properties
+
+# Personal activity log, kept local only
+docs/REPORT_ATTIVITA.md
