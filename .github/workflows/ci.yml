@@ -37,7 +37,7 @@ jobs:
       - name: Install Android platform 37
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
       - name: Unit tests and debug build
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
