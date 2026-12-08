@@ -156,7 +156,7 @@ class TestFiles:
         self._import(harness, source)
 
         assert [e.name for e in harness.entries.get_all(None, "", "alpha_asc")] == ["Da file"]
-        harness.view.toast.show_message.assert_called_once_with("Importate 1 voci")
+        harness.view.toast.show_message.assert_called_once_with("Importata 1 voce")
         harness.view.refresh_all.assert_called_once_with()
         harness.view.notify_changed.assert_called_once_with()
 
@@ -182,7 +182,7 @@ class TestFiles:
         with patch.object(library_actions.Gtk, "FileDialog", fake_file_dialog(target)):
             harness.controller.export_file()
 
-        harness.view.toast.show_message.assert_called_once_with("Esportate 1 voci")
+        harness.view.toast.show_message.assert_called_once_with("Esportata 1 voce")
         assert '"Uno"' in target.read_text(encoding="utf-8")
 
 

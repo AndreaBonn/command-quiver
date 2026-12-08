@@ -165,7 +165,7 @@ class TestExportImport:
         with patch.object(library_actions.Gtk, "FileDialog", _FakeDialog):
             _FakeDialog.path = target_file
             library_actions.export_library(MagicMock(), repo, messages.append)
-        assert messages == ["Esportate 1 voci"]
+        assert messages == ["Esportata 1 voce"]
         assert '"Uno"' in target_file.read_text(encoding="utf-8")
 
     def test_export_to_unwritable_path_reports_failure(self, gtk_init, tmp_path) -> None:
@@ -270,3 +270,15 @@ def test_import_directory_and_empty_export_report_failure_and_valid_reports_chan
     assert results[:2] == [(invalid, False), (invalid, False)]
     assert results[2][1] is True
     assert results[2][0] != invalid
+
+
+class TestToastPlural:
+    def test_export_with_zero_entries_uses_plural(self, gtk_init, tmp_path) -> None:
+        from command_quiver.ui import library_actions
+
+        messages: list[str] = []
+        repo = EntryRepository(_db(tmp_path, "p.db").connection)
+        with patch.object(library_actions.Gtk, "FileDialog", _FakeDialog):
+            _FakeDialog.path = tmp_path / "vuoto.json"
+            library_actions.export_library(MagicMock(), repo, messages.append)
+        assert messages == ["Esportate 0 voci"]

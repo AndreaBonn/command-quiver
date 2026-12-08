@@ -9,6 +9,7 @@ from command_quiver.core.i18n import (
     get_language,
     init,
     t,
+    t_plural,
 )
 
 
@@ -118,3 +119,41 @@ class TestTranslationCompleteness:
                 f"Placeholder mismatch per '{key}': "
                 f"{base_lang}={base_placeholders}, {lang}={target_placeholders}"
             )
+
+
+class TestPlural:
+    """Singolare per 1, plurale per 0 e 2+, in entrambe le lingue."""
+
+    def teardown_method(self) -> None:
+        init(DEFAULT_LANGUAGE)
+
+    @pytest.mark.parametrize(
+        ("key", "count", "expected"),
+        [
+            ("toast.exported", 1, "Esportata 1 voce"),
+            ("toast.exported", 0, "Esportate 0 voci"),
+            ("toast.exported", 2, "Esportate 2 voci"),
+            ("toast.imported", 1, "Importata 1 voce"),
+            ("toast.imported", 5, "Importate 5 voci"),
+            ("toast.samples_added", 1, "Aggiunta 1 voce di esempio"),
+            ("toast.samples_added", 6, "Aggiunte 6 voci di esempio"),
+        ],
+    )
+    def test_t_plural_italian(self, key: str, count: int, expected: str) -> None:
+        init("it")
+        assert t_plural(key, count=count) == expected
+
+    @pytest.mark.parametrize(
+        ("key", "count", "expected"),
+        [
+            ("toast.exported", 1, "Exported 1 entry"),
+            ("toast.exported", 0, "Exported 0 entries"),
+            ("toast.imported", 1, "Imported 1 entry"),
+            ("toast.imported", 3, "Imported 3 entries"),
+            ("toast.samples_added", 1, "Added 1 sample entry"),
+            ("toast.samples_added", 6, "Added 6 sample entries"),
+        ],
+    )
+    def test_t_plural_english(self, key: str, count: int, expected: str) -> None:
+        init("en")
+        assert t_plural(key, count=count) == expected

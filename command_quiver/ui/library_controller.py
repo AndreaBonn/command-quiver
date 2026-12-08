@@ -8,7 +8,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-from command_quiver.core.i18n import t
+from command_quiver.core.i18n import t, t_plural
 from command_quiver.core.ordering import reorder_positions
 from command_quiver.core.presentation import collect_tags
 from command_quiver.db.entry_repository import EntryRepository
@@ -120,7 +120,7 @@ class LibraryController:
     def add_samples(self) -> None:
         count = library_actions.add_sample_entries(self._entries, self._sections)
         self._view.refresh_all()
-        self._view.toast.show_message(t("toast.samples_added", count=count))
+        self._view.toast.show_message(t_plural("toast.samples_added", count=count))
         self._view.notify_changed()
 
     def import_file(self) -> None:

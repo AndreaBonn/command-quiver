@@ -48,8 +48,11 @@ STRINGS: dict[str, str] = {
     # --- Avvisi temporanei ---
     "toast.copied": "Copiato: {name}",
     "toast.samples_added": "Aggiunte {count} voci di esempio",
+    "toast.samples_added_one": "Aggiunta {count} voce di esempio",
     "toast.imported": "Importate {count} voci",
+    "toast.imported_one": "Importata {count} voce",
     "toast.exported": "Esportate {count} voci",
+    "toast.exported_one": "Esportata {count} voce",
     "toast.import_failed": "Il file non è un export valido di Command Quiver",
     "toast.export_failed": "Impossibile scrivere il file",
     "toast.deleted": "Eliminata: {name}",
