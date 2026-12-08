@@ -5,6 +5,7 @@ Nessun import di GTK/GLib: timer, main loop e thread arrivano dall'esterno
 """
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -58,6 +59,7 @@ class SyncCoordinator:
         self._engine: SyncEngineLike | None = None
         self._timer_id = 0
         self._running = False
+        self._thread: ThreadHandle | None = None
 
     @property
     def is_enabled(self) -> bool:
@@ -110,7 +112,7 @@ class SyncCoordinator:
                 result = SyncResult(success=False, message="Errore interno sync")
             self._runtime.call_on_main(self._finish, result)
 
-        self._runtime.spawn(work)
+        self._thread = self._runtime.spawn(work)
 
     def final_sync(self, timeout: float) -> bool:
         """Sync di chiusura: attende al più ``timeout`` secondi.
@@ -118,21 +120,35 @@ class SyncCoordinator:
         Parameters
         ----------
         timeout : float
-            Secondi massimi di attesa, per non bloccare la chiusura con la rete lenta.
+            Secondi massimi di attesa in totale, per non bloccare la chiusura
+            con la rete lenta. Una sync già in corso viene attesa (non interrotta)
+            dentro questo stesso tempo; la sync finale usa quello che resta.
 
         Returns
         -------
         bool
-            False se il sync è stato abbandonato per timeout; True se è finito
-            o non c'era nulla da fare (sync spento o già in corso).
+            False se si è abbandonato per timeout (sync in corso non finita
+            o sync finale troppo lenta); True se è finito o non c'era nulla da fare.
         """
         self._cancel_timer()
-        # Con una sync in volo un secondo push userebbe lo stesso SHA (409)
-        if self._engine is None or self._running:
+        if self._engine is None:
             return True
         engine = self._engine
+        remaining = timeout
+        if self._running:
+            # Un secondo push userebbe lo stesso SHA (409): si attende la sync in corso,
+            # così le modifiche fatte dopo il suo avvio partono nella sync finale
+            if self._thread is None:
+                # Sync segnata in corso senza thread da attendere: mai una seconda sopra
+                return True
+            deadline = time.monotonic() + timeout
+            self._thread.join(timeout=timeout)
+            remaining = deadline - time.monotonic()
+            if self._thread.is_alive() or remaining <= 0:
+                logger.warning("Sync finale timeout, chiusura senza attendere")
+                return False
         thread = self._runtime.spawn(lambda: _run_final_sync(engine))
-        thread.join(timeout=timeout)
+        thread.join(timeout=remaining)
         if thread.is_alive():
             logger.warning("Sync finale timeout, chiusura senza attendere")
             return False

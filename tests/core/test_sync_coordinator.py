@@ -2,7 +2,8 @@
 
 import logging
 
-from command_quiver.core.sync_coordinator import SyncCoordinator
+from command_quiver.core import sync_coordinator as sync_coordinator_module
+from command_quiver.core.sync_coordinator import SyncCoordinator, SyncRuntime
 from command_quiver.core.sync_engine import SyncResult
 from tests.conftest import FakeRuntime
 
@@ -216,6 +217,55 @@ class TestSetEnabled:
         assert h.runtime.timers == {}
 
 
+class _ScriptedThread:
+    """Thread finto che resta vivo finché ``join`` non lo fa terminare (se ``finishes_on_join``)."""
+
+    def __init__(self, finishes_on_join: bool) -> None:
+        self._alive = True
+        self._finishes = finishes_on_join
+        self.joined_with: float | None = None
+
+    def join(self, timeout: float | None = None) -> None:
+        self.joined_with = timeout
+        if self._finishes:
+            self._alive = False
+
+    def is_alive(self) -> bool:
+        return self._alive
+
+
+class _HarnessWithRunningSync:
+    """Coordinatore con una sync già in corso il cui thread finisce (o no) durante l'attesa."""
+
+    def __init__(self, finishes_on_join: bool) -> None:
+        self.spawned: list[_ScriptedThread] = []
+        self._finishes = finishes_on_join
+        runtime = FakeRuntime().as_runtime()
+        runtime = SyncRuntime(
+            schedule=runtime.schedule,
+            cancel=runtime.cancel,
+            call_on_main=runtime.call_on_main,
+            spawn=self._spawn,
+        )
+        self.coordinator = SyncCoordinator(make_engine=FakeEngine, runtime=runtime)
+        self.coordinator.set_enabled(True)  # primo sync: il thread resta in corso
+        assert self.coordinator.is_running
+
+    def _spawn(self, _target) -> _ScriptedThread:
+        # Il thread della sync in corso finisce solo se atteso; quello finale subito
+        thread = _ScriptedThread(finishes_on_join=self._finishes or bool(self.spawned))
+        self.spawned.append(thread)
+        return thread
+
+    @property
+    def running_thread(self) -> _ScriptedThread:
+        return self.spawned[0]
+
+    @property
+    def final_thread(self) -> _ScriptedThread:
+        return self.spawned[1]
+
+
 class TestFinalSync:
     def test_final_sync_within_timeout_returns_true(self) -> None:
         h = Harness().enabled()
@@ -237,15 +287,53 @@ class TestFinalSync:
         assert done is False
         assert "Sync finale timeout" in caplog.text
 
-    def test_final_sync_skipped_while_a_sync_is_running(self) -> None:
-        h = Harness().enabled()
-        h.coordinator.run_now()
-        running_spawns = len(h.runtime.spawned)
+    def test_final_sync_waits_for_running_sync_then_pushes(self, monkeypatch) -> None:
+        h = _HarnessWithRunningSync(finishes_on_join=True)
+        # La sync in corso finisce dopo 2 dei 5 secondi: alla finale ne restano 3
+        clock = iter([100.0, 102.0])
+        monkeypatch.setattr(sync_coordinator_module.time, "monotonic", lambda: next(clock))
 
         done = h.coordinator.final_sync(timeout=5)
 
         assert done is True
-        assert len(h.runtime.spawned) == running_spawns
+        assert h.running_thread.joined_with == 5
+        # La sync in corso non è stata interrotta e ne è partita una finale dopo
+        assert len(h.spawned) == 2
+        assert h.final_thread.joined_with == 3
+
+    def test_final_sync_with_no_time_left_does_not_start_another(self, monkeypatch, caplog) -> None:
+        h = _HarnessWithRunningSync(finishes_on_join=True)
+        # La sync in corso finisce proprio allo scadere dei 5 secondi
+        clock = iter([100.0, 105.0])
+        monkeypatch.setattr(sync_coordinator_module.time, "monotonic", lambda: next(clock))
+
+        with caplog.at_level(logging.WARNING):
+            done = h.coordinator.final_sync(timeout=5)
+
+        assert done is False
+        assert len(h.spawned) == 1
+        assert "Sync finale timeout" in caplog.text
+
+    def test_final_sync_never_starts_a_second_sync_without_a_thread_to_wait(self) -> None:
+        h = _HarnessWithRunningSync(finishes_on_join=True)
+        # Sync segnata in corso ma senza thread (spawn fallito dopo _running = True)
+        h.coordinator._thread = None
+
+        done = h.coordinator.final_sync(timeout=5)
+
+        assert done is True
+        assert len(h.spawned) == 1
+
+    def test_final_sync_gives_up_when_running_sync_outlasts_the_timeout(self, caplog) -> None:
+        h = _HarnessWithRunningSync(finishes_on_join=False)
+
+        with caplog.at_level(logging.WARNING):
+            done = h.coordinator.final_sync(timeout=5)
+
+        assert done is False
+        assert h.running_thread.joined_with == 5
+        assert len(h.spawned) == 1  # nessuna seconda sync sopra quella in corso
+        assert "Sync finale timeout" in caplog.text
 
     def test_final_sync_without_sync_enabled_does_nothing(self) -> None:
         h = Harness()

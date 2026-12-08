@@ -74,6 +74,8 @@ command_quiver/
 - Single instance: GtkApplication + D-Bus (FLAGS_NONE)
 - Backup auto DB: ogni 5 avvii, max 3 copie
 - Chiusura finestra (X o Ctrl+Q) = termina l'app, con sync finale e salvataggio stato.
+  Se una sync è già in corso la attende (stesso timeout di 5 s, mai interrotta), poi fa la finale
+  col tempo che resta; a timeout scaduto esce senza avviarne un'altra (warning nel log)
   Esc svuota la ricerca e non chiude l'app (proposta UX M15, 2026-10-19)
 - Sezioni iniziali create solo su DB vuoto, nella lingua delle impostazioni; "Generale"
   non si traduce (il codice la usa come fallback per nome)

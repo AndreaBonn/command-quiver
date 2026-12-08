@@ -511,15 +511,16 @@ class TestReviewFixes:
                 app._change_language("en")
         assert calls == ["flush", "new"]
 
-    def test_shutdown_skips_final_sync_while_one_is_running(self) -> None:
+    def test_shutdown_waits_for_running_sync_then_runs_final_sync(self) -> None:
         with patch("command_quiver.app.Gtk"), patch("command_quiver.app.Gdk"):
             app, runtime = _app_with_fake_sync()
-            app._sync.set_enabled(True)  # sync in corso: il thread non è ancora tornato
+            app._sync.set_enabled(True)  # sync in corso: il thread è già tornato per il fake
             running_spawns = len(runtime.spawned)
 
             app.do_shutdown()
 
-        assert len(runtime.spawned) == running_spawns
+        assert len(runtime.spawned) == running_spawns + 1
+        assert runtime.threads[0].joined_with == 5
 
     def test_shutdown_flushes_pending_delete_before_final_sync(self) -> None:
         with patch("command_quiver.app.Gtk"), patch("command_quiver.app.Gdk"):
