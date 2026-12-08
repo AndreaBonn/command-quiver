@@ -222,7 +222,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   uuid → posizione, fuori da `working.json`). 30m.
   verify: JVM `*ReorderingTest` verde; test che un riordino lascia `working.json` byte-identico e
   `changedUuids` vuoto (I7) | livello unit | dip T029 | par seq | rollback revert | R14, I7
-- [ ] T031 `UiPrefs` salva il modo; `LibraryViewModel.setSort`, `moveEntry(uuid, up/down)`; selettore (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T030
+- [x] T031 `UiPrefs` salva il modo; `LibraryViewModel.setSort`, `moveEntry(uuid, up/down)`; selettore (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T030
   ordinamento nella barra della libreria. Stringhe it+en. 25m.
   verify: JVM: setSort persiste e ricarica; emulatore: scegli "Più recenti" → ordine cambia e resta dopo
   `recreate()` | livello e2e | dip T030 | par seq | rollback revert | R13
