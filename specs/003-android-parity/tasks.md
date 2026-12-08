@@ -205,7 +205,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   andranno in Generale"; ingresso da menu della libreria; predefinita senza "Elimina". Stringhe it+en. 30m.
   verify: emulatore `SectionsScreenTest`: crea "Prova" → compare nel filtro sezioni; elimina → voci visibili in
   Generale | livello e2e | dip T026 | par seq | rollback revert | R10, R11
-- [ ] T028 README android: sezioni, adozione delle omonime. 10m. | dip: T027
+- [x] T028 README android: sezioni, adozione delle omonime. 10m. | dip: T027
   verify: README menziona `SectionsScreen` e la regola di adozione | livello - | dip T027 | par ok | rollback
   revert | -
 
