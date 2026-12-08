@@ -50,6 +50,18 @@ class FileStore(private val dir: File) {
 
     fun writeWorking(json: String) = writeAtomically(name = WORKING_FILE, text = json)
 
+    /**
+     * Sposta un working illeggibile in [CORRUPT_WORKING_FILE], sostituendo una copia precedente:
+     * i byte restano per un recupero a mano e il prossimo [readWorking] lo ricava da base e coda.
+     */
+    fun setAsideWorking(): Unit = synchronized(lock) {
+        val corrupt = File(dir, CORRUPT_WORKING_FILE)
+        corrupt.delete()
+        if (!File(dir, WORKING_FILE).renameTo(corrupt)) {
+            throw java.io.IOException("Impossibile spostare $WORKING_FILE")
+        }
+    }
+
     fun writePending(entries: List<Entry>) = writeAtomically(name = PENDING_FILE, text = VaultCodec.encodeEntries(entries))
 
     /** Toglie la vecchia coda, già confluita nel working e nel remoto. */
@@ -75,6 +87,7 @@ class FileStore(private val dir: File) {
         const val VAULT_FILE = "vault.json"
         const val WORKING_FILE = "working.json"
         const val PENDING_FILE = "pending.json"
+        const val CORRUPT_WORKING_FILE = "working.json.corrupt"
         const val LAST_SYNC_FILE = "last_sync.txt"
         private val LOCKS = ConcurrentHashMap<String, Any>()
         private val SYNC_LOCKS = ConcurrentHashMap<String, Any>()

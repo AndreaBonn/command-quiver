@@ -8,6 +8,7 @@ import com.github.commandquiver.android.core.SyncMerge
 import com.github.commandquiver.android.core.Timestamps
 import com.github.commandquiver.android.core.VaultCodec
 import com.github.commandquiver.android.core.VaultEdits
+import com.github.commandquiver.android.core.VaultFormatException
 import org.json.JSONObject
 import java.util.UUID
 
@@ -104,7 +105,7 @@ class VaultRepository(
 
     private fun syncOnce(client: GitHubClient, repoTarget: RepoTarget): SyncOutcome {
         val remote = client.getFile(repoTarget)
-        val (base, working) = synchronized(store.lock) { baseState() to VaultCodec.parseVault(store.readWorking(now())) }
+        val (base, working) = synchronized(store.lock) { baseState() to readWorkingOrSetAside() }
         val changed = VaultEdits.changedUuids(base = base, working = working)
         if (changed.isEmpty()) return pull(client = client, repoTarget = repoTarget, remote = remote, base = base)
         val remoteState = remote?.let { VaultCodec.parseVault(it.content) } ?: VaultCodec.emptyVault()
@@ -120,6 +121,18 @@ class VaultRepository(
             store.deletePending()
         }
         return SyncOutcome(pushed = changed.size)
+    }
+
+    /**
+     * Un working illeggibile bloccherebbe libreria e sync per sempre: lo si mette da parte e lo si
+     * rigenera dalla base, come il sync faceva prima del working. Le modifiche locali erano già perse
+     * col file; la libreria invece continua a segnalare l'errore finché un sync non lo ripara.
+     */
+    private fun readWorkingOrSetAside(): JSONObject = try {
+        VaultCodec.parseVault(store.readWorking(now()))
+    } catch (_: VaultFormatException) {
+        store.setAsideWorking()
+        VaultCodec.parseVault(store.readWorking(now()))
     }
 
     private fun pull(client: GitHubClient, repoTarget: RepoTarget, remote: RemoteFile?, base: JSONObject): SyncOutcome {

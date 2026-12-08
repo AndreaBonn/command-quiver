@@ -248,6 +248,17 @@ class VaultRepositoryTest {
     }
 
     @Test
+    fun sync_corruptWorkingIsSetAsideAndRebuiltFromTheRemote() {
+        github.write("vault.json", pcVault)
+        repository().sync()
+        File(dir, FileStore.WORKING_FILE).writeText("{rotto")
+        val outcome = repository().sync()
+        assertEquals(0, outcome.pushed)
+        assertEquals(listOf("pc-1"), repository().library().entries.map { it.uuid })
+        assertEquals("{rotto", File(dir, FileStore.CORRUPT_WORKING_FILE).readText())
+    }
+
+    @Test
     fun pendingQueueSurvivesRestart() {
         val entry = repository().addEntry(draft())
         val working = JSONObject(File(dir, FileStore.WORKING_FILE).readText()).getJSONArray("entries")

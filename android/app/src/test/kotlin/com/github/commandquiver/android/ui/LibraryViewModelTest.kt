@@ -154,6 +154,20 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun init_configuredWithCorruptWorking_syncsAndRepairsTheLibrary() {
+        dir.mkdirs()
+        File(dir, FileStore.WORKING_FILE).writeText("{rotto")
+        val vm = newViewModel(FakeSettings(savedConfig))
+
+        settle()
+
+        val state = vm.state.value
+        assertNull(state.loadError)
+        assertTrue(state.configured)
+        assertEquals(listOf("Disco"), state.library.entries.map { it.name })
+    }
+
+    @Test
     fun init_notConfigured_showsEmptyLibraryWithoutTouchingTheNetwork() {
         val vm = newViewModel(FakeSettings())
 

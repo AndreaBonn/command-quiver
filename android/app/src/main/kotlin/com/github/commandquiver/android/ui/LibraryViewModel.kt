@@ -59,7 +59,9 @@ class LibraryViewModel(
             reload()
             // Anche dopo la morte del processo la schermata impostazioni riparte coi valori salvati
             loadSettingsForm()
-            if (_state.value.configured) sync(manual = false)
+            // Dalle impostazioni, non dallo snapshot: con la libreria illeggibile il reload fallisce,
+            // `configured` resta false, e il sync che la ripara non partirebbe
+            if (_settingsState.value.hasToken) sync(manual = false)
         }
     }
 
