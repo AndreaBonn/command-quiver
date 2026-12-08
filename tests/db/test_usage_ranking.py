@@ -99,6 +99,16 @@ def test_usage_count_is_not_exported_for_sync(
 
     exported = sync_repo.export_for_sync()
 
-    assert exported, "atteso almeno un record esportato"
-    assert "use_count" not in exported[0]
-    assert "last_used_at" not in exported[0]
+    assert len(exported) == 1
+    # Positivo appaiato: le chiavi attese ci sono, quindi l'assenza dei contatori è reale
+    assert set(exported[0]) == {
+        "uuid",
+        "name",
+        "content",
+        "type",
+        "tags",
+        "created_at",
+        "updated_at",
+        "section_uuid",
+    }
+    assert exported[0]["name"] == "A"

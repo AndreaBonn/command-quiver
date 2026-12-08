@@ -1,6 +1,8 @@
 """Backup periodici verificati sul filesystem e con SQLite reali."""
 
 import logging
+import os
+import re
 import sqlite3
 from pathlib import Path
 
@@ -123,3 +125,31 @@ def test_auto_backup_failure_leaves_no_partial_copy(tmp_path: Path) -> None:
     auto_backup(_FailingConnection(), db_path=tmp_path / "vault.db")
 
     assert list(tmp_path.glob("vault.auto.bak.*")) == []
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignora i permessi di scrittura")
+def test_auto_backup_read_only_counter_creates_no_backup(tmp_path: Path) -> None:
+    """Senza contatore scrivibile il quinto avvio non è contabile: niente copia.
+
+    Il caso positivo appaiato è test_auto_backup_fifth_start_copies_committed_rows.
+    """
+    counter = tmp_path / ".backup_counter"
+    counter.write_text("4")
+    counter.chmod(0o444)
+
+    with sqlite3.connect(tmp_path / "vault.db") as connection:
+        auto_backup(connection, db_path=tmp_path / "vault.db")
+
+    assert list(tmp_path.glob("vault.auto.bak.*")) == []
+    assert counter.read_text() == "4"
+
+
+def test_auto_backup_name_carries_date_and_time_to_the_second(tmp_path: Path) -> None:
+    (tmp_path / ".backup_counter").write_text("4")
+
+    with sqlite3.connect(tmp_path / "vault.db") as connection:
+        auto_backup(connection, db_path=tmp_path / "vault.db")
+
+    names = [p.name for p in tmp_path.glob("vault.auto.bak.*")]
+    assert len(names) == 1
+    assert re.fullmatch(r"vault\.auto\.bak\.\d{8}T\d{6}", names[0])

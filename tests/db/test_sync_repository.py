@@ -1,6 +1,7 @@
 """Test per i repository CRUD di sezioni e voci."""
 
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -380,8 +381,10 @@ def test_create_from_sync_entry_without_timestamps_generates_them(
 ) -> None:
     result = _create_remote_entry(entries, sections, sync_repo=sync_repo)
 
-    assert result.created_at
-    assert result.updated_at
+    for stamp in (result.created_at, result.updated_at):
+        moment = datetime.fromisoformat(stamp)
+        assert moment.utcoffset() == timedelta(0)
+        assert datetime.now(timezone.utc) - moment < timedelta(minutes=1)
 
 
 def test_update_entry_from_sync_preserves_local_usage_statistics(

@@ -142,10 +142,10 @@ class TestDatabaseConnection:
         db.close()
 
     def test_row_factory_returns_dict_like(self, db: Database) -> None:
-        cursor = db.connection.execute("SELECT id, name FROM sections LIMIT 1")
+        cursor = db.connection.execute("SELECT id, name FROM sections ORDER BY id LIMIT 1")
         row = cursor.fetchone()
-        assert row["id"] is not None
-        assert row["name"] is not None
+        assert row["id"] == 1
+        assert row["name"] == "Shell Commands"
 
     def test_double_close_no_error(self, db: Database) -> None:
         db.close()
@@ -380,11 +380,16 @@ class TestAutoBackup:
         db_path = tmp_path / "vault.db"
         db = Database(db_path=db_path)
         db.initialize()
+        counter_file = tmp_path / ".backup_counter"
+        counter_file.write_text(str(backup._BACKUP_EVERY_N - 1))
 
         with patch("command_quiver.db.backup.Path.write_text", side_effect=OSError("perm")):
             auto_backup(db.connection, db_path)  # Non deve sollevare eccezioni
 
         db.close()
+        # Il quinto avvio avrebbe fatto il backup: senza contatore scritto non si crea
+        assert list(tmp_path.glob("vault.auto.bak.*")) == []
+        assert counter_file.read_text() == "4"
 
     def test_auto_backup_handles_sqlite_backup_error(self, tmp_path: Path) -> None:
         """Errore SQLite durante backup non propaga eccezione."""
@@ -406,6 +411,9 @@ class TestAutoBackup:
             auto_backup(db.connection, db_path)  # Non deve sollevare eccezioni
 
         db.close()
+        # Nessuna copia (nemmeno parziale); il contatore è già avanzato al quinto avvio
+        assert list(tmp_path.glob("vault.auto.bak.*")) == []
+        assert counter_file.read_text() == "5"
 
 
 class TestDetectSchemaVersion:
@@ -889,5 +897,41 @@ def test_initialize_corrupt_database_moves_its_wal_with_the_backup(db_path: Path
         assert len(backups) == 1
         moved_wal = backups[0].with_name(backups[0].name + "-wal")
         assert moved_wal.read_bytes() == b"pending transactions"
+    finally:
+        database.close()
+
+
+def test_initialize_corrupt_file_recreates_sections_in_the_requested_language(
+    db_path: Path,
+) -> None:
+    db_path.write_bytes(b"not a sqlite database\x00")
+    database = Database(db_path=db_path)
+
+    database.initialize(language="it")
+    database.close()
+
+    with closing(sqlite3.connect(db_path)) as reader:
+        names = [r[0] for r in reader.execute("SELECT name FROM sections ORDER BY position")]
+    assert names == ["Comandi shell", "Prompt AI", "Git", "Generale"]
+
+
+def test_initialize_corrupt_database_moves_wal_and_shm_with_the_backup(db_path: Path) -> None:
+    db_path.write_bytes(b"not a sqlite database\x00")
+    db_path.with_name(db_path.name + "-wal").write_bytes(b"pending transactions")
+    db_path.with_name(db_path.name + "-shm").write_bytes(b"shared memory index")
+    database = Database(db_path=db_path)
+
+    database.initialize(language="en")
+
+    try:
+        backups = [
+            p for p in db_path.parent.glob("*.db.bak.*") if not p.name.endswith(("-wal", "-shm"))
+        ]
+        assert len(backups) == 1
+        moved_wal = backups[0].with_name(backups[0].name + "-wal")
+        moved_shm = backups[0].with_name(backups[0].name + "-shm")
+        assert moved_wal.read_bytes() == b"pending transactions"
+        # SQLite riscrive il contenuto dell'indice: conta che il file sia stato spostato
+        assert moved_shm.exists()
     finally:
         database.close()
