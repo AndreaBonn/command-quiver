@@ -522,6 +522,24 @@ class TestReviewFixes:
         assert len(runtime.spawned) == running_spawns + 1
         assert runtime.threads[0].joined_with == 5
 
+    def test_shutdown_gives_final_sync_only_the_time_left(self) -> None:
+        # L'attesa della sync in corso consuma 2 s: alla finale restano 3 s, non altri 5
+        with (
+            patch("command_quiver.app.Gtk"),
+            patch("command_quiver.app.Gdk"),
+            patch(
+                "command_quiver.core.sync_coordinator.time.monotonic",
+                side_effect=[100.0, 102.0],
+            ),
+        ):
+            app, runtime = _app_with_fake_sync()
+            app._sync.set_enabled(True)
+
+            app.do_shutdown()
+
+        assert runtime.threads[0].joined_with == 5
+        assert runtime.threads[-1].joined_with == pytest.approx(3.0)
+
     def test_shutdown_flushes_pending_delete_before_final_sync(self) -> None:
         with patch("command_quiver.app.Gtk"), patch("command_quiver.app.Gdk"):
             app, runtime = _app_with_fake_sync()

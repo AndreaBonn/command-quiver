@@ -256,3 +256,15 @@ def test_merge_states_drops_tombstone_older_than_90_days_but_keeps_entity_delete
 
     assert result["tombstones"] == [recent]
     assert result["entries"] == []
+
+
+def test_merge_states_keeps_tombstone_exactly_90_days_old_drops_one_second_older() -> None:
+    """Confine del cleanup: a NOW-90gg la tombstone resta, un secondo prima esce."""
+    at_limit = tombstone(deleted_at="2026-07-21T12:00:00+00:00")
+    past_limit = {**tombstone(deleted_at="2026-07-21T11:59:59+00:00"), "uuid": "y"}
+
+    result = merge_states(
+        local_state={"tombstones": [at_limit, past_limit]}, remote_state={}, now=NOW
+    )
+
+    assert result["tombstones"] == [at_limit]
