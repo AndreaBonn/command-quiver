@@ -42,6 +42,7 @@ STRINGS: dict[str, str] = {
     "badge.shell": "Comando",
     "badge.prompt": "Prompt",
     "run.title": "Eseguire nel terminale?",
+    "run.truncated": "… (+{count} caratteri non mostrati)",
     "run.dont_ask": "Non chiedere più per questa voce",
     "run.run": "Esegui",
     # --- Avvisi temporanei ---

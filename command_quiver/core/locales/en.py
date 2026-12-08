@@ -42,6 +42,7 @@ STRINGS: dict[str, str] = {
     "badge.shell": "Command",
     "badge.prompt": "Prompt",
     "run.title": "Run in the terminal?",
+    "run.truncated": "… (+{count} more characters)",
     "run.dont_ask": "Don't ask again for this entry",
     "run.run": "Run",
     # --- Toasts ---

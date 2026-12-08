@@ -58,15 +58,22 @@ class RunConfirmDialog(Gtk.Window):
         self._setup_keyboard_shortcuts()
 
     @staticmethod
-    def _build_preview(entry: Entry) -> tuple[Gtk.Label, Gtk.Label]:
-        """Nome della voce e comando, selezionabile per poterlo copiare."""
+    def _build_preview(entry: Entry) -> list[Gtk.Label]:
+        """Nome della voce, comando selezionabile e, se troncato, quanto resta nascosto."""
         name = Gtk.Label(label=entry.name, xalign=0, wrap=True)
         name.add_css_class("heading")
         command = Gtk.Label(
             label=entry.content[:_MAX_PREVIEW_CHARS], xalign=0, wrap=True, selectable=True
         )
         command.add_css_class("command-preview")
-        return name, command
+        labels = [name, command]
+        hidden = len(entry.content) - _MAX_PREVIEW_CHARS
+        if hidden > 0:
+            # L'esecuzione usa il contenuto intero: l'utente deve saperlo
+            note = Gtk.Label(label=t("run.truncated", count=hidden), xalign=0, wrap=True)
+            note.add_css_class("dim-label")
+            labels.append(note)
+        return labels
 
     def _build_buttons(self) -> Gtk.Box:
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)

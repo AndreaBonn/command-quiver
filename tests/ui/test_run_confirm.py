@@ -356,3 +356,46 @@ class TestRunConfirmDialog:
         dialog.confirm()
 
         assert not dialog.get_visible()
+
+
+@requires_display
+class TestPreviewTruncation:
+    def test_long_command_shows_exact_count_of_hidden_characters(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        content = "a" * 650
+        dialog = RunConfirmDialog(
+            parent=None, entry=_entry(content=content), on_confirm=MagicMock()
+        )
+        labels = _labels(dialog)
+        assert "a" * 600 in labels
+        assert "… (+50 caratteri non mostrati)" in labels
+
+    def test_long_command_indicator_in_english(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        i18n.init("en")
+        dialog = RunConfirmDialog(
+            parent=None, entry=_entry(content="b" * 601), on_confirm=MagicMock()
+        )
+        assert "… (+1 more characters)" in _labels(dialog)
+
+    def test_command_at_limit_has_no_indicator(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        dialog = RunConfirmDialog(
+            parent=None, entry=_entry(content="a" * 600), on_confirm=MagicMock()
+        )
+        labels = _labels(dialog)
+        assert "a" * 600 in labels
+        assert not any("non mostrati" in label for label in labels)
+
+    def test_confirm_executes_full_content_not_preview(self, gtk_init) -> None:
+        from command_quiver.ui.run_confirm import RunConfirmDialog
+
+        on_confirm = MagicMock()
+        entry = _entry(content="c" * 650)
+        dialog = RunConfirmDialog(parent=None, entry=entry, on_confirm=on_confirm)
+        dialog.confirm()
+        confirmed = on_confirm.call_args.args[0]
+        assert len(confirmed.content) == 650
