@@ -1,13 +1,17 @@
 package com.github.commandquiver.android.sync
 
 import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.core.Timestamps
 import com.github.commandquiver.android.core.VaultCodec
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Copia locale di vault.json e coda delle voci create sul telefono, in file privati dell'app.
+ * Stato locale in file privati dell'app: `vault.json` è la base (ultima copia del remoto),
+ * `working.json` la base con le modifiche fatte sul telefono. `pending.json` è la vecchia coda
+ * delle voci create qui: si legge ancora per la migrazione, ma non si cancella (lo farà il primo
+ * sync riuscito, così un ritorno all'APK precedente non perde voci).
  * Le scritture passano da un file temporaneo e un rename, così un crash a metà non lascia un JSON troncato.
  */
 class FileStore(private val dir: File) {
@@ -33,6 +37,19 @@ class FileStore(private val dir: File) {
     fun readPending(): List<Entry> =
         File(dir, PENDING_FILE).takeIf { it.exists() }?.readText()?.let(VaultCodec::decodeEntries).orEmpty()
 
+    /**
+     * Documento di lavoro. Se manca lo si ricava da base e coda (installazioni precedenti alla
+     * migrazione, o primo avvio) e lo si scrive subito: da allora `pending.json` non conta più.
+     * Con `working.json` già presente la coda non si rilegge, altrimenti le voci tornerebbero doppie.
+     */
+    fun readWorking(now: String = Timestamps.nowUtc()): String = synchronized(lock) {
+        File(dir, WORKING_FILE).takeIf { it.exists() }?.readText()
+            ?: VaultCodec.mergePending(remoteJson = readVault(), pending = readPending(), now = now)
+                .also(::writeWorking)
+    }
+
+    fun writeWorking(json: String) = writeAtomically(name = WORKING_FILE, text = json)
+
     fun writePending(entries: List<Entry>) = writeAtomically(name = PENDING_FILE, text = VaultCodec.encodeEntries(entries))
 
     private fun writeAtomically(name: String, text: String) {
@@ -50,6 +67,7 @@ class FileStore(private val dir: File) {
 
     companion object {
         const val VAULT_FILE = "vault.json"
+        const val WORKING_FILE = "working.json"
         const val PENDING_FILE = "pending.json"
         const val LAST_SYNC_FILE = "last_sync.txt"
         private val LOCKS = ConcurrentHashMap<String, Any>()

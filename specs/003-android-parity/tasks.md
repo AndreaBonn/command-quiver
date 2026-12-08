@@ -35,7 +35,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   negativi appaiati. 25m.
   verify: JVM `*VaultEditsTest` verde; il test del caso "entità rimossa senza tombstone" fallisce se la guardia
   ritorna sempre ok | livello unit | dip T002 | par seq | rollback revert | R3, R4
-- [ ] T004 `A/sync/FileStore.kt`: `readWorking/writeWorking` (`working.json`), `vault.json` resta la base.
+- [x] T004 `A/sync/FileStore.kt`: `readWorking/writeWorking` (`working.json`), `vault.json` resta la base.
   Migrazione al primo accesso se `working.json` manca: `working = VaultCodec.mergePending(base ?: null,
   pending, now)`, scrittura atomica; `pending.json` NON si cancella qui (lo toglie T006 dopo il primo PUT
   riuscito, così un ritorno all'APK precedente non perde voci). Test: installazione vecchia (base + pending),

@@ -8,6 +8,8 @@ import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.json.JSONObject
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -44,5 +46,62 @@ class FileStoreTest {
         } catch (err: VaultFormatException) {
             org.junit.Assert.assertTrue(err.message!!.isNotBlank())
         }
+    }
+
+    private val baseVault = """
+        {"format_version": 1, "last_modified": "2026-12-01T10:00:00+00:00", "sections": [],
+         "entries": [{"uuid": "pc-1", "name": "Dal PC", "content": "ls", "type": "shell", "tags": "",
+                      "created_at": "2026-12-01T09:00:00+00:00", "updated_at": "2026-12-01T09:00:00+00:00",
+                      "section_uuid": "s-1"}],
+         "tombstones": []}
+    """.trimIndent()
+
+    private fun entryNames(json: String): List<String> = JSONObject(json).getJSONArray("entries").let { array ->
+        (0 until array.length()).map { array.getJSONObject(it).getString("uuid") }
+    }
+
+    @Test
+    fun working_oldInstallation_isBuiltFromBaseAndPendingAndKeepsPendingFile() {
+        store.writeVault(baseVault)
+        store.writePending(listOf(entry))
+
+        val working = store.readWorking(now = "2026-12-08T11:00:00+00:00")
+
+        assertEquals(listOf("pc-1", "phone-1"), entryNames(working))
+        assertEquals(working, File(dir, "working.json").readText())
+        assertEquals(baseVault, store.readVault())
+        assertEquals(listOf(entry), store.readPending())
+    }
+
+    @Test
+    fun working_newInstallation_isAnEmptyVaultAndNoPendingFileAppears() {
+        val working = store.readWorking(now = "2026-12-08T11:00:00+00:00")
+
+        assertEquals(emptyList<String>(), entryNames(working))
+        assertEquals(1, JSONObject(working).getInt("format_version"))
+        assertEquals(listOf("working.json"), dir.list()!!.sorted())
+    }
+
+    @Test
+    fun working_alreadyPresentWithPendingStillThere_isNotMigratedAgain() {
+        store.writeVault(baseVault)
+        store.writePending(listOf(entry))
+        // Il telefono ha già migrato e poi modificato la voce: la coda vecchia non deve riportare l'originale
+        val edited = JSONObject(store.readWorking(now = "2026-12-08T11:00:00+00:00"))
+        edited.getJSONArray("entries").getJSONObject(1).put("name", "Modificata")
+        store.writeWorking(edited.toString())
+
+        val working = store.readWorking(now = "2026-12-08T12:00:00+00:00")
+
+        assertEquals(listOf("pc-1", "phone-1"), entryNames(working))
+        assertEquals("Modificata", JSONObject(working).getJSONArray("entries").getJSONObject(1).getString("name"))
+        assertTrue(File(dir, "pending.json").exists())
+    }
+
+    @Test
+    fun working_writeIsAtomicAndRoundTrips() {
+        store.writeWorking(baseVault)
+        assertEquals(baseVault, store.readWorking())
+        assertFalse(File(dir, "working.json.tmp").exists())
     }
 }
