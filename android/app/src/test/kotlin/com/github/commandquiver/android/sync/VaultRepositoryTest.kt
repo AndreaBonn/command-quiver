@@ -285,6 +285,22 @@ class VaultRepositoryTest {
     }
 
     @Test
+    fun sync_remoteNotAVaultWithPendingQueueWritesNothingAndKeepsQueue() {
+        val foreign = """{"name": "altro-progetto", "version": 3}"""
+        github.write("vault.json", foreign)
+        val repo = repository()
+        val entry = repo.addEntry(draft())
+        try {
+            repo.sync()
+            fail("Expected VaultFormatException")
+        } catch (_: com.github.commandquiver.android.core.VaultFormatException) {
+            assertEquals(0, github.putAttempts)
+            assertEquals(foreign, github.files.getValue("vault.json"))
+            assertEquals(setOf(entry.uuid), repo.pendingUuids())
+        }
+    }
+
+    @Test
     fun sync_singleEntryUsesExpectedCommitMessage() {
         val repo = repository()
         repo.addEntry(draft())

@@ -119,6 +119,35 @@ class VaultCodecTest {
         VaultCodec.parseLibrary(remote.replace("\"format_version\": 1", "\"format_version\": 2"))
     }
 
+    @Test(expected = VaultFormatException::class)
+    fun parseLibrary_vaultWithoutEntriesRaises() {
+        VaultCodec.parseLibrary("""{"format_version": 1, "sections": [], "tombstones": []}""")
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun parseLibrary_entriesNotAnArrayRaises() {
+        VaultCodec.parseLibrary("""{"format_version": 1, "entries": {"uuid": "x"}}""")
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun parseLibrary_vaultWithoutFormatVersionRaises() {
+        VaultCodec.parseLibrary("""{"entries": [], "sections": [], "tombstones": []}""")
+    }
+
+    @Test
+    fun parseLibrary_emptyDesktopLibraryIsAccepted() {
+        val library = VaultCodec.parseLibrary(
+            """{"format_version": 1, "last_modified": "", "sections": [], "entries": [], "tombstones": []}""",
+        )
+        assertTrue(library.entries.isEmpty())
+        assertTrue(library.sections.isEmpty())
+    }
+
+    @Test(expected = VaultFormatException::class)
+    fun mergePending_remoteWithoutEntriesRaisesInsteadOfWritingIntoIt() {
+        VaultCodec.mergePending(remoteJson = """{"format_version": 1, "other": 1}""", pending = listOf(pending("p-1")), now = "n")
+    }
+
     @Test
     fun mergePending_appendsNewEntryAndPreservesUnknownFields() {
         val merged = JSONObject(VaultCodec.mergePending(remote, listOf(pending("p-1")), NOW))
