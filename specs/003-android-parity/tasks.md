@@ -133,7 +133,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   `set_entry_updated_at`). 30m.
   verify: pytest `tests/core/test_android_contract.py` verde; rosso se il golden porta `updated_at` uguale al
   vecchio | livello integrazione | dip T016 | par seq | rollback revert | R7, R8, R9
-- [ ] T018 `LibraryViewModel`: `saveEdit(uuid, draft)`, `requestDelete(uuid)` (uuid in `pendingDeleteUuid`, | dip: T013,T016
+- [x] T018 `LibraryViewModel`: `saveEdit(uuid, draft)`, `requestDelete(uuid)` (uuid in `pendingDeleteUuid`, | dip: T013,T016
   escluso dalla lista), `undoDelete()`, commit dopo `UNDO_WINDOW_MS = 5000` o su `flushPendingDelete()`
   chiamato da `onStop`; una nuova eliminazione conferma la precedente; dopo il commit parte il sync se
   configurato. 30m.
