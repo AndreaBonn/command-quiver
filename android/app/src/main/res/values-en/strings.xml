@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Command Quiver</string>
+
+    <string name="action_sync">Sync</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_new_entry">New entry</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_configure">Connect your PC</string>
+    <string name="action_save">Save</string>
+    <string name="action_expand">Show all</string>
+    <string name="action_collapse">Show less</string>
+    <string name="action_expand_arrow">Show all ▾</string>
+    <string name="action_collapse_arrow">Show less ▴</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_create_from_query">Create the entry “%1$s”</string>
+    <string name="action_search_all">Search all sections</string>
+    <string name="action_try_demo">Let me try a few examples first</string>
+    <string name="action_filter_tag">Show entries tagged %1$s</string>
+    <string name="action_update">Refresh</string>
+
+    <string name="search_hint">Search names, content and tags</string>
+    <string name="section_all">All</string>
+    <string name="type_prompt">Prompt</string>
+    <string name="type_shell">Command</string>
+    <string name="badge_shell">&gt;_ Command</string>
+    <string name="pending_badge">To send</string>
+    <string name="pending_why">goes out on the next sync</string>
+    <string name="just_added">just added</string>
+    <string name="copied_badge">✓ Copied</string>
+    <string name="copy_hint">Tap an entry to copy it. “Show all” to read it in full.</string>
+    <string name="demo_banner">These are sample entries: connect your PC to see yours.</string>
+    <string name="status_synced">Updated %1$s</string>
+    <string name="status_never">Not updated yet</string>
+    <plurals name="status_pending">
+        <item quantity="one">%1$d entry to send</item>
+        <item quantity="other">%1$d entries to send</item>
+    </plurals>
+    <string name="age_just_now">just now</string>
+    <plurals name="age_minutes">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="age_hours">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="copied">Copied to the clipboard</string>
+    <string name="sync_up_to_date">Library already up to date</string>
+    <plurals name="sync_new_from_pc">
+        <item quantity="one">%1$d new entry from the PC</item>
+        <item quantity="other">%1$d new entries from the PC</item>
+    </plurals>
+    <plurals name="sync_pushed">
+        <item quantity="one">Sent %1$d entry to the PC</item>
+        <item quantity="other">Sent %1$d entries to the PC</item>
+    </plurals>
+    <string name="sync_slow">Taking longer than expected, check your connection</string>
+    <string name="entry_saved_offline">Entry saved on the phone: it will go out on the next sync</string>
+
+    <string name="welcome_title">Your PC prompts and commands, on your phone</string>
+    <string name="welcome_step1_title">Connect your PC.</string>
+    <string name="welcome_step1_body">You need the same GitHub repository that Command Quiver uses on the computer.</string>
+    <string name="welcome_step2_title">Tap an entry to copy it</string>
+    <string name="welcome_step2_body">and paste it where you need it: AI chat, terminal, email.</string>
+    <string name="welcome_step3_title">Add entries from here</string>
+    <string name="welcome_step3_body">with “New entry”: they reach the PC on the next sync.</string>
+    <string name="welcome_offline_add">You can already add entries: they stay on the phone until you connect your PC.</string>
+    <string name="empty_synced_title">The library is empty</string>
+    <string name="empty_synced_body">Create the first entry here or on the PC: after the sync you will find it on both.</string>
+    <string name="empty_search_title">No results for “%1$s”</string>
+    <string name="empty_search_body">No entry contains this word in its name, content or tags.</string>
+    <string name="empty_search_body_section">It is not in this section: try searching all of them.</string>
+    <string name="empty_section_title">This section is empty</string>
+    <string name="error_title">Can\'t read the library</string>
+
+    <string name="editor_title">New entry</string>
+    <string name="editor_name">Name (optional)</string>
+    <string name="editor_name_help">Leave it empty to use the first line of the content</string>
+    <string name="editor_name_auto">If you leave it empty it will be called “%1$s”</string>
+    <string name="editor_type_prompt">AI Prompt</string>
+    <string name="editor_type_shell">Command</string>
+    <string name="editor_type_prompt_desc">Text to paste into ChatGPT, Claude and similar. Copied.</string>
+    <string name="editor_type_shell_desc">A terminal line. Copied.</string>
+    <string name="editor_placeholder_prompt">E.g. Summarize the following text in 5 points, neutral tone:</string>
+    <string name="editor_placeholder_shell">E.g. git log --oneline -10</string>
+    <string name="editor_tags_used">Already used:</string>
+    <string name="editor_discard_title">Discard the new entry?</string>
+    <string name="editor_discard_body">If you leave without saving, the text you wrote is lost.</string>
+    <string name="editor_discard_keep">Keep writing</string>
+    <string name="editor_discard_confirm">Discard</string>
+    <string name="editor_content">Content</string>
+    <string name="editor_content_required">Write the prompt or command to save</string>
+    <string name="editor_section">Section</string>
+
+    <string name="editor_tags">Tags, separated by commas</string>
+
+    <string name="settings_title">PC connection</string>
+    <string name="settings_step1">On the PC open ☰ › Sync… and copy the repository name.</string>
+    <string name="settings_step2">Create a GitHub token for that repository (link below the field) and paste it here.</string>
+    <string name="settings_step3">Tap “Connect and sync”: the entries arrive in a few seconds.</string>
+    <string name="settings_advanced">Advanced options (file: %1$s) ▾</string>
+    <string name="settings_advanced_open">Advanced options (file: %1$s) ▴</string>
+    <string name="settings_token_link">Create a token on GitHub</string>
+    <string name="settings_connect">Connect and sync</string>
+    <string name="settings_connected">Connected to %1$s</string>
+    <string name="settings_connected_detail">Last update: %1$s</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_show_token">Show the token</string>
+    <string name="action_hide_token">Hide the token</string>
+    <string name="settings_repo">Repository (user/repo or URL)</string>
+    <string name="settings_repo_invalid">Write user/repo or the repository address</string>
+    <string name="settings_path">File in the repository</string>
+    <string name="settings_token">GitHub token</string>
+    <string name="settings_token_help">Fine-grained token, this repository only, Contents read and write permission</string>
+    <string name="settings_token_keep">Leave empty to keep the saved token</string>
+    <string name="settings_token_required">Paste the GitHub token</string>
+    <string name="settings_checking">Checking the repository…</string>
+    <string name="settings_saved">Connected: syncing the library</string>
+
+    <string name="error_not_configured">Sync is not set up</string>
+    <string name="error_bad_token">GitHub token invalid or expired</string>
+    <string name="error_forbidden">The token does not have the Contents permission on this repository</string>
+    <string name="error_not_found">Repository not found, or the token can\'t see it</string>
+    <string name="error_moved">The repository was renamed or moved: update the settings</string>
+    <string name="error_conflict">The PC is writing at the same moment: try again shortly</string>
+    <string name="error_rate_limited">Too many requests to GitHub: try again in a few minutes</string>
+    <string name="error_network">No connection: entries stay on the phone</string>
+    <string name="error_too_large">The sync file is over 1 MB, GitHub does not return it</string>
+    <string name="error_format">The sync file is unreadable or from a newer version of the app</string>
+    <string name="error_unknown">Unexpected error: %1$s</string>
+</resources>
