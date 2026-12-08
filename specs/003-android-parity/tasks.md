@@ -29,7 +29,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   come `DesktopContractTest`. 30m.
   verify: JVM `*SyncMergeVectorTest` rosso prima (classe assente), verde dopo con lo stesso numero di casi di
   T001; mutazione del pareggio → rosso | livello unit | dip T001 | par seq | rollback revert | R1
-- [ ] T003 `A/core/VaultEdits.kt` parte 1: `changedUuids(base, working): Set<String>` (entità diverse dalla base
+- [x] T003 `A/core/VaultEdits.kt` parte 1: `changedUuids(base, working): Set<String>` (entità diverse dalla base
   o assenti, tombstone assenti dalla base) e `checkNoSilentLoss(remote, merged)` che solleva
   `VaultFormatException` se un uuid del remoto manca da `merged` senza tombstone. Test con casi positivi e
   negativi appaiati. 25m.
