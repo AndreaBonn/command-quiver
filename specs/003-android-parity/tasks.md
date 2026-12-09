@@ -266,6 +266,11 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: README coerente con le funzioni presenti, nessuna frase "non modifica" | livello - | dip T037 | par ok
   | rollback revert | -
 
+### Difetti emersi in chiusura
+
+- [ ] B9 `LanguageTest` non è isolato: se l'app sul dispositivo è già collegata a un repository, `choosingEnglish_switchesTheScreenAndSurvivesRestart` va rosso (osservato due volte stanotte, dopo il click-through di T019 e di T039) | dip: T012
+  verify: il test azzera anche `SyncSettings` prima e dopo; `connectedDebugAndroidTest` classe `LanguageTest` verde
+
 ## Chiusura
 
 - [ ] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T038

@@ -10,6 +10,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.commandquiver.android.settings.LANGUAGE_EN
 import com.github.commandquiver.android.settings.LANGUAGE_IT
+import com.github.commandquiver.android.settings.SyncSettings
 import com.github.commandquiver.android.settings.UiPrefs
 import com.github.commandquiver.android.settings.localizedContext
 import com.github.commandquiver.android.ui.AndroidUiTexts
@@ -33,6 +34,8 @@ class LanguageTest {
     @After
     fun reset() {
         prefs.savedLanguage = null
+        // I test partono dal primo avvio: un collegamento lasciato da una prova a mano cambia la schermata
+        SyncSettings(context).clear()
     }
 
     private fun launch(language: String): ActivityScenario<MainActivity> {
