@@ -281,7 +281,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: vector library_io con voci invalide intercalate oltre il limite, stesso conteggio sui due lati; rosso prima
 - [x] B13 L'import legge l'intero file senza tetto: un file enorme dà OutOfMemoryError, che `LibraryTransfer` non cattura e chiude l'app (CR-D12) | dip: B12
   verify: test JVM: stream oltre il limite → errore di lettura localizzato, nessuna scrittura; rosso prima
-- [ ] B14 L'export include la voce ancora nella finestra di Annulla (CR-D14) | dip: B13
+- [x] B14 L'export include la voce ancora nella finestra di Annulla (CR-D14) | dip: B13
   verify: test JVM: elimina, esporta subito, la voce non è nel file; rosso prima
 - [ ] B15 Una scrittura di sezione in corso durante una rotazione chiama la callback della composizione vecchia: il dialog nuovo resta aperto e un secondo Salva dà "duplicato" (CR-D16, da riprodurre) | dip: B14
   verify: test strumentale con recreate durante il salvataggio, o dichiarato non riproducibile con l'evidenza
