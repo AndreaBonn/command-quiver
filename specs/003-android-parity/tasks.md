@@ -261,7 +261,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   "Importate N voci" e errori it+en. 30m.
   verify: JVM ViewModel con stream finti (ok, invalido); emulatore a mano: esporta, reimporta → conteggio
   atteso | livello e2e | dip T036 | par seq | rollback revert | R15, R16
-- [ ] T038 README android: import/export, ordinamento, lingua; tabella "Cosa fa / cosa non fa" (solo | dip: T037
+- [x] T038 README android: import/export, ordinamento, lingua; tabella "Cosa fa / cosa non fa" (solo | dip: T037
   esecuzione esclusa). 15m.
   verify: README coerente con le funzioni presenti, nessuna frase "non modifica" | livello - | dip T037 | par ok
   | rollback revert | -
