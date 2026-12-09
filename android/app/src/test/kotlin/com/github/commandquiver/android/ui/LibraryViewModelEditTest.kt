@@ -178,6 +178,16 @@ class LibraryViewModelEditTest {
         assertEquals(0, puts)
     }
 
+    // Walk M5: open_edit -> type -> remote_delete chiudeva l'editor e buttava il testo senza una parola
+    @Test
+    fun editedEntryGone_tellsTheUserItWasDeletedOnAnotherDevice() {
+        val vm = loadedViewModel()
+
+        vm.editedEntryGone()
+
+        assertEquals("string:${com.github.commandquiver.android.R.string.entry_gone_elsewhere}", vm.state.value.message)
+    }
+
     // --- eliminazione con Annulla ---
 
     @Test

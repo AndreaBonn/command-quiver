@@ -88,6 +88,7 @@
     <string name="action_delete">Delete</string>
     <string name="action_undo">Undo</string>
     <string name="entry_deleted">Deleted</string>
+    <string name="entry_gone_elsewhere">This entry was deleted on another device</string>
     <string name="action_edit_entry">Edit %1$s</string>
     <string name="action_delete_entry">Delete %1$s</string>
     <string name="editor_edit_title">Edit entry</string>

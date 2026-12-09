@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -95,7 +96,13 @@ class MainActivity : ComponentActivity() {
         }
         val editingEntry = state.library.entries.firstOrNull { it.uuid == editingUuid }
         // La voce da modificare non c'è più (eliminata dal PC col sync): niente editor vuoto, si torna alla lista
-        if (screen == Screen.EDITOR && editingUuid.isNotEmpty() && state.loaded && editingEntry == null) screen = Screen.LIBRARY
+        val editedEntryGone = screen == Screen.EDITOR && editingUuid.isNotEmpty() && state.loaded && editingEntry == null
+        LaunchedEffect(editedEntryGone) {
+            if (editedEntryGone) {
+                screen = Screen.LIBRARY
+                viewModel.editedEntryGone()
+            }
+        }
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(

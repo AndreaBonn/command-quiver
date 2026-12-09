@@ -70,6 +70,9 @@ class LibraryViewModel(
 
     fun showMessage(text: String) = _state.update { it.copy(message = text) }
 
+    /** La voce aperta nell'editor è sparita col sync: l'editor si chiude, e l'utente deve sapere perché. */
+    fun editedEntryGone() = _state.update { it.copy(message = string(R.string.entry_gone_elsewhere)) }
+
     /** La voce [uuid] mostra «Copiato» per qualche secondo; una copia nuova sostituisce la precedente. */
     fun markCopied(uuid: String) {
         copiedJob?.cancel()
