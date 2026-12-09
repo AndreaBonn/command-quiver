@@ -177,4 +177,21 @@
     <string name="sort_personal">Custom</string>
     <string name="action_move_up_entry">Move %1$s up</string>
     <string name="action_move_down_entry">Move %1$s down</string>
+    <string name="action_more">More actions</string>
+    <string name="menu_import">Import entries…</string>
+    <string name="menu_export">Export entries…</string>
+    <plurals name="import_done">
+        <item quantity="one">Imported %1$d entry</item>
+        <item quantity="other">Imported %1$d entries</item>
+    </plurals>
+    <plurals name="export_done">
+        <item quantity="one">Exported %1$d entry</item>
+        <item quantity="other">Exported %1$d entries</item>
+    </plurals>
+    <string name="import_error_invalid_json">The file is not valid JSON</string>
+    <string name="import_error_unknown_format">The file is not a Command Quiver export</string>
+    <string name="import_error_not_a_list">The file does not contain a list of entries</string>
+    <string name="import_error_no_entries">The file has no entries with a name and content</string>
+    <string name="import_error_read">Could not read the file</string>
+    <string name="export_error">Could not write the file</string>
 </resources>

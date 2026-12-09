@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Stato della libreria e azioni dell'utente; rete e file sempre fuori dal thread UI. */
 class LibraryViewModel(
@@ -47,6 +48,7 @@ class LibraryViewModel(
 
     // Eliminazioni confermate ma non ancora scritte: un reload nel mezzo non deve far riapparire la voce
     private val committing = mutableSetOf<String>()
+    private val transfer = LibraryTransfer(repository = repository, texts = texts)
 
     init {
         viewModelScope.launch {
@@ -177,6 +179,19 @@ class LibraryViewModel(
                     reload()
                     if (_state.value.configured) sync(manual = false)
                 }
+        }
+    }
+
+    /** Importa le voci di un file di export; [read] gira su IO. Dopo l'import riuscito ricarica e sincronizza. */
+    fun importFrom(read: () -> String) = transferred({ transfer.import(read) }) { reload(); if (_state.value.configured) sync(manual = false) }
+
+    /** Scrive la libreria nel formato di export; [write] riceve il testo e gira su IO. */
+    fun exportTo(write: (String) -> Unit) = transferred({ transfer.export(write) }) {}
+    private fun transferred(run: () -> TransferResult, afterChange: suspend () -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(io) { run() }
+            _state.update { it.copy(message = result.message) }
+            if (result.changedLibrary) afterChange()
         }
     }
 

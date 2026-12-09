@@ -65,6 +65,8 @@ data class LibraryActions(
     val onDelete: (Entry) -> Unit = {},
     val onUndoDelete: () -> Unit = {},
     val onSections: () -> Unit = {},
+    val onImport: () -> Unit = {},
+    val onExport: () -> Unit = {},
     val onSort: (SortMode) -> Unit = {},
     /** Sposta [uuid] di un posto dentro la lista mostrata [visible]. */
     val onMove: (visible: List<String>, uuid: String, up: Boolean) -> Unit = { _, _, _ -> },
@@ -101,7 +103,7 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (empty) TitleRow(onSettings = actions.onSettings, onSections = actions.onSections)
+            if (empty) TitleRow(actions = actions)
             else SearchHeader(state.query, actions.onQuery, actions.onSettings, actions.onSections)
             SyncProgress(syncing = state.syncing)
             if (state.configured) SyncStatusRow(state = state, onSync = actions.onSync)
@@ -110,6 +112,7 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SortMenu(current = order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
                     SectionChips(state = state, onSection = actions.onSection, modifier = Modifier.weight(1f))
+                    TransferMenu(canExport = !state.showingDemo, onImport = actions.onImport, onExport = actions.onExport)
                 }
             }
             if (showCopyHint && !empty) CopyHint()
@@ -142,13 +145,15 @@ private fun rememberFabVisibility(listState: LazyListState, resetKey: Any): Bool
 }
 
 @Composable
-private fun TitleRow(onSettings: () -> Unit, onSections: () -> Unit) {
+private fun TitleRow(actions: LibraryActions) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        IconButton(onClick = onSections) {
+        // Libreria vuota: l'import è l'azione più utile dopo «Nuova voce», e non c'è niente da esportare
+        TransferMenu(canExport = false, onImport = actions.onImport, onExport = actions.onExport)
+        IconButton(onClick = actions.onSections) {
             Icon(painterResource(R.drawable.ic_folder), contentDescription = stringResource(R.string.sections_manage))
         }
-        IconButton(onClick = onSettings) {
+        IconButton(onClick = actions.onSettings) {
             Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.action_settings))
         }
     }

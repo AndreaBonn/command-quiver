@@ -58,6 +58,9 @@ interface UiTexts {
 
     /** Stringa con segnaposto `%1$s`; un'implementazione senza formattazione può ignorare gli argomenti. */
     fun string(id: Int, vararg args: Any): String = string(id)
+
+    /** Plurale [id] con [count] come quantità e come unico argomento. */
+    fun plural(id: Int, count: Int): String = string(id)
     fun syncPushed(count: Int): String
     fun newFromPc(count: Int): String
     fun failure(error: Throwable): String
@@ -71,6 +74,8 @@ internal class AndroidUiTexts(private val localized: () -> Context) : UiTexts {
     override fun string(id: Int): String = localized().getString(id)
 
     override fun string(id: Int, vararg args: Any): String = localized().getString(id, *args)
+
+    override fun plural(id: Int, count: Int): String = localized().resources.getQuantityString(id, count, count)
 
     override fun syncPushed(count: Int): String = localized().resources.getQuantityString(R.plurals.sync_pushed, count, count)
 

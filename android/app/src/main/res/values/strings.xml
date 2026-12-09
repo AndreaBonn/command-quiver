@@ -177,4 +177,21 @@
     <string name="sort_personal">Personale</string>
     <string name="action_move_up_entry">Sposta su %1$s</string>
     <string name="action_move_down_entry">Sposta giù %1$s</string>
+    <string name="action_more">Altre azioni</string>
+    <string name="menu_import">Importa voci…</string>
+    <string name="menu_export">Esporta voci…</string>
+    <plurals name="import_done">
+        <item quantity="one">Importata %1$d voce</item>
+        <item quantity="other">Importate %1$d voci</item>
+    </plurals>
+    <plurals name="export_done">
+        <item quantity="one">Esportata %1$d voce</item>
+        <item quantity="other">Esportate %1$d voci</item>
+    </plurals>
+    <string name="import_error_invalid_json">Il file non è un JSON valido</string>
+    <string name="import_error_unknown_format">Il file non è un export di Command Quiver</string>
+    <string name="import_error_not_a_list">Il file non contiene un elenco di voci</string>
+    <string name="import_error_no_entries">Il file non contiene voci con nome e contenuto</string>
+    <string name="import_error_read">Impossibile leggere il file</string>
+    <string name="export_error">Impossibile scrivere il file</string>
 </resources>

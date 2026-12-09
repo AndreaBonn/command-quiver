@@ -3,11 +3,13 @@ package com.github.commandquiver.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
@@ -33,17 +35,28 @@ import com.github.commandquiver.android.ui.SectionsScreen
 import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
 import com.github.commandquiver.android.ui.SettingsViewModel
+import java.io.IOException
 
 private enum class Screen { LIBRARY, EDITOR, SETTINGS, SECTIONS }
 
 private const val UI_PREFS = "ui"
 private const val KEY_HAS_COPIED = "has_copied"
+private const val JSON_MIME = "application/json"
+private const val EXPORT_FILE_NAME = "command-quiver-export.json"
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
     private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.factory(application) }
     private val orderViewModel: OrderViewModel by viewModels { OrderViewModel.factory(application) }
+
+    // Il selettore di sistema: un risultato nullo è «annulla» e non dice niente all'utente
+    private val pickImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importFrom { readText(uri) }
+    }
+    private val pickExport = registerForActivityResult(ActivityResultContracts.CreateDocument(JSON_MIME)) { uri ->
+        if (uri != null) viewModel.exportTo { writeText(uri, it) }
+    }
 
     // L'aiuto «tocca una voce per copiarla» serve finché l'utente non ha mai copiato
     private var hasCopied by mutableStateOf(false)
@@ -98,6 +111,8 @@ class MainActivity : ComponentActivity() {
                         screen = Screen.SETTINGS
                     },
                     onSections = { screen = Screen.SECTIONS },
+                    onImport = { pickImport.launch(arrayOf(JSON_MIME)) },
+                    onExport = { pickExport.launch(EXPORT_FILE_NAME) },
                     onDemo = viewModel::showDemo,
                     onMessageShown = viewModel::consumeMessage,
                     onEdit = openEditEditor,
@@ -167,6 +182,15 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (!isChangingConfigurations) viewModel.flushPendingDelete()
         super.onStop()
+    }
+
+    // Chiamati da una coroutine su IO: un flusso che non si apre è un errore di I/O, non un file vuoto
+    private fun readText(uri: Uri): String =
+        (contentResolver.openInputStream(uri) ?: throw IOException("flusso non disponibile")).bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+    private fun writeText(uri: Uri, text: String) {
+        (contentResolver.openOutputStream(uri, "wt") ?: throw IOException("flusso non disponibile"))
+            .bufferedWriter(Charsets.UTF_8).use { it.write(text) }
     }
 
     private fun changeLanguage(language: String) {
