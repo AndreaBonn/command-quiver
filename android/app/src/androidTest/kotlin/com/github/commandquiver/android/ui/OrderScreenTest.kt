@@ -8,7 +8,9 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.center
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
@@ -35,12 +37,13 @@ class OrderScreenTest {
         query: String = "",
         onSort: (SortMode) -> Unit = {},
         onMove: (List<String>, String, Boolean) -> Unit = { _, _, _ -> },
+        onDragTo: (List<String>, String, Int) -> Unit = { _, _, _ -> },
     ) = compose.setItalianContent {
         LibraryScreen(
             state = LibraryUiState(loaded = true, library = library, query = query),
             actions = LibraryActions(
                 onQuery = {}, onSection = {}, onSync = {}, onCopy = {}, onNewEntry = {}, onNewEntryWith = {},
-                onSettings = {}, onDemo = {}, onMessageShown = {}, onSort = onSort, onMove = onMove,
+                onSettings = {}, onDemo = {}, onMessageShown = {}, onSort = onSort, onMove = onMove, onDragTo = onDragTo,
             ),
             showCopyHint = false,
             order = OrderState(sort = sort, positions = mapOf("a" to 0, "b" to 1, "c" to 2)),
@@ -87,5 +90,33 @@ class OrderScreenTest {
         compose.onNode(hasText("Z-A") and isSelected()).assertDoesNotExist()
         compose.onNodeWithText("Più recenti").performClick()
         assertEquals(SortMode.RECENT, chosen)
+    }
+
+    @Test
+    fun longPressAndDrag_thirdCardToTop_reportsTargetRow() {
+        var seen: Triple<List<String>, String, Int>? = null
+        show(SortMode.PERSONAL, onDragTo = { visible, uuid, target -> seen = Triple(visible, uuid, target) })
+        compose.onNodeWithText("Gamma").performTouchInput {
+            down(center)
+            advanceEventTime(800)
+            moveBy(androidx.compose.ui.geometry.Offset(0f, -2 * height.toFloat()), delayMillis = 500)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(Triple(listOf("a", "b", "c"), "c", 0), seen)
+    }
+
+    @Test
+    fun dragIsOffOutsidePersonalOrder() {
+        var called = false
+        show(SortMode.NAME_ASC, onDragTo = { _, _, _ -> called = true })
+        compose.onNodeWithText("Gamma").performTouchInput {
+            down(center)
+            advanceEventTime(800)
+            moveBy(androidx.compose.ui.geometry.Offset(0f, -2 * height.toFloat()), delayMillis = 500)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(false, called)
     }
 }

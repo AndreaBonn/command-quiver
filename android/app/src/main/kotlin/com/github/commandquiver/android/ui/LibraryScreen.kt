@@ -44,6 +44,8 @@ import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.LibraryFilter
 import com.github.commandquiver.android.core.LibraryOverview
 import com.github.commandquiver.android.core.SortMode
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlinx.coroutines.delay
 
 private const val SLOW_SYNC_MS = 15_000L
@@ -66,6 +68,8 @@ data class LibraryActions(
     val onSort: (SortMode) -> Unit = {},
     /** Sposta [uuid] di un posto dentro la lista mostrata [visible]. */
     val onMove: (visible: List<String>, uuid: String, up: Boolean) -> Unit = { _, _, _ -> },
+    /** Fine del trascinamento: porta [uuid] sulla riga [targetIndex] della lista mostrata [visible]. */
+    val onDragTo: (visible: List<String>, uuid: String, targetIndex: Int) -> Unit = { _, _, _ -> },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,6 +187,11 @@ private fun LibraryContent(state: LibraryUiState, order: OrderState, actions: Li
     // Sposta su/giù solo in ordine personale, senza ricerca (la lista filtrata non è l'ordine vero) e non sugli esempi
     val canReorder = personal && state.query.isBlank() && !state.showingDemo
     val visibleUuids = visible.map { it.uuid }
+    // Durante il trascinamento la lista si riordina qui; l'ordine vero si salva solo al rilascio
+    var dragged by remember(visible) { mutableStateOf(visible) }
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        dragged = dragged.toMutableList().apply { add(to.index, removeAt(from.index)) }
+    }
     // La lista tiene la posizione per chiave: la voce appena creata entrerebbe in cima ma fuori schermo.
     // Si scorre quando compare davvero in testa, cioè dopo il ricaricamento che segue il salvataggio
     val pinnedOnTop = state.pinnedUuid != null && visible.firstOrNull()?.uuid == state.pinnedUuid
@@ -201,27 +210,36 @@ private fun LibraryContent(state: LibraryUiState, order: OrderState, actions: Li
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            itemsIndexed(visible, key = { _, entry -> entry.uuid }) { index, entry ->
-                EntryCard(
-                    entry = entry,
-                    info = EntryCardInfo(
-                        // Dentro una sezione filtrata il nome della sezione ripeterebbe il filtro
-                        sectionName = if (state.sectionUuid == null) LibraryFilter.sectionName(state.library, entry.sectionUuid) else "",
-                        pending = entry.uuid in state.pending,
-                        pinned = entry.uuid == state.pinnedUuid,
-                        copied = entry.uuid == state.copiedUuid,
-                        canMoveUp = canReorder && index > 0,
-                        canMoveDown = canReorder && index < visible.lastIndex,
-                    ),
-                    actions = EntryCardActions(
-                        onCopy = { actions.onCopy(entry) },
-                        onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) },
-                        onEdit = { actions.onEdit(entry) },
-                        onDelete = { actions.onDelete(entry) },
-                        onMoveUp = { actions.onMove(visibleUuids, entry.uuid, true) },
-                        onMoveDown = { actions.onMove(visibleUuids, entry.uuid, false) },
-                    ),
-                )
+            itemsIndexed(dragged, key = { _, entry -> entry.uuid }) { index, entry ->
+                ReorderableItem(reorderState, key = entry.uuid) {
+                    EntryCard(
+                        modifier = Modifier.longPressDraggableHandle(
+                            enabled = canReorder,
+                            onDragStopped = {
+                                val target = dragged.indexOfFirst { it.uuid == entry.uuid }
+                                actions.onDragTo(visibleUuids, entry.uuid, target)
+                            },
+                        ),
+                        entry = entry,
+                        info = EntryCardInfo(
+                            // Dentro una sezione filtrata il nome della sezione ripeterebbe il filtro
+                            sectionName = if (state.sectionUuid == null) LibraryFilter.sectionName(state.library, entry.sectionUuid) else "",
+                            pending = entry.uuid in state.pending,
+                            pinned = entry.uuid == state.pinnedUuid,
+                            copied = entry.uuid == state.copiedUuid,
+                            canMoveUp = canReorder && index > 0,
+                            canMoveDown = canReorder && index < dragged.lastIndex,
+                        ),
+                        actions = EntryCardActions(
+                            onCopy = { actions.onCopy(entry) },
+                            onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) },
+                            onEdit = { actions.onEdit(entry) },
+                            onDelete = { actions.onDelete(entry) },
+                            onMoveUp = { actions.onMove(visibleUuids, entry.uuid, true) },
+                            onMoveDown = { actions.onMove(visibleUuids, entry.uuid, false) },
+                        ),
+                    )
+                }
             }
         }
     }

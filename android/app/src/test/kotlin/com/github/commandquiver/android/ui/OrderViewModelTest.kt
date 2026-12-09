@@ -65,6 +65,25 @@ class OrderViewModelTest {
     }
 
     @Test
+    fun moveEntryTo_writesOrderAndReloadsInNewInstance() {
+        val vm = viewModel()
+
+        vm.moveEntryTo(visible = listOf("a", "b", "c"), uuid = "c", targetIndex = 0)
+
+        assertEquals(mapOf("c" to 0, "a" to 1, "b" to 2), store.readOrder())
+        assertEquals(store.readOrder(), viewModel().state.value.positions)
+    }
+
+    @Test
+    fun moveEntryTo_sameRow_changesNothing() {
+        val vm = viewModel()
+
+        vm.moveEntryTo(visible = listOf("a", "b"), uuid = "a", targetIndex = 0)
+
+        assertEquals(emptyMap<String, Int>(), store.readOrder())
+    }
+
+    @Test
     fun savedOrder_isLoadedAtStart() {
         store.writeOrder(mapOf("x" to 3))
 

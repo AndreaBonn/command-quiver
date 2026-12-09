@@ -53,7 +53,17 @@ class OrderViewModel(
     /** Sposta [uuid] di un posto nella lista mostrata [visible]; al bordo non fa niente. */
     fun moveEntry(visible: List<String>, uuid: String, up: Boolean) {
         val moved = Reordering.moveStep(visible = visible, positions = _state.value.positions, uuid = uuid, up = up) ?: return
-        _state.update { it.copy(positions = moved) }
+        save(moved)
+    }
+
+    /** Porta [uuid] sulla riga [targetIndex] di [visible] (fine del trascinamento); se non si muove non fa niente. */
+    fun moveEntryTo(visible: List<String>, uuid: String, targetIndex: Int) {
+        val moved = Reordering.moveTo(visible = visible, positions = _state.value.positions, uuid = uuid, targetIndex = targetIndex) ?: return
+        save(moved)
+    }
+
+    private fun save(positions: Map<String, Int>) {
+        _state.update { it.copy(positions = positions) }
         // Si scrive sempre l'ultimo stato: due scritture che si accavallano non possono lasciare il file vecchio
         viewModelScope.launch(io) {
             writeMutex.withLock { store.writeOrder(_state.value.positions) }

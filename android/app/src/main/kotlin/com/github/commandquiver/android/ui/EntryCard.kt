@@ -70,7 +70,7 @@ data class EntryCardActions(
 
 /** Voce della lista: il tocco la copia, «Mostra tutto» la apre per leggerla intera. */
 @Composable
-fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions) {
+fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions, modifier: Modifier = Modifier) {
     val copyLabel = stringResource(R.string.action_copy)
     val border = if (info.pinned) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary)
@@ -80,7 +80,7 @@ fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = border,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "$copyLabel ${entry.name}", onClick = actions.onCopy),
+        modifier = modifier.fillMaxWidth().clickable(onClickLabel = "$copyLabel ${entry.name}", onClick = actions.onCopy),
     ) {
         Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

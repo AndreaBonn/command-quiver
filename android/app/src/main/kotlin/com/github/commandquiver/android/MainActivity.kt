@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                     onUndoDelete = viewModel::undoDelete,
                     onSort = orderViewModel::setSort,
                     onMove = { visible, uuid, up -> orderViewModel.moveEntry(visible = visible, uuid = uuid, up = up) },
+                    onDragTo = { visible, uuid, target -> orderViewModel.moveEntryTo(visible = visible, uuid = uuid, targetIndex = target) },
                 ),
                 showCopyHint = !hasCopied,
                 order = order,

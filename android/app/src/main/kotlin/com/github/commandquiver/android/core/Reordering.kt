@@ -39,6 +39,17 @@ object Reordering {
         val index = visible.indexOf(uuid)
         val targetIndex = if (up) index - 1 else index + 1
         if (index < 0 || targetIndex !in visible.indices) return null
+        return moveTo(visible = visible, positions = positions, uuid = uuid, targetIndex = targetIndex)
+    }
+
+    /**
+     * Ordine personale dopo aver portato [uuid] sulla riga [targetIndex] della lista mostrata [visible] (il
+     * trascinamento), o null se non si muove o gli indici non tornano. Stesse regole di [moveStep] per le voci
+     * senza posizione; restituisce le posizioni complete, pronte da salvare.
+     */
+    fun moveTo(visible: List<String>, positions: Map<String, Int>, uuid: String, targetIndex: Int): Map<String, Int>? {
+        val index = visible.indexOf(uuid)
+        if (index < 0 || targetIndex !in visible.indices || targetIndex == index) return null
         var next = (positions.values.maxOrNull() ?: -1) + 1
         val rows = visible.map { it to (positions[it] ?: next++) }
         return positions + rows.toMap() + reorderPositions(rows = rows, movedUuid = uuid, targetUuid = visible[targetIndex])
