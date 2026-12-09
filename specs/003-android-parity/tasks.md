@@ -283,7 +283,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: test JVM: stream oltre il limite → errore di lettura localizzato, nessuna scrittura; rosso prima
 - [x] B14 L'export include la voce ancora nella finestra di Annulla (CR-D14) | dip: B13
   verify: test JVM: elimina, esporta subito, la voce non è nel file; rosso prima
-- [ ] B15 Una scrittura di sezione in corso durante una rotazione chiama la callback della composizione vecchia: il dialog nuovo resta aperto e un secondo Salva dà "duplicato" (CR-D16, da riprodurre) | dip: B14
+- [x] B15 Una scrittura di sezione in corso durante una rotazione chiama la callback della composizione vecchia: il dialog nuovo resta aperto e un secondo Salva dà "duplicato" (CR-D16, da riprodurre). Non riprodotto: test strumentale con recreate in due ordini, il dialog si chiude in entrambi; tenuto come guardia (`SectionDialogRecreateTest`) | dip: B14
   verify: test strumentale con recreate durante il salvataggio, o dichiarato non riproducibile con l'evidenza
 - [ ] B16 Limiti dimensionali sul codice nuovo: classe `LibraryViewModel` oltre 200 righe, `LibraryContent` e `SectionsScreen` oltre 30 righe per funzione (CR-D15) | dip: B15
   verify: conteggi sotto soglia, suite JVM e strumentale verdi con lo stesso numero di test
