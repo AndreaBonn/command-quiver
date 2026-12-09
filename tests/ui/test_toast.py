@@ -91,6 +91,26 @@ def test_new_message_restarts_the_timer(toast) -> None:
 
 
 @requires_display
+def test_dismiss_action_hides_the_undo_and_shows_the_queued_message(toast) -> None:
+    toast.show_message("Eliminata: A", action_label="Annulla", on_action=MagicMock())
+    toast.show_message("Copiato: B")
+
+    toast.dismiss_action()
+
+    assert toast.message == "Copiato: B"
+    assert not toast._action.get_visible()
+
+
+@requires_display
+def test_dismiss_action_leaves_a_plain_message_alone(toast) -> None:
+    toast.show_message("Copiato: B")
+
+    toast.dismiss_action()
+
+    assert toast.message == "Copiato: B"
+
+
+@requires_display
 def test_second_message_hides_after_its_own_timeout(toast) -> None:
     """Positivo appaiato: il secondo messaggio sparisce comunque alla sua scadenza."""
     toast.show_message("Copiato: A", timeout_ms=5000)

@@ -92,6 +92,26 @@ class TestDelete:
         assert message.kwargs["timeout_ms"] == 5000
         assert harness.controller.pending_entry.id == entry_id
 
+    def test_undo_window_expiry_withdraws_the_undo_button(self, harness) -> None:
+        # Walk M2: delete_A -> pending_timeout lasciava "Annulla" su una voce già cancellata
+        entry_id = harness.add("Log")
+        harness.controller.delete(entry_id)
+
+        harness.controller.pending_delete._on_timeout()
+
+        assert harness.entries.get_by_id(entry_id) is None
+        harness.view.toast.dismiss_action.assert_called_once_with()
+
+    def test_new_delete_replaces_the_undo_without_withdrawing_it(self, harness) -> None:
+        # Positivo appaiato: confermare la prima perché ne arriva una seconda non toglie l'Annulla
+        first, second = harness.add("Log"), harness.add("Df")
+        harness.controller.delete(first)
+
+        harness.controller.delete(second)
+
+        harness.view.toast.dismiss_action.assert_not_called()
+        assert harness.view.toast.show_message.call_args.args == ("Eliminata: Df",)
+
 
 @requires_display
 class TestReorder:

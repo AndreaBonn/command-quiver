@@ -42,7 +42,10 @@ class LibraryController:
         self._entries = entry_repo
         self._sections = section_repo
         self._view = view
-        self.pending_delete = PendingDeletion(on_commit=self.commit_delete)
+        # Scaduta la finestra, "Annulla" non annullerebbe più niente: si ritira dall'avviso
+        self.pending_delete = PendingDeletion(
+            on_commit=self.commit_delete, on_expire=view.toast.dismiss_action
+        )
         self.pending_entry: Entry | None = None
 
     def open_editor(self, entry: Entry | None, initial_section_id: int | None) -> None:

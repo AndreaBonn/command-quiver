@@ -18,8 +18,12 @@ UNDO_WINDOW_MS = 5000
 class PendingDeletion:
     """Al massimo una cancellazione in attesa; una nuova conferma subito la precedente."""
 
-    def __init__(self, on_commit: Callable[[int], None]) -> None:
+    def __init__(
+        self, on_commit: Callable[[int], None], on_expire: Callable[[], None] | None = None
+    ) -> None:
         self._on_commit = on_commit
+        # Solo alla scadenza della finestra: chi mostra "Annulla" deve ritirarlo
+        self._on_expire = on_expire
         self._entry_id: int | None = None
         self._timeout_id = 0
 
@@ -49,6 +53,8 @@ class PendingDeletion:
     def _on_timeout(self) -> bool:
         self._timeout_id = 0
         self._commit()
+        if self._on_expire is not None:
+            self._on_expire()
         return GLib.SOURCE_REMOVE
 
     def _commit(self) -> None:

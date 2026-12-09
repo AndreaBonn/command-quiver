@@ -102,6 +102,14 @@ class ToastOverlay(Gtk.Overlay):
         if queued:
             self.show_message(queued)
 
+    def dismiss_action(self) -> None:
+        """Ritira l'avviso con azione ancora visibile (es. "Annulla" non più valido)."""
+        if self._on_action is None:
+            return
+        if self._timeout_id:
+            GLib.source_remove(self._timeout_id)
+        self._hide()
+
     def cancel(self) -> None:
         """Annulla il timer pendente (prima di distruggere la finestra)."""
         if self._timeout_id:
