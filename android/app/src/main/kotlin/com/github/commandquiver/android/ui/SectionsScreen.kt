@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,88 +47,128 @@ data class SectionsActions(
     val onBack: () -> Unit,
 )
 
+/** Quale dialog è aperto e l'ultimo errore da mostrare; gli stati li possiede lo schermo (i dialog sopravvivono alla rotazione). */
+private class SectionsDialogState(
+    addingState: MutableState<Boolean>,
+    renamingState: MutableState<String?>,
+    deletingState: MutableState<String?>,
+    failureState: MutableState<String?>,
+) {
+    var adding by addingState
+    var renamingUuid by renamingState
+    var deletingUuid by deletingState
+    var failure by failureState
+}
+
 /** Elenco delle sezioni con aggiungi, rinomina ed elimina (la predefinita non si elimina). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SectionsScreen(library: Library, actions: SectionsActions) {
     // Lo stato dei dialog sopravvive alla rotazione: si salvano solo gli uuid, i dati vengono dalla libreria
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var renamingUuid by rememberSaveable { mutableStateOf<String?>(null) }
-    var deletingUuid by rememberSaveable { mutableStateOf<String?>(null) }
+    val dialogs = SectionsDialogState(
+        addingState = rememberSaveable { mutableStateOf(false) },
+        renamingState = rememberSaveable { mutableStateOf<String?>(null) },
+        deletingState = rememberSaveable { mutableStateOf<String?>(null) },
+        failureState = remember { mutableStateOf<String?>(null) },
+    )
     val snackbar = remember { SnackbarHostState() }
-    var failure by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(failure) {
-        failure?.let {
-            snackbar.showSnackbar(it)
-            failure = null
-        }
-    }
+    FailureSnackbar(dialogs = dialogs, snackbar = snackbar)
     val counts = remember(library) { LibraryOverview.sectionCounts(library) }
     val sections = remember(library) { library.sections.sortedBy { it.position } }
-    val defaultName = sections.firstOrNull { it.isDefault }?.name.orEmpty()
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.sections_title)) },
-                navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { adding = true },
-                modifier = Modifier.testTag("section_add"),
-                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                text = { Text(stringResource(R.string.section_add)) },
-            )
-        },
+        topBar = { SectionsTopBar(onBack = actions.onBack) },
+        floatingActionButton = { AddSectionButton(onClick = { dialogs.adding = true }) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 96.dp),
-            modifier = Modifier.padding(padding),
-        ) {
-            items(sections, key = { it.uuid }) { section ->
-                SectionRow(
-                    section = section,
-                    count = counts[section.uuid] ?: 0,
-                    onRename = { renamingUuid = section.uuid },
-                    onDelete = { deletingUuid = section.uuid },
-                )
-            }
+        SectionsList(sections = sections, counts = counts, dialogs = dialogs, padding = padding)
+    }
+    SectionsDialogs(sections = sections, counts = counts, actions = actions, dialogs = dialogs)
+}
+
+@Composable
+private fun FailureSnackbar(dialogs: SectionsDialogState, snackbar: SnackbarHostState) {
+    LaunchedEffect(dialogs.failure) {
+        dialogs.failure?.let {
+            snackbar.showSnackbar(it)
+            dialogs.failure = null
         }
     }
-    if (adding) {
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SectionsTopBar(onBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(stringResource(R.string.sections_title)) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.action_back))
+            }
+        },
+    )
+}
+
+@Composable
+private fun AddSectionButton(onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        modifier = Modifier.testTag("section_add"),
+        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+        text = { Text(stringResource(R.string.section_add)) },
+    )
+}
+
+@Composable
+private fun SectionsList(sections: List<Section>, counts: Map<String, Int>, dialogs: SectionsDialogState, padding: PaddingValues) {
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 96.dp),
+        modifier = Modifier.padding(padding),
+    ) {
+        items(sections, key = { it.uuid }) { section ->
+            SectionRow(
+                section = section,
+                count = counts[section.uuid] ?: 0,
+                onRename = { dialogs.renamingUuid = section.uuid },
+                onDelete = { dialogs.deletingUuid = section.uuid },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionsDialogs(sections: List<Section>, counts: Map<String, Int>, actions: SectionsActions, dialogs: SectionsDialogState) {
+    if (dialogs.adding) {
         SectionNameDialog(
             title = stringResource(R.string.section_add),
             initial = "",
             onSubmit = { name, done -> actions.onCreate(name, done) },
-            onDismiss = { adding = false },
+            onDismiss = { dialogs.adding = false },
         )
     }
-    sections.firstOrNull { it.uuid == renamingUuid }?.let { section ->
+    sections.firstOrNull { it.uuid == dialogs.renamingUuid }?.let { section ->
         SectionNameDialog(
             title = stringResource(R.string.section_rename_title),
             initial = section.name,
             onSubmit = { name, done -> actions.onRename(section.uuid, name, done) },
-            onDismiss = { renamingUuid = null },
+            onDismiss = { dialogs.renamingUuid = null },
         )
     }
-    sections.firstOrNull { it.uuid == deletingUuid }?.let { section ->
-        SectionDeleteDialog(
-            name = section.name,
-            entryCount = counts[section.uuid] ?: 0,
-            defaultName = defaultName,
-            onConfirm = {
-                deletingUuid = null
-                actions.onDelete(section.uuid) { error -> failure = error }
-            },
-            onDismiss = { deletingUuid = null },
-        )
+    sections.firstOrNull { it.uuid == dialogs.deletingUuid }?.let { section ->
+        DeleteSectionDialog(section = section, sections = sections, counts = counts, actions = actions, dialogs = dialogs)
     }
+}
+
+@Composable
+private fun DeleteSectionDialog(section: Section, sections: List<Section>, counts: Map<String, Int>, actions: SectionsActions, dialogs: SectionsDialogState) {
+    SectionDeleteDialog(
+        name = section.name,
+        entryCount = counts[section.uuid] ?: 0,
+        defaultName = sections.firstOrNull { it.isDefault }?.name.orEmpty(),
+        onConfirm = {
+            dialogs.deletingUuid = null
+            actions.onDelete(section.uuid) { error -> dialogs.failure = error }
+        },
+        onDismiss = { dialogs.deletingUuid = null },
+    )
 }
 
 @Composable

@@ -8,14 +8,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.DemoLibrary
-import com.github.commandquiver.android.core.Library
-import com.github.commandquiver.android.settings.UiPrefs
-import com.github.commandquiver.android.settings.currentLanguage
-import com.github.commandquiver.android.settings.localizedContext
 import com.github.commandquiver.android.core.EntryDraft
-import com.github.commandquiver.android.sync.FileStore
 import com.github.commandquiver.android.sync.VaultRepository
-import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,11 +38,14 @@ class LibraryViewModel(
     private var resyncRequested = false
     private val reloadMutex = Mutex()
     private var copiedJob: Job? = null
-    private var undoJob: Job? = null
-
-    // Eliminazioni confermate ma non ancora scritte: un reload nel mezzo non deve far riapparire la voce
-    private val committing = mutableSetOf<String>()
     private val transfer = LibraryTransfer(repository = repository, texts = texts)
+    private val pendingDeletion: PendingDeletion = PendingDeletion(
+        scope = viewModelScope, state = _state, repository = repository, texts = texts,
+        reload = { reload() }, reloadAndSync = { reloadAndSync() },
+    )
+    private val sectionEditor: SectionEditor = SectionEditor(
+        scope = viewModelScope, repository = repository, texts = texts, io = io, reloadAndSync = { reloadAndSync() },
+    )
 
     init {
         viewModelScope.launch {
@@ -115,7 +112,7 @@ class LibraryViewModel(
                 text = result.fold(
                     onSuccess = { outcome ->
                         pushed += outcome.pushed
-                        syncDoneMessage(pushed = pushed, local = local, manual = manual)
+                        _state.value.syncDoneMessage(texts = texts, pushed = pushed, local = local, manual = manual)
                     },
                     onFailure = { failure(it) },
                 )
@@ -159,34 +156,22 @@ class LibraryViewModel(
 
     /** Crea una sezione; [onError] porta il messaggio localizzato (nome vuoto o duplicato) e non scrive nulla. */
     fun createSection(name: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
-        editSections(onSaved = onSaved, onError = onError) { repository.createSection(name) }
+        sectionEditor.create(name, onSaved, onError)
 
     /** Rinomina la sezione [uuid]; stessi errori di [createSection]. */
     fun renameSection(uuid: String, name: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
-        editSections(onSaved = onSaved, onError = onError) { repository.renameSection(uuid, name) }
+        sectionEditor.rename(uuid, name, onSaved, onError)
 
     /** Elimina la sezione [uuid]; la predefinita è rifiutata con un messaggio. */
     fun deleteSection(uuid: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
-        editSections(onSaved = onSaved, onError = onError) { repository.deleteSection(uuid) }
-
-    // Scrittura, ricarica e sync dopo ogni modifica riuscita alle sezioni, come per le voci
-    private fun editSections(onSaved: () -> Unit, onError: (String) -> Unit, write: () -> Unit) {
-        viewModelScope.launch {
-            attempt { write() }
-                .onFailure { onError(sectionFailureMessage(texts, it)) }
-                .onSuccess {
-                    onSaved()
-                    reload()
-                    if (_state.value.configured) sync(manual = false)
-                }
-        }
-    }
+        sectionEditor.delete(uuid, onSaved, onError)
 
     /** Importa le voci di un file di export; [read] gira su IO. Dopo l'import riuscito ricarica e sincronizza. */
-    fun importFrom(read: () -> String) = transferred({ transfer.import(read) }) { reload(); if (_state.value.configured) sync(manual = false) }
+    fun importFrom(read: () -> String) = transferred({ transfer.import(read) }) { reloadAndSync() }
 
     /** Scrive la libreria nel formato di export; [write] riceve il testo e gira su IO. */
     fun exportTo(write: (String) -> Unit) = setOfNotNull(_state.value.pendingDeleteUuid).let { hidden -> transferred({ transfer.export(hidden, write) }) {} }
+
     private fun transferred(run: () -> TransferResult, afterChange: suspend () -> Unit) {
         viewModelScope.launch {
             val result = withContext(io) { run() }
@@ -196,81 +181,29 @@ class LibraryViewModel(
     }
 
     /** Nasconde subito la voce; si cancella davvero dopo [UNDO_WINDOW_MS], salvo [undoDelete]. */
-    fun requestDelete(uuid: String) {
-        if (_state.value.showingDemo) return
-        flushPendingDelete()
-        _state.update { it.copy(pendingDeleteUuid = uuid, library = it.library.without(setOf(uuid))) }
-        undoJob = viewModelScope.launch {
-            delay(UNDO_WINDOW_MS)
-            flushPendingDelete()
-        }
-    }
+    fun requestDelete(uuid: String) = pendingDeletion.request(uuid)
 
     /** La voce in attesa torna in lista e non viene mai cancellata. */
-    fun undoDelete() {
-        if (_state.value.pendingDeleteUuid == null) return
-        undoJob?.cancel()
-        _state.update { it.copy(pendingDeleteUuid = null) }
-        viewModelScope.launch { reload() }
-    }
+    fun undoDelete() = pendingDeletion.undo()
 
     /** Rende definitiva subito la cancellazione in attesa (nuova eliminazione, `onStop`). */
-    fun flushPendingDelete() {
-        val uuid = _state.value.pendingDeleteUuid ?: return
-        undoJob?.cancel()
-        committing += uuid
-        _state.update { it.copy(pendingDeleteUuid = null) }
-        // Scrittura locale sincrona (un file piccolo): da `onStop` il processo può morire prima che parta una
-        // coroutine, e la cancellazione andrebbe persa. Solo reload e sync restano asincroni
-        val deleteError = try {
-            repository.deleteEntry(uuid)
-            null
-        } catch (error: Exception) {
-            error
-        }
-        deleteError?.let { error -> _state.update { it.copy(message = failure(error)) } }
-        viewModelScope.launch {
-            committing -= uuid
-            reload()
-            if (_state.value.configured) sync(manual = false)
-        }
+    fun flushPendingDelete() = pendingDeletion.flush()
+
+    private suspend fun reloadAndSync() {
+        reload()
+        if (_state.value.configured) sync(manual = false)
     }
 
     // Serializzato: due reload paralleli (sync e nuova voce) potevano pubblicare per ultimo lo snapshot vecchio
     private suspend fun reload() = reloadMutex.withLock {
         attempt { Snapshot(repository.library(), repository.pendingUuids(), settings.load() != null, repository.lastSyncAt()) }
-            .onSuccess { snap ->
-                _state.update { current ->
-                    // Gli esempi restano solo finché non c'è niente di vero da mostrare al loro posto
-                    val demo = current.showingDemo && !snap.configured && snap.library.entries.isEmpty()
-                    val library = if (demo) DemoLibrary.library else snap.library.without(committing + setOfNotNull(current.pendingDeleteUuid))
-                    // Una sezione cancellata sul PC non resta come filtro che svuota la lista
-                    val section = current.sectionUuid?.takeIf { uuid -> library.sections.any { it.uuid == uuid } }
-                    current.copy(
-                        loaded = true, library = library, pending = snap.pending, configured = snap.configured,
-                        lastSyncAt = snap.lastSyncAt, loadError = null, sectionUuid = section, showingDemo = demo,
-                    )
-                }
-            }.onFailure { error ->
+            .onSuccess { snap -> _state.update { it.withSnapshot(snap, hidden = pendingDeletion.hidden(it)) } }
+            .onFailure { error ->
                 _state.update { it.copy(loaded = true, loadError = failure(error)) }
             }
     }
 
     private suspend fun <T> attempt(block: () -> T): Result<T> = attemptOn(io, block)
-
-    /** Avviso solo con un esito da dire: voci inviate, voci arrivate, o la conferma chiesta a mano. */
-    private fun syncDoneMessage(pushed: Int, local: Set<String>, manual: Boolean): String? {
-        val current = _state.value
-        val arrived = current.library.entries.count { it.uuid !in local && it.uuid !in current.pending }
-        return when {
-            pushed > 0 -> texts.syncPushed(pushed)
-            arrived > 0 -> texts.newFromPc(arrived)
-            manual -> string(R.string.sync_up_to_date)
-            else -> null
-        }
-    }
-
-    private data class Snapshot(val library: Library, val pending: Set<String>, val configured: Boolean, val lastSyncAt: String?)
 
     private fun failure(error: Throwable): String = texts.failure(error)
 
@@ -279,21 +212,7 @@ class LibraryViewModel(
     companion object {
         /** Costruzione di produzione: file, Keystore e rete veri. */
         fun factory(app: Application): ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(app) }
-        }
-
-        private fun create(app: Application): LibraryViewModel {
-            val settings = SettingsViewModel.productionSettings(app)
-            val repository = VaultRepository(
-                store = FileStore(File(app.filesDir, "vault")),
-                connect = { settings.load()?.let { SettingsViewModel.productionClient(it.token) } },
-                target = { settings.load()?.target },
-            )
-            return LibraryViewModel(
-                repository = repository,
-                settings = settings,
-                texts = AndroidUiTexts { localizedContext(base = app, language = UiPrefs(app).currentLanguage(app)) },
-            )
+            initializer { createLibraryViewModel(app) }
         }
     }
 }
