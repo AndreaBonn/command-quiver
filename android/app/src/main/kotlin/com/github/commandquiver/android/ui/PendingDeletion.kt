@@ -59,9 +59,16 @@ internal class PendingDeletion(
             error
         }
         deleteError?.let { error -> state.update { it.copy(message = texts.failure(error)) } }
+        // Su Main.immediate il corpo parte subito: `committing` si svuota solo dopo il reload che legge il file
+        // già scritto, altrimenti un reload partito prima della scrittura pubblicherebbe di nuovo la voce.
+        // Se la scrittura è fallita la voce c'è ancora e deve tornare in lista con questo stesso reload
         scope.launch {
-            committing -= uuid
-            reloadAndSync()
+            if (deleteError != null) committing -= uuid
+            try {
+                reloadAndSync()
+            } finally {
+                committing -= uuid
+            }
         }
     }
 }
