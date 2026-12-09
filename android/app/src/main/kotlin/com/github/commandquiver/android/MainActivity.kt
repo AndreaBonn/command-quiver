@@ -14,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
+        SideEffect { settingsViewModel.setFormVisible(screen == Screen.SETTINGS) }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
                 state = state,
@@ -173,6 +175,7 @@ class MainActivity : ComponentActivity() {
                             path = path,
                             token = token,
                             onConfigured = viewModel::onConfigured,
+                            onFailedAway = viewModel::showMessage,
                             onSaved = { screen = Screen.LIBRARY },
                         )
                     },

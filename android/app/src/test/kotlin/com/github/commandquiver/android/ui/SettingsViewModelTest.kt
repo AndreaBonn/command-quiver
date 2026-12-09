@@ -36,6 +36,9 @@ private class SvQueueDispatcher : CoroutineDispatcher() {
     }
 
     fun runNext(): Boolean = queue.removeFirstOrNull()?.also { it.run() } != null
+
+    /** Il blocco accodato per ultimo, prima di quelli arrivati prima: una risposta di rete che tarda. */
+    fun runLast(): Boolean = queue.removeLastOrNull()?.also { it.run() } != null
 }
 
 private class SvSettings(var config: SyncConfig? = null) : SettingsStore {
@@ -120,6 +123,71 @@ class SettingsViewModelTest {
     }
 
     // --- saveSettings ---
+
+    // Walk M7: open_settings -> tap_connect -> back -> open_settings spegneva "Verifica in corso" a verifica aperta
+    @Test
+    fun openSettings_duringACheck_keepsTheCheckShown() {
+        val settings = SvSettings()
+        val vm = newForm(settings)
+        settle()
+        vm.saveSettings("bonn/vault", "", FakeGitHub.TOKEN, onConfigured = {}) {}
+        scheduler.runCurrent()
+
+        vm.openSettings()
+        scheduler.runCurrent()
+        io.runLast()
+        scheduler.runCurrent()
+
+        assertTrue(vm.settingsState.value.checking)
+        settle()
+        assertFalse(vm.settingsState.value.checking)
+    }
+
+    // Walk M7: ... -> back -> open_editor -> type -> check_ok riportava alla lista dall'editor
+    @Test
+    fun saveSettings_succeedingAfterTheFormWasLeft_connectsButDoesNotNavigate() {
+        val settings = SvSettings()
+        val vm = newForm(settings)
+        settle()
+        var configured = false
+        var saved = false
+        vm.saveSettings("bonn/vault", "", FakeGitHub.TOKEN, onConfigured = { configured = true }) { saved = true }
+
+        vm.setFormVisible(false)
+        settle()
+
+        assertTrue(configured)
+        assertFalse(saved)
+    }
+
+    // Walk M7: ... -> back -> check_fail lasciava l'errore in un modulo che nessuno guardava
+    @Test
+    fun saveSettings_failingAfterTheFormWasLeft_reportsTheFailureOutside() {
+        val settings = SvSettings()
+        val vm = newForm(settings)
+        settle()
+        var away: String? = null
+        vm.saveSettings("bonn/vault", "", "token-sbagliato", onConfigured = {}, onFailedAway = { away = it }) {}
+
+        vm.setFormVisible(false)
+        settle()
+
+        assertEquals("failure:GitHubException", away)
+    }
+
+    @Test
+    fun saveSettings_failingWithTheFormOnScreen_showsTheErrorOnlyInTheForm() {
+        val settings = SvSettings()
+        val vm = newForm(settings)
+        settle()
+        var away: String? = null
+
+        vm.saveSettings("bonn/vault", "", "token-sbagliato", onConfigured = {}, onFailedAway = { away = it }) {}
+        settle()
+
+        assertNull(away)
+        assertEquals("failure:GitHubException", vm.settingsState.value.error)
+    }
 
     @Test
     fun saveSettings_invalidRepo_isRejectedWithErrorAndNothingSaved() {

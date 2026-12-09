@@ -36,6 +36,10 @@ class SettingsViewModel(
     private val _settingsState = MutableStateFlow(SettingsUiState())
     val settingsState: StateFlow<SettingsUiState> = _settingsState.asStateFlow()
 
+    // Il modulo è a schermo: la verifica (secondi di rete) può finire dopo che l'utente è andato altrove,
+    // e allora non deve spostarlo di schermata né lasciare l'errore in un modulo che nessuno guarda
+    private var formVisible = true
+
     init {
         // Anche dopo la morte del processo la schermata impostazioni riparte coi valori salvati
         viewModelScope.launch { loadSettingsForm() }
@@ -45,13 +49,26 @@ class SettingsViewModel(
         viewModelScope.launch { loadSettingsForm() }
     }
 
+    /** Chiamata dalla navigazione a ogni composizione: vero solo mentre la schermata impostazioni è aperta. */
+    fun setFormVisible(visible: Boolean) {
+        formVisible = visible
+    }
+
     fun clearSettingsError() = _settingsState.update { it.copy(error = null, errorField = null) }
 
     /**
      * Verifica repo e token su GitHub prima di salvarli. A salvataggio riuscito chiama [onConfigured]
-     * (la libreria si segna collegata e avvia il sync), poi [onSaved] per chiudere la schermata.
+     * (la libreria si segna collegata e avvia il sync), poi [onSaved] per chiudere la schermata, solo se
+     * l'utente è ancora lì. Un errore arrivato a modulo chiuso va a [onFailedAway].
      */
-    fun saveSettings(repoText: String, path: String, token: String, onConfigured: () -> Unit, onSaved: () -> Unit) {
+    fun saveSettings(
+        repoText: String,
+        path: String,
+        token: String,
+        onConfigured: () -> Unit,
+        onFailedAway: (String) -> Unit = {},
+        onSaved: () -> Unit,
+    ) {
         val repo = Presentation.parseRepoRef(repoText)
             ?: return _settingsState.update {
                 it.copy(error = texts.string(R.string.settings_repo_invalid), errorField = SettingsField.REPO)
@@ -83,7 +100,9 @@ class SettingsViewModel(
             }
             if (error == null) {
                 onConfigured()
-                onSaved()
+                if (formVisible) onSaved()
+            } else if (!formVisible) {
+                onFailedAway(error)
             }
         }
     }
@@ -94,6 +113,8 @@ class SettingsViewModel(
             repo = config?.let { "${it.owner}/${it.repo}" }.orEmpty(),
             path = config?.path ?: SyncSettings.DEFAULT_PATH,
             hasToken = config != null,
+            // Riaprire il modulo durante una verifica non la spegne: "Collega" ne avvierebbe una seconda
+            checking = _settingsState.value.checking,
         )
     }
 
