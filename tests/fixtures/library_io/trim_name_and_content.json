@@ -1,0 +1,13 @@
+{
+  "description": "Nome e contenuto perdono spazi, a capo e tab ai bordi, non dentro",
+  "input": "[{\"name\": \"  \\tNome  uno\\n \", \"content\": \"\\n  riga1\\n  riga2\\n\\n\"}]",
+  "expected": [
+    {
+      "name": "Nome  uno",
+      "content": "riga1\n  riga2",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}

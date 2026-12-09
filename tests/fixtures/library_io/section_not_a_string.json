@@ -1,0 +1,55 @@
+{
+  "description": "section_name non stringa, vuoto o assente diventa Generale",
+  "input": "[{\"name\": \"n1\", \"content\": \"c\", \"section_name\": 5}, {\"name\": \"n2\", \"content\": \"c\", \"section_name\": null}, {\"name\": \"n3\", \"content\": \"c\", \"section_name\": [\"Server\"]}, {\"name\": \"n4\", \"content\": \"c\", \"section_name\": \"\"}, {\"name\": \"n5\", \"content\": \"c\", \"section_name\": \"   \"}, {\"name\": \"n6\", \"content\": \"c\"}, {\"name\": \"n7\", \"content\": \"c\", \"section_name\": true}]",
+  "expected": [
+    {
+      "name": "n1",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "n2",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "n3",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "n4",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "n5",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "n6",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "n7",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}

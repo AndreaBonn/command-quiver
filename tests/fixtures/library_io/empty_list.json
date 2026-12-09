@@ -1,0 +1,5 @@
+{
+  "description": "Lista vuota: nessuna voce valida",
+  "input": "[]",
+  "error": "no_valid_entries"
+}

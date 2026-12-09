@@ -1,0 +1,5 @@
+{
+  "description": "Intestazione senza elenco delle voci",
+  "input": "{\"format\": \"command-quiver-export\", \"version\": 1}",
+  "error": "not_a_list"
+}

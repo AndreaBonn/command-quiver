@@ -1,0 +1,13 @@
+{
+  "description": "I tag restano com'è, spazi compresi",
+  "input": "[{\"name\": \"n\", \"content\": \"c\", \"tags\": \" a,  b \"}]",
+  "expected": [
+    {
+      "name": "n",
+      "content": "c",
+      "type": "prompt",
+      "tags": " a,  b ",
+      "section_name": "Generale"
+    }
+  ]
+}

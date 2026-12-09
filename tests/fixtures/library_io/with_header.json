@@ -1,0 +1,20 @@
+{
+  "description": "File con intestazione: voci lette nell'ordine del file",
+  "input": "{\n  \"format\": \"command-quiver-export\",\n  \"version\": 1,\n  \"entries\": [\n    {\n      \"name\": \"Log\",\n      \"content\": \"tail -f x\",\n      \"type\": \"shell\",\n      \"tags\": \"a, b\",\n      \"section_name\": \"Server\"\n    },\n    {\n      \"name\": \"Riassunto\",\n      \"content\": \"Riassumi\",\n      \"type\": \"prompt\",\n      \"tags\": \"\",\n      \"section_name\": \"Generale\"\n    }\n  ]\n}\n",
+  "expected": [
+    {
+      "name": "Log",
+      "content": "tail -f x",
+      "type": "shell",
+      "tags": "a, b",
+      "section_name": "Server"
+    },
+    {
+      "name": "Riassunto",
+      "content": "Riassumi",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}

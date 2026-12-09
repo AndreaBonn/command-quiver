@@ -1,0 +1,20 @@
+{
+  "description": "Una lista nuda di voci è accettata",
+  "input": "[\n  {\n    \"name\": \"Log\",\n    \"content\": \"tail -f x\",\n    \"type\": \"shell\",\n    \"tags\": \"a, b\",\n    \"section_name\": \"Server\"\n  },\n  {\n    \"name\": \"Riassunto\",\n    \"content\": \"Riassumi\",\n    \"type\": \"prompt\",\n    \"tags\": \"\",\n    \"section_name\": \"Generale\"\n  }\n]\n",
+  "expected": [
+    {
+      "name": "Log",
+      "content": "tail -f x",
+      "type": "shell",
+      "tags": "a, b",
+      "section_name": "Server"
+    },
+    {
+      "name": "Riassunto",
+      "content": "Riassumi",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}

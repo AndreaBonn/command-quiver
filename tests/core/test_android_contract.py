@@ -9,7 +9,14 @@ from pathlib import Path
 
 import pytest
 
+from command_quiver.core.library_io import (
+    EXPORT_FORMAT,
+    EXPORT_VERSION,
+    parse_import,
+    serialize_export,
+)
 from command_quiver.core.timestamps import parse_timestamp
+from command_quiver.db.entry_import import normalize_import_item
 from tests.core.test_sync_engine_flows import Device, FakeRemote
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "android"
@@ -277,3 +284,50 @@ def test_section_created_offline_with_a_name_the_pc_has_leaves_a_single_one(tmp_
     assert _entry_section(device, PC_ENTRY_UUID) == "Server"
     remote_names = [section["name"].lower() for section in remote.state["sections"]]
     assert remote_names.count("server") == 1
+
+
+# --- export della libreria fatto sul telefono (R16) ---
+
+EXPORT_GOLDEN = "export_from_phone.json"
+EXPORT_FIELDS = {"name", "content", "type", "tags", "section_name"}
+
+
+def _phone_export_text() -> str:
+    return (FIXTURES / EXPORT_GOLDEN).read_text(encoding="utf-8")
+
+
+def test_pc_parse_import_reads_the_phone_export_with_the_same_entries() -> None:
+    entries = parse_import(_phone_export_text())
+
+    assert [(e["name"], e["type"], e["section_name"]) for e in entries] == [
+        ("Riassunto", "prompt", "Generale"),
+        ("Log nginx", "shell", "Server"),
+        ("Orfana", "prompt", "Generale"),
+    ]
+    assert all(e["content"] == f'contenuto di {e["name"]}\n# perché "così" / ok' for e in entries)
+    assert all(e["tags"] == "uno, due" for e in entries)
+
+
+def test_phone_export_normalizes_to_the_entries_the_pc_would_import() -> None:
+    normalized = [normalize_import_item(item) for item in parse_import(_phone_export_text())]
+
+    assert all(item is not None and set(item) == EXPORT_FIELDS for item in normalized)
+
+
+def test_phone_export_has_the_desktop_header_indent_and_final_newline() -> None:
+    text = _phone_export_text()
+    payload = json.loads(text)
+
+    assert payload["format"] == EXPORT_FORMAT
+    assert payload["version"] == EXPORT_VERSION
+    assert set(payload["entries"][0]) == EXPORT_FIELDS
+    assert text.endswith("}\n")
+    assert text.startswith("{\n  ")
+
+
+def test_phone_export_text_is_what_the_pc_would_write_for_the_same_entries() -> None:
+    """Stesso testo di `serialize_export`: indentazione, accenti non escapati, a capo finale."""
+    payload = json.loads(_phone_export_text())
+
+    assert serialize_export(payload["entries"]).count("\n") == _phone_export_text().count("\n")
+    assert "perché" in _phone_export_text()

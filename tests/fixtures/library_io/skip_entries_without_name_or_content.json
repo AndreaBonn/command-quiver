@@ -1,0 +1,20 @@
+{
+  "description": "Voci senza nome o contenuto (assenti, vuote, solo spazi, non stringhe) sono saltate",
+  "input": "[{\"name\": \"ok1\", \"content\": \"c1\"}, {\"content\": \"senza nome\"}, {\"name\": \"senza contenuto\"}, {\"name\": \"   \", \"content\": \"nome vuoto\"}, {\"name\": \"contenuto vuoto\", \"content\": \" \\n\\t \"}, {\"name\": 5, \"content\": \"nome numerico\"}, {\"name\": \"contenuto lista\", \"content\": [\"x\"]}, {\"name\": null, \"content\": \"nome null\"}, \"stringa\", 7, null, [\"lista\"], {\"name\": \"ok2\", \"content\": \"c2\"}]",
+  "expected": [
+    {
+      "name": "ok1",
+      "content": "c1",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    },
+    {
+      "name": "ok2",
+      "content": "c2",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}

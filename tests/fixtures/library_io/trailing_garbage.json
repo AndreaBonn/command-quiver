@@ -1,0 +1,5 @@
+{
+  "description": "JSON seguito da altro testo non è valido",
+  "input": "[{\"name\": \"Log\", \"content\": \"tail -f x\", \"type\": \"shell\", \"tags\": \"a, b\", \"section_name\": \"Server\"}] x",
+  "error": "invalid_json"
+}

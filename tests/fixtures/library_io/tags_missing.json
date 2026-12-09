@@ -1,0 +1,13 @@
+{
+  "description": "Senza tag il campo è la stringa vuota",
+  "input": "[{\"name\": \"n\", \"content\": \"c\"}]",
+  "expected": [
+    {
+      "name": "n",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}
