@@ -107,13 +107,17 @@ object VaultEdits {
      * distinguere maiuscole, di una sezione di [remote] con uuid diverso è tolta: le sue voci passano all'uuid
      * remoto, con `updated_at` monotono. Come l'adozione dell'uuid sul desktop (B1), ma senza toccare il remoto:
      * il merge LWW lascerebbe due sezioni omonime, che il desktop rifiuta di creare.
-     * Se il remoto ha già lo stesso uuid (un giro interrotto l'ha inviata) non è un'omonima.
+     * Se il remoto ha già lo stesso uuid (un giro interrotto l'ha inviata) non è un'omonima, e non lo è
+     * nemmeno una sezione remota eliminata sul telefono (tombstone nel working): quella ricreata resta sua.
      */
     fun adoptSameNameSections(base: JSONObject, working: JSONObject, remote: JSONObject, now: String): JSONObject {
         val result = copy(working)
         val baseUuids = byUuid(base, "sections").keys
         val remoteSections = byUuid(remote, "sections")
-        val remoteByName = remoteSections.values.associateBy { nameKey(it) }
+        // Un'omonima eliminata sul telefono ha la tombstone nel working: adottarla farebbe sparire la sezione nuova
+        val deletedLocally = byUuid(working, "tombstones").keys
+        val remoteByName = remoteSections.values.filter { it.getString("uuid") !in deletedLocally }
+            .associateBy { nameKey(it) }
         val adopted = byUuid(result, "sections").filter { (uuid, section) ->
             val twin = remoteByName[nameKey(section)]
             uuid !in baseUuids && uuid !in remoteSections && twin != null

@@ -124,4 +124,22 @@ class VaultEditsAdoptionTest {
         val stamp = Timestamps.parse(entryOf(adopted, "e1").getString("updated_at"))
         assertTrue(stamp.isAfter(Timestamps.parse(future)))
     }
+
+    @Test
+    fun adopt_remoteTwinDeletedLocally_isNotAdoptedAndTheNewSectionSurvivesTheMerge() {
+        // "Foo" (R) è nella base e sul remoto; sul telefono la elimino e la ricreo con un uuid nuovo (P)
+        val foo = section("R", "Foo", 1)
+        val base = vault(listOf(general, foo))
+        val remote = vault(listOf(general, foo))
+        var working = VaultEdits.deleteSection(working = base, uuid = "R", now = nowStamp)
+        working = VaultEdits.createSection(working = working, uuid = "P", name = "Foo", now = nowStamp)
+        working.getJSONArray("entries").put(entry("e1", "P"))
+
+        val adopted = VaultEdits.adoptSameNameSections(base = base, working = working, remote = remote, now = nowStamp)
+        val merged = SyncMerge.mergeStates(local = adopted, remote = remote, now = nowStamp, localZone = java.time.ZoneOffset.UTC)
+
+        assertEquals("P", entryOf(adopted, "e1").getString("section_uuid"))
+        assertEquals(listOf("Foo", "Generale"), names(merged).sorted())
+        assertEquals("P", entryOf(merged, "e1").getString("section_uuid"))
+    }
 }
