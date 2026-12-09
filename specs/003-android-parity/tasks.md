@@ -245,7 +245,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   (`parse_import` + `normalize_import_item`), port `A/core/LibraryIo.kt` + `AT/core/LibraryIoVectorTest.kt`. 30m.
   verify: entrambi verdi sugli stessi file; mutazione del trim lato Kotlin → rosso | livello unit | dip - |
   par ok | rollback revert | R15, R17
-- [ ] T035 Export Kotlin: `{"format": "command-quiver-export", "version": 1, "entries": [...]}` con | dip: T034
+- [x] T035 Export Kotlin: `{"format": "command-quiver-export", "version": 1, "entries": [...]}` con | dip: T034
   `section_name` (orfane → nome della predefinita), indent 2, newline finale; golden
   `tests/fixtures/android/export_from_phone.json` + test Python che lo passa a `parse_import` e confronta le
   voci. 25m.
