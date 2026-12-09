@@ -273,7 +273,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## Chiusura
 
-- [ ] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T038
+- [x] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T038
   con `-PcqApiBase=http://10.0.2.2:8799`, `pc --db /tmp/pc.db --port 8799 --add "Dal PC"`; sul telefono
   modifica "Dal PC", elimina un'altra voce, crea una sezione; poi `pc --db /tmp/pc.db --port 8799` e lettura
   del DB. Esiti registrati (comando → osservato). 30m.
