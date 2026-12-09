@@ -375,3 +375,70 @@ class TestSyncDialogFeedback:
 
         assert dialog._last_sync_label.get_visible() is True
         assert dialog._last_sync_label.get_label() == "Non ancora sincronizzato"
+
+
+@requires_display
+class TestResultFollowsTheFields:
+    """Decisione D2 (2026-12-09): l'esito mostrato riguarda sempre i valori ancora nei campi."""
+
+    @pytest.fixture(autouse=True)
+    def _reset_client(self) -> None:
+        _BlockingClient.release = threading.Event()
+        _BlockingClient.status = ConnectionStatus.OK
+
+    def _tested_dialog(self):
+        dialog = _real_dialog(Settings())
+        _fill(dialog)
+        _BlockingClient.release.set()
+        with patch("command_quiver.ui.sync_dialog.GitHubClient", _BlockingClient):
+            button_labelled(dialog, "Testa connessione").emit("clicked")
+            assert wait_until(lambda: "Connessione riuscita" in dialog._status_label.get_label())
+        return dialog
+
+    def test_editing_the_repo_clears_the_previous_result(self, gtk_init, isolated_config) -> None:
+        dialog = self._tested_dialog()
+
+        dialog._repo_entry.set_text("mrossi/altro")
+
+        assert dialog._status_label.get_label() == ""
+
+    def test_editing_the_token_clears_the_previous_result(self, gtk_init, isolated_config) -> None:
+        dialog = self._tested_dialog()
+
+        dialog._token_entry.set_text("altro")
+
+        assert dialog._status_label.get_label() == ""
+
+    def test_result_for_values_edited_during_the_test_is_not_shown(
+        self, gtk_init, isolated_config
+    ) -> None:
+        dialog = _real_dialog(Settings())
+        _fill(dialog)
+        with patch("command_quiver.ui.sync_dialog.GitHubClient", _BlockingClient):
+            button = button_labelled(dialog, "Testa connessione")
+            button.emit("clicked")
+            dialog._repo_entry.set_text("mrossi/altro")
+            assert dialog._status_label.get_label() == "Verifico…"
+
+            _BlockingClient.release.set()
+            assert wait_until(lambda: button.get_sensitive())
+
+        assert dialog._status_label.get_label() == ""
+
+    def test_result_is_shown_when_the_fields_did_not_change(
+        self, gtk_init, isolated_config
+    ) -> None:
+        dialog = self._tested_dialog()
+
+        assert dialog._status_label.has_css_class("success-label")
+
+    def test_edit_that_does_not_change_the_read_value_keeps_the_result(
+        self, gtk_init, isolated_config
+    ) -> None:
+        dialog = self._tested_dialog()
+
+        # Uno spazio digitato in coda: set_text passerebbe da un testo vuoto intermedio
+        dialog._token_entry.insert_text(" ", len("tok"))
+
+        assert dialog._token_entry.get_text() == "tok "
+        assert "Connessione riuscita" in dialog._status_label.get_label()

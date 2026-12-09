@@ -54,10 +54,16 @@ class SyncSetupDialog(Gtk.Window):
         self._settings = settings
         self._on_sync_toggled = on_sync_toggled
         self._on_sync_now = on_sync_now
+        # Campi letti dal test in corso: l'esito si mostra solo se sono ancora quelli
+        self._tested_fields: tuple[tuple[str, str] | None, str] | None = None
+        # Campi a cui si riferisce il messaggio a schermo: uno spazio in più non lo rende vecchio
+        self._shown_for: tuple[tuple[str, str] | None, str] | None = None
 
         self._build_ui()
         self._setup_keyboard_shortcuts()
         self._load_current_values()
+        self._repo_entry.connect("changed", self._on_field_changed)
+        self._token_entry.connect("changed", self._on_field_changed)
 
     def _build_ui(self) -> None:
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -159,9 +165,21 @@ class SyncSetupDialog(Gtk.Window):
         return parse_repo_ref(self._repo_entry.get_text()), self._token_entry.get_text().strip()
 
     def _show_status(self, message: str, ok: bool) -> None:
+        self._shown_for = self._read_fields()
         self._status_label.set_label(message)
         self._status_label.remove_css_class("success-label" if not ok else "error-label")
         self._status_label.add_css_class("success-label" if ok else "error-label")
+
+    def _clear_status(self) -> None:
+        self._shown_for = None
+        self._status_label.set_label("")
+        self._status_label.remove_css_class("success-label")
+        self._status_label.remove_css_class("error-label")
+
+    def _on_field_changed(self, _entry: Gtk.Editable) -> None:
+        """Un esito riferito a valori che non sono più nei campi non si lascia a schermo."""
+        if self._tested_fields is None and self._read_fields() != self._shown_for:
+            self._clear_status()
 
     def _field_problem(self) -> str | None:
         """Errore sui campi prima di chiamare GitHub, o None se sono compilati bene."""
@@ -178,7 +196,8 @@ class SyncSetupDialog(Gtk.Window):
         if problem:
             self._show_status(problem, ok=False)
             return
-        (owner, repo), token = self._read_fields()
+        self._tested_fields = self._read_fields()
+        (owner, repo), token = self._tested_fields
         self._status_label.set_label(t("sync.testing"))
         self._test_btn.set_sensitive(False)
 
@@ -191,6 +210,10 @@ class SyncSetupDialog(Gtk.Window):
     def _on_test_result(self, status: ConnectionStatus) -> bool:
         """Callback risultato test connessione (eseguita sul main thread)."""
         self._test_btn.set_sensitive(True)
+        tested, self._tested_fields = self._tested_fields, None
+        if tested is not None and tested != self._read_fields():
+            self._clear_status()
+            return False
         self._show_status(connection_message(status), ok=status is ConnectionStatus.OK)
         return False
 
