@@ -256,7 +256,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   niente), ritorna il numero importato. 25m.
   verify: JVM: import di 3 voci con una sezione nuova → 3 voci, 1 sezione; file invalido → working
   byte-identico | livello integrazione | dip T035, T023 | par seq | rollback revert | R15
-- [ ] T037 UI: "Importa"/"Esporta" nel menu, `ActivityResultContracts.OpenDocument`/`CreateDocument` | dip: T036
+- [x] T037 UI: "Importa"/"Esporta" nel menu, `ActivityResultContracts.OpenDocument`/`CreateDocument` | dip: T036
   (`application/json`, nome `command-quiver-export.json` come il PC), lettura/scrittura stream su IO, messaggi
   "Importate N voci" e errori it+en. 30m.
   verify: JVM ViewModel con stream finti (ok, invalido); emulatore a mano: esporta, reimporta → conteggio
