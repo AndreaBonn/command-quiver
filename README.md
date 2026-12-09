@@ -19,6 +19,8 @@ A personal library of AI prompts and shell commands for the GNOME desktop. Searc
 
 Command Quiver by Bonn gives you quick access to frequently used AI prompts and shell commands. Entries are stored in a local SQLite database, organized into sections and tags, and searchable by name, content and tag. Clicking an entry copies it to the clipboard; shell commands can also be run in gnome-terminal, after a confirmation.
 
+A companion Android app reads the same library from the GitHub sync repository, so the entries you save on the PC are on your phone too, and the ones you add or edit on the phone come back to the PC.
+
 ## Screenshots
 
 ![Main window with the sample entries](docs/screenshots/en-main.png)
@@ -40,20 +42,24 @@ graph LR
     direction TB
     app["CommandQuiverApp"]
     sidebar["SidebarPanel"]
+    sync_coord["SyncCoordinator"]
     sync_eng["SyncEngine"]
     db[("SQLite vault.db")]
     settings["Settings JSON"]
   end
 
-  github["GitHub Private Repo"]
+  github["GitHub Private Repo<br/>vault.json"]
+  phone["Android app"]
 
   app --> sidebar
   sidebar -->|"CRUD"| db
   sidebar -->|"Data changed"| app
   sidebar -->|"Language switch"| app
-  app -->|"Debounce 30s"| sync_eng
+  app --> sync_coord
+  sync_coord -->|"Debounce 30s"| sync_eng
   sync_eng -->|"Read/Write"| db
   sync_eng -->|"Contents API<br/>urllib"| github
+  phone -->|"Contents API"| github
   app -->|"Load/Save"| settings
 
   classDef core fill:#2563eb,stroke:#1d4ed8,color:#fff
@@ -63,8 +69,8 @@ graph LR
 
   class app,sidebar core
   class db,settings data
-  class github ext
-  class sync_eng engine
+  class github,phone ext
+  class sync_coord,sync_eng engine
 ```
 
 > For detailed technical diagrams (database schema, state machines, UI component tree), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -84,6 +90,7 @@ graph LR
 - Single-instance enforcement via D-Bus
 - Persistent settings (sort order, window size, language)
 - Cross-device sync via GitHub private repository, with its status always visible in the bottom bar
+- Android companion app on the same library: copy, create, edit and delete entries, manage sections, import and export (it does not run commands)
 
 ## Multi-Device Sync
 
@@ -93,9 +100,9 @@ Command Quiver can sync your entries and sections across multiple computers usin
 
 - On startup, the app pulls from the remote repo and merges new entries
 - After each change (create, edit, delete), the app pushes to the repo within 30 seconds
-- On shutdown, a final sync is performed
+- On shutdown, a final sync is performed. If a sync is already running, the app waits for it (5 seconds at most) and never interrupts it
 - Conflicts are resolved automatically: the most recent edit wins
-- Deletions propagate to all devices
+- Deletions propagate to all devices. They travel as tombstones, which are removed after 90 days, locally and in the repository: a device that does not sync for more than 90 days can bring back entries deleted in the meantime
 
 ### Sync flow
 
@@ -175,12 +182,49 @@ sequenceDiagram
 
 Repeat step 3 on each computer (use the same repository and token). On first launch with sync enabled, the app downloads all entries from the repo and merges them with local data.
 
+To add a phone, see [Android companion app](#android-companion-app).
+
 ### Sync data locations
 
 | Path | Content |
 |---|---|
 | `~/.config/command-quiver/settings.json` | Sync configuration (repo, status) |
 | `~/.config/command-quiver/.sync_token` | GitHub token (file permissions: 600) |
+
+## Android companion app
+
+The Android app (`android/`, Kotlin and Jetpack Compose, Android 8.0 or later) works on the same `vault.json` the desktop app writes to the sync repository.
+
+| Feature | On the phone |
+|---|---|
+| Shared library | Yes, read from the same GitHub repository |
+| Copy to clipboard | Yes, one tap |
+| Create, edit, delete entries | Yes, with 5 seconds to undo a delete |
+| Sections | Create, rename, delete; entries of a deleted section move to the default one ("Generale") |
+| Sort | Local only: A-Z, Z-A, newest, oldest, custom (drag or move up/down) |
+| Import and export | Same JSON format as the desktop app |
+| Language | Italian and English |
+| Run commands | No, by design |
+
+The phone keeps a local copy, so the library is readable offline; changes made offline are sent at the next sync. Conflicts follow the same last-write-wins merge as the desktop: the Kotlin port runs the same shared test vectors as the Python code (`tests/fixtures/sync_vectors/`).
+
+### Install
+
+Each release publishes a signed APK next to the `.deb` on the [releases page](https://github.com/AndreaBonn/command-quiver/releases/latest). Download `command-quiver-<version>.apk` on the phone and open it, after allowing installs from that source. To get updates, point [Obtainium](https://github.com/ImranR98/Obtainium) at `https://github.com/AndreaBonn/command-quiver`.
+
+### Configure
+
+Open **Settings** in the app and fill in the same values used on the PC:
+
+| Field | Value |
+|---|---|
+| Repository | `your-username/command-quiver-sync`, or the repository URL |
+| File in the repository (under **Advanced options**) | `vault.json` (default), the same file set on the PC |
+| GitHub token | A fine-grained token limited to that repository, Contents read and write |
+
+Then tap **Connect and sync**. The token is encrypted with an Android Keystore key that never leaves the device, and the app data is excluded from cloud backup and device transfer: on a new phone the token must be entered again.
+
+Build instructions, the release signing setup and an end-to-end test without GitHub are in [android/README.md](android/README.md) (in Italian).
 
 ## Requirements
 
@@ -285,6 +329,15 @@ Lint:
 ```bash
 uv run ruff check .
 ```
+
+Android (from `android/`):
+
+```bash
+./gradlew testDebugUnitTest          # JVM tests, no emulator needed
+./gradlew connectedDebugAndroidTest  # needs a running emulator or a connected phone
+```
+
+The file format shared by the two apps is pinned by a contract test on each side (`tests/core/test_android_contract.py` and `DesktopContractTest.kt`) on the same fixture.
 
 ## Contributing
 

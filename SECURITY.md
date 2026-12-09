@@ -6,8 +6,8 @@
 
 | Version | Supported |
 |---|---|
-| 2.1.x | Yes |
-| < 2.1 | No |
+| 2.4.x | Yes |
+| < 2.4 | No |
 
 ## Reporting a Vulnerability
 
@@ -28,7 +28,7 @@ Your report should include:
 
 ## Security Measures
 
-Command Quiver by Bonn is a local desktop application. Its only network traffic is the optional GitHub sync, which talks to `api.github.com` over HTTPS with a token you provide. The following measures are implemented:
+Command Quiver by Bonn is a local desktop application with an optional Android companion app. The only network traffic of both is the optional GitHub sync, which talks to `api.github.com` over HTTPS with a token you provide. Paths below are relative to `command_quiver/` unless they start with `android/` or `.github/`. The following measures are implemented:
 
 - **Parameterized queries**: every value that comes from the user, from an import file or from sync is bound with `?` placeholders, never concatenated into SQL (`db/*_repository.py`)
 - **Input validation**: settings are validated on load with bounded values and allowed-set checks (`core/settings.py`); imported files are capped at 10,000 entries and 100,000 characters per field (`db/entry_import.py`)
@@ -37,6 +37,10 @@ Command Quiver by Bonn is a local desktop application. Its only network traffic 
 - **Confirmation before running**: a shell command runs only after a confirmation dialog, which can be turned off one entry at a time (`ui/run_confirm.py`)
 - **Sync token stored owner-only**: the GitHub token lives in its own file, created with permissions 600 rather than tightened afterwards (`core/settings.py`)
 - **Dependency lockfile**: `uv.lock` pins all dependency versions
+- **Android token encrypted at rest**: the GitHub token is encrypted with AES-GCM under a key held in the Android Keystore, which never leaves the device (`android/app/src/main/kotlin/com/github/commandquiver/android/settings/SyncSettings.kt:73`)
+- **Android data kept off backups**: `allowBackup="false"` and data extraction rules exclude every domain from cloud backup and device transfer (`android/app/src/main/AndroidManifest.xml:9`, `android/app/src/main/res/xml/data_extraction_rules.xml`)
+- **Android import limits**: an imported file is read up to 16 MB and at most 10,000 entries are taken from it (`android/app/src/main/kotlin/com/github/commandquiver/android/core/BoundedRead.kt:11`, `.../android/core/LibraryImport.kt:16`)
+- **Release APK signature check**: the release workflow compares the APK signing certificate with a pinned SHA-256 fingerprint and fails instead of publishing an APK signed with another key (`.github/workflows/release.yml:68`)
 
 ## Security Considerations for Users
 
@@ -45,6 +49,7 @@ Command Quiver by Bonn is a local desktop application. Its only network traffic 
 - Shell commands are executed as-is in gnome-terminal. Review commands before running them, especially if imported or synced from elsewhere, and keep the confirmation on for entries you did not write.
 - Log files in `~/.local/share/command-quiver/logs/` contain entry names and the first 80 characters of the commands you run. Restrict access if those are sensitive.
 - The app registers on the D-Bus session bus as a standard `Gtk.Application` (`com.github.commandquiver`) to enforce a single instance. Any process running under the same user session can activate it, as with any desktop application.
+- The Android app keeps its copy of the library (`vault.json`, `working.json`) unencrypted in its private app storage. It is not readable by other apps, but anyone with access to the unlocked phone can see the entries through the app.
 - **JSON import trust model**: the import accepts entries of type `shell` whose content runs verbatim in the terminal. The run confirmation shows the command first, unless it has been turned off for that entry. Only import files from sources you trust.
 
 ## Out of Scope

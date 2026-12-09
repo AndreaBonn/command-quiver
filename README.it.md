@@ -19,6 +19,8 @@ Libreria personale di prompt AI e comandi shell per il desktop GNOME. Cerca, org
 
 Command Quiver by Bonn offre accesso rapido a prompt AI e comandi shell usati di frequente. Le voci sono salvate in un database SQLite locale, organizzate in sezioni e tag, e ricercabili per nome, contenuto e tag. Un click su una voce la copia negli appunti; i comandi shell si possono anche eseguire in gnome-terminal, dopo una conferma.
 
+Un'app Android companion legge la stessa libreria dal repository GitHub di sincronizzazione: le voci salvate sul PC si ritrovano sul telefono, e quelle aggiunte o modificate sul telefono tornano sul PC.
+
 ## Schermate
 
 ![Finestra principale con le voci di esempio](docs/screenshots/it-main.png)
@@ -40,20 +42,24 @@ graph LR
     direction TB
     app["CommandQuiverApp"]
     sidebar["SidebarPanel"]
+    sync_coord["SyncCoordinator"]
     sync_eng["SyncEngine"]
     db[("SQLite vault.db")]
     settings["Impostazioni JSON"]
   end
 
-  github["Repo privato GitHub"]
+  github["Repo privato GitHub<br/>vault.json"]
+  phone["App Android"]
 
   app --> sidebar
   sidebar -->|"CRUD"| db
   sidebar -->|"Dati modificati"| app
   sidebar -->|"Cambio lingua"| app
-  app -->|"Debounce 30s"| sync_eng
+  app --> sync_coord
+  sync_coord -->|"Debounce 30s"| sync_eng
   sync_eng -->|"Lettura/Scrittura"| db
   sync_eng -->|"Contents API<br/>urllib"| github
+  phone -->|"Contents API"| github
   app -->|"Carica/Salva"| settings
 
   classDef core fill:#2563eb,stroke:#1d4ed8,color:#fff
@@ -63,8 +69,8 @@ graph LR
 
   class app,sidebar core
   class db,settings data
-  class github ext
-  class sync_eng engine
+  class github,phone ext
+  class sync_coord,sync_eng engine
 ```
 
 > Per diagrammi tecnici dettagliati (schema database, macchine a stati, gerarchia componenti UI), vedi [docs/ARCHITECTURE.it.md](docs/ARCHITECTURE.it.md).
@@ -84,6 +90,7 @@ graph LR
 - Singola istanza garantita via D-Bus
 - Impostazioni persistenti (ordinamento, dimensione finestra, lingua)
 - Sincronizzazione tra dispositivi tramite repository privato GitHub, con lo stato sempre visibile nella barra in basso
+- App Android companion sulla stessa libreria: copia, crea, modifica ed elimina voci, gestisce sezioni, import ed export (non esegue comandi)
 
 ## Sincronizzazione multi-dispositivo
 
@@ -93,9 +100,9 @@ Command Quiver permette di sincronizzare voci e sezioni tra piu computer usando 
 
 - All'avvio, l'app scarica dal repository remoto e integra le nuove voci
 - Dopo ogni modifica (creazione, modifica, cancellazione), l'app invia le modifiche al repository entro 30 secondi
-- Alla chiusura, viene eseguita una sincronizzazione finale
+- Alla chiusura, viene eseguita una sincronizzazione finale. Se una sincronizzazione è già in corso, l'app la attende (al massimo 5 secondi) e non la interrompe mai
 - I conflitti si risolvono automaticamente: vince la modifica piu recente
-- Le cancellazioni si propagano a tutti i dispositivi
+- Le cancellazioni si propagano a tutti i dispositivi. Viaggiano come tombstone, che si cancellano dopo 90 giorni, in locale e nel repository: un dispositivo che non si sincronizza per più di 90 giorni può far ricomparire voci eliminate nel frattempo
 
 ### Flusso di sincronizzazione
 
@@ -175,12 +182,49 @@ sequenceDiagram
 
 Ripeti il passo 3 su ogni computer (usa lo stesso repository e token). Al primo avvio con sync attivo, l'app scarica tutte le voci dal repository e le integra con i dati locali.
 
+Per aggiungere un telefono, vedi [App Android companion](#app-android-companion).
+
 ### Percorsi dei dati di sync
 
 | Percorso | Contenuto |
 |---|---|
 | `~/.config/command-quiver/settings.json` | Configurazione sync (repo, stato) |
 | `~/.config/command-quiver/.sync_token` | Token GitHub (permessi file: 600) |
+
+## App Android companion
+
+L'app Android (`android/`, Kotlin e Jetpack Compose, Android 8.0 o successivo) lavora sullo stesso `vault.json` che l'app desktop scrive nel repository di sincronizzazione.
+
+| Funzione | Sul telefono |
+|---|---|
+| Libreria condivisa | Sì, letta dallo stesso repository GitHub |
+| Copia negli appunti | Sì, con un tocco |
+| Crea, modifica, elimina voci | Sì, con 5 secondi per annullare un'eliminazione |
+| Sezioni | Crea, rinomina, elimina; le voci di una sezione eliminata passano a quella predefinita ("Generale") |
+| Ordinamento | Solo locale: A-Z, Z-A, più recenti, più vecchie, personale (trascinamento o sposta su/giù) |
+| Import ed export | Stesso formato JSON dell'app desktop |
+| Lingua | Italiano e inglese |
+| Esecuzione dei comandi | No, per scelta |
+
+Il telefono tiene una copia locale, quindi la libreria si consulta anche senza rete; le modifiche fatte offline partono al sync successivo. I conflitti seguono lo stesso merge last-write-wins del desktop: il port in Kotlin esegue gli stessi vettori di test condivisi del codice Python (`tests/fixtures/sync_vectors/`).
+
+### Installazione
+
+Ogni release pubblica un APK firmato accanto al `.deb`, nella [pagina delle release](https://github.com/AndreaBonn/command-quiver/releases/latest). Scarica `command-quiver-<versione>.apk` sul telefono e aprilo, dopo aver consentito l'installazione da quella fonte. Per ricevere gli aggiornamenti, punta [Obtainium](https://github.com/ImranR98/Obtainium) su `https://github.com/AndreaBonn/command-quiver`.
+
+### Configurazione
+
+Apri **Impostazioni** nell'app e inserisci gli stessi valori usati sul PC:
+
+| Campo | Valore |
+|---|---|
+| Repository | `tuo-utente/command-quiver-sync`, oppure l'URL del repository |
+| File nel repository (in **Opzioni avanzate**) | `vault.json` (predefinito), lo stesso file impostato sul PC |
+| Token GitHub | Token fine-grained limitato a quel repository, Contents in lettura e scrittura |
+
+Poi tocca **Collega e sincronizza**. Il token è cifrato con una chiave dell'Android Keystore che non lascia il dispositivo, e i dati dell'app sono esclusi dal backup nel cloud e dal trasferimento a un nuovo telefono: lì il token va reinserito.
+
+Compilazione, firma della release e prova end-to-end senza GitHub sono in [android/README.md](android/README.md).
 
 ## Requisiti
 
@@ -285,6 +329,15 @@ Lint:
 ```bash
 uv run ruff check .
 ```
+
+Android (da `android/`):
+
+```bash
+./gradlew testDebugUnitTest          # test JVM, senza emulatore
+./gradlew connectedDebugAndroidTest  # richiede un emulatore acceso o un telefono collegato
+```
+
+Il formato di file condiviso dalle due app è fissato da un test di contratto per lato (`tests/core/test_android_contract.py` e `DesktopContractTest.kt`) sullo stesso fixture.
 
 ## Contribuire
 

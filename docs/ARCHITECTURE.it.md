@@ -6,7 +6,7 @@ Reference tecnico con diagrammi dettagliati degli internals di Command Quiver.
 
 ## Architettura di sistema
 
-Processo principale GTK4 e sync GitHub via Contents API.
+Processo principale GTK4 e sync GitHub via Contents API. L'app Android companion legge e scrive lo stesso `vault.json` con un port in Kotlin del merge (`android/README.md`).
 
 ```mermaid
 %%{init: {'theme': 'default'}}%%
@@ -20,13 +20,15 @@ graph LR
     settings["Impostazioni JSON"]
   end
 
-  github["Repo privato GitHub"]
+  github["Repo privato GitHub<br/>vault.json"]
+  phone["App Android<br/>(android/)"]
 
   app --> sidebar
   sidebar -->|"CRUD"| db
   sidebar -->|"Dati modificati"| app
   sidebar -->|"Cambio lingua"| app
   app -->|"Debounce 30s"| sync_eng
+  phone -->|"Contents API"| github
   sync_eng -->|"Lettura/Scrittura"| db
   sync_eng -->|"Contents API<br/>urllib"| github
   app -->|"Carica/Salva"| settings
@@ -38,7 +40,7 @@ graph LR
 
   class app,sidebar core
   class db,settings data
-  class github ext
+  class github,phone ext
   class sync_eng engine
 ```
 
