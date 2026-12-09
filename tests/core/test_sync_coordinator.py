@@ -120,6 +120,56 @@ class TestRunNow:
         assert len(h.runtime.spawned) == 1
         assert h.started == 1
 
+    def test_debounce_fired_during_a_sync_runs_once_that_sync_ends(self) -> None:
+        # Walk M1: enable -> edit -> timer_fires -> thread_done -> main_finish lasciava la modifica
+        # senza sync fino al CRUD successivo (CLAUDE.md: "debounced 30s dopo CRUD")
+        h = Harness().enabled()
+        h.coordinator.run_now()
+        h.coordinator.request_soon()
+        h.runtime.fire_timer()
+        spawned_while_running = len(h.runtime.spawned)
+
+        h.runtime.complete_syncs()
+
+        assert len(h.runtime.spawned) == spawned_while_running + 1
+        assert h.coordinator.is_running
+
+    def test_re_enabling_during_a_sync_still_runs_the_first_sync(self) -> None:
+        h = Harness()
+        h.coordinator.set_enabled(True)
+        h.coordinator.set_enabled(False)
+        h.coordinator.set_enabled(True)
+
+        h.runtime.complete_syncs()
+
+        assert len(h.runtime.spawned) == 2
+        assert h.engine.calls == 1
+
+    def test_request_during_a_sync_is_dropped_if_sync_is_disabled_meanwhile(self) -> None:
+        h = Harness().enabled()
+        h.coordinator.run_now()
+        h.coordinator.request_soon()
+        h.runtime.fire_timer()  # sync dovuta, rimandata alla fine di quella in corso
+        h.coordinator.set_enabled(False)
+        before = len(h.runtime.spawned)
+
+        h.runtime.complete_syncs()
+
+        assert len(h.runtime.spawned) == before
+        assert not h.coordinator.is_running
+
+    def test_final_sync_drops_a_deferred_sync_so_closing_starts_no_other(self) -> None:
+        h = Harness().enabled()
+        h.coordinator.run_now()
+        h.coordinator.request_soon()
+        h.runtime.fire_timer()
+        h.coordinator.final_sync(timeout=5)
+        before = len(h.runtime.spawned)
+
+        h.runtime.complete_syncs()
+
+        assert len(h.runtime.spawned) == before
+
     def test_sync_allowed_again_after_completion(self) -> None:
         h = Harness().enabled()
 

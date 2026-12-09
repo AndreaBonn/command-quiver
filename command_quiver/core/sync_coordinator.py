@@ -59,6 +59,9 @@ class SyncCoordinator:
         self._engine: SyncEngineLike | None = None
         self._timer_id = 0
         self._running = False
+        # Sync dovuta mentre ne gira un'altra: parte appena quella finisce
+        # (come resyncRequested su Android)
+        self._rerun = False
         self._thread: ThreadHandle | None = None
 
     @property
@@ -80,7 +83,7 @@ class SyncCoordinator:
         """Attiva (nuovo motore e primo sync subito) o disattiva il sync."""
         if enabled:
             self._engine = self._make_engine()
-            self.run_now()
+            self._run_or_defer()
             logger.info("Sync attivato, primo sync avviato")
         else:
             self._cancel_timer()
@@ -131,6 +134,9 @@ class SyncCoordinator:
             o sync finale troppo lenta); True se è finito o non c'era nulla da fare.
         """
         self._cancel_timer()
+        # La sync finale esporta tutto: una rimandata partirebbe dal _finish accodato, a chiusura
+        # già in corso
+        self._rerun = False
         if self._engine is None:
             return True
         engine = self._engine
@@ -156,8 +162,20 @@ class SyncCoordinator:
 
     def _on_timer(self) -> bool:
         self._timer_id = 0
-        self.run_now()
+        self._run_or_defer()
         return False  # Non ripetere
+
+    def _run_or_defer(self) -> None:
+        """Sync dovuta (debounce scaduto, sync attivata): se ne gira una, parte alla sua fine.
+
+        Ignorarla lascerebbe la modifica fatta durante la sync ferma fino al CRUD successivo.
+        Un "Sincronizza ora" premuto durante una sync resta invece ignorato (``run_now``).
+        """
+        if self._running:
+            self._rerun = True
+            logger.info("Sync già in corso, quella dovuta partirà alla sua fine")
+            return
+        self.run_now()
 
     def _cancel_timer(self) -> None:
         if self._timer_id:
@@ -173,6 +191,9 @@ class SyncCoordinator:
             logger.warning("Sync fallito: %s", result.message)
         if self._on_finished is not None:
             self._on_finished(result)
+        rerun, self._rerun = self._rerun, False
+        if rerun:
+            self.run_now()
         return False  # Rimuovi da idle
 
 
