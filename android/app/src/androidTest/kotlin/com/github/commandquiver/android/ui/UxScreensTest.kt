@@ -110,7 +110,7 @@ class UxScreensTest {
     private fun showEditor(start: EditorStart = EditorStart(sectionUuid = null)): MutableList<Boolean> {
         val back = mutableListOf<Boolean>()
         compose.setItalianContent {
-            AppTheme { EntryEditorScreen(library = library, start = start, onSave = { _, _ -> }, onBack = { back += true }) }
+            AppTheme { EntryEditorScreen(library = library, start = start, saving = false, onSave = {}, onBack = { back += true }) }
         }
         return back
     }

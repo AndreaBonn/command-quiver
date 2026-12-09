@@ -124,33 +124,29 @@ class LibraryViewModel(
         }
     }
 
-    /** Salva la voce; [onSaved] solo a scrittura riuscita, così un errore non fa perdere il testo. */
-    fun addEntry(draft: EntryDraft, onSaved: () -> Unit, onFailed: () -> Unit) {
-        viewModelScope.launch {
-            attempt { repository.addEntry(draft) }
-                .onFailure { error ->
-                    _state.update { it.copy(message = failure(error)) }
-                    onFailed()
-                }
-                .onSuccess { entry ->
-                    _state.update { it.copy(pinnedUuid = entry.uuid) }
-                    onSaved()
-                    reload()
-                    if (_state.value.configured) sync() else _state.update { it.copy(message = string(R.string.entry_saved_offline)) }
-                }
-        }
+    /** Salva la voce nuova; l'esito arriva in [LibraryUiState.editorSave], così un errore non fa perdere il testo. */
+    fun addEntry(draft: EntryDraft) = saveDraft {
+        val entry = repository.addEntry(draft)
+        _state.update { it.copy(pinnedUuid = entry.uuid) }
     }
 
-    /** Salva la modifica della voce [uuid]; [onSaved] solo a scrittura riuscita, [onFailed] se il testo va tenuto. */
-    fun saveEdit(uuid: String, draft: EntryDraft, onSaved: () -> Unit = {}, onFailed: () -> Unit = {}) {
+    /** Salva la modifica della voce [uuid]; esito in [LibraryUiState.editorSave] come [addEntry]. */
+    fun saveEdit(uuid: String, draft: EntryDraft) = saveDraft { repository.updateEntry(uuid, draft) }
+
+    /** L'editor si è chiuso dopo un salvataggio riuscito: il prossimo editor parte con Salva attivo. */
+    fun editorClosed() {
+        _state.update { it.copy(editorSave = EditorSave.IDLE) }
+    }
+
+    // Un secondo Salva mentre il primo scrive creerebbe due voci con uuid diversi
+    private fun saveDraft(write: () -> Unit) {
+        if (_state.value.editorSave != EditorSave.IDLE) return
+        _state.update { it.copy(editorSave = EditorSave.SAVING) }
         viewModelScope.launch {
-            attempt { repository.updateEntry(uuid, draft) }
-                .onFailure { error ->
-                    _state.update { it.copy(message = failure(error)) }
-                    onFailed()
-                }
+            attempt(write)
+                .onFailure { error -> _state.update { it.copy(message = failure(error), editorSave = EditorSave.IDLE) } }
                 .onSuccess {
-                    onSaved()
+                    _state.update { it.copy(editorSave = EditorSave.SAVED) }
                     reload()
                     if (_state.value.configured) sync() else _state.update { it.copy(message = string(R.string.entry_saved_offline)) }
                 }

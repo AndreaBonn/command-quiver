@@ -38,10 +38,16 @@ class EntryEditorScreenTest {
 
     private fun showEditor() {
         compose.setItalianContent {
+            // Come LibraryViewModel.editorSave: dopo l'invio il salvataggio è in corso
+            var saving by remember { mutableStateOf(false) }
             EntryEditorScreen(
                 library = Library.EMPTY,
                 start = EditorStart(sectionUuid = null),
-                onSave = { draft, _ -> saved += draft },
+                saving = saving,
+                onSave = { draft ->
+                    saved += draft
+                    saving = true
+                },
                 onBack = {},
             )
         }
@@ -120,7 +126,8 @@ class EntryEditorScreenTest {
                     EntryEditorScreen(
                         library = Library(sections = emptyList(), entries = listOf(entry)),
                         start = EditorStart(sectionUuid = null, entry = entry),
-                        onSave = { draft, _ ->
+                        saving = false,
+                        onSave = { draft ->
                             entry = entry.copy(content = draft.content, name = draft.name)
                             editing = false
                         },

@@ -167,7 +167,7 @@ class LibraryViewModelUxTest {
 
         vm.sync()
         scheduler.runCurrent()
-        vm.addEntry(draft(), onSaved = {}, onFailed = {})
+        vm.addEntry(draft())
         settle()
 
         assertEquals("pushed:1", vm.state.value.message)
@@ -180,7 +180,7 @@ class LibraryViewModelUxTest {
         vm.consumeMessage()
 
         // La voce è scritta prima che il primo giro legga la coda; il suo sync chiede poi un secondo giro
-        vm.addEntry(draft(), onSaved = {}, onFailed = {})
+        vm.addEntry(draft())
         vm.sync()
         settle()
 
@@ -206,7 +206,7 @@ class LibraryViewModelUxTest {
         val vm = newViewModel(UxSettings())
         settle()
 
-        vm.addEntry(draft(), onSaved = {}, onFailed = {})
+        vm.addEntry(draft())
         settle()
 
         val state = vm.state.value
@@ -237,7 +237,7 @@ class LibraryViewModelUxTest {
         vm.showDemo()
         settle()
 
-        vm.addEntry(draft(), onSaved = {}, onFailed = {})
+        vm.addEntry(draft())
         settle()
 
         val state = vm.state.value

@@ -32,7 +32,12 @@ data class LibraryUiState(
     val copiedUuid: String? = null,
     /** Voce eliminata ma ancora annullabile: già tolta da [library], non ancora dal vault. */
     val pendingDeleteUuid: String? = null,
+    /** Salvataggio dell'editor: sta qui perché sopravvive alla rotazione, i callback della schermata no. */
+    val editorSave: EditorSave = EditorSave.IDLE,
 )
+
+/** IDLE: Salva attivo. SAVING: scrittura in corso. SAVED: scritta, l'editor va chiuso con [LibraryViewModel.editorClosed]. */
+enum class EditorSave { IDLE, SAVING, SAVED }
 
 /** Campo del modulo a cui appartiene l'errore; null quando l'errore non dipende da un campo. */
 enum class SettingsField { REPO, TOKEN }
@@ -95,3 +100,10 @@ internal class AndroidUiTexts(private val localized: () -> Context) : UiTexts {
 /** La libreria senza le voci [uuids] (eliminate ma non ancora scritte); le sezioni restano come sono. */
 internal fun Library.without(uuids: Set<String>): Library =
     if (uuids.isEmpty()) this else copy(entries = entries.filterNot { it.uuid in uuids })
+
+/**
+ * Vero se il salvataggio riuscito deve chiudere l'editor aperto adesso: solo se è l'editor che l'ha chiesto.
+ * [savedSession] è la sessione dell'editor al tap su Salva, [openSession] quella dell'editor a schermo (null se chiuso).
+ */
+fun closesEditorAfterSave(save: EditorSave, savedSession: Int, openSession: Int?): Boolean =
+    save == EditorSave.SAVED && openSession == savedSession

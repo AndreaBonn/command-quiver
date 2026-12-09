@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -27,6 +28,7 @@ import com.github.commandquiver.android.settings.UiPrefs
 import com.github.commandquiver.android.settings.currentLanguage
 import com.github.commandquiver.android.settings.localizedContext
 import com.github.commandquiver.android.ui.AppTheme
+import com.github.commandquiver.android.ui.EditorSave
 import com.github.commandquiver.android.ui.EditorStart
 import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
@@ -38,6 +40,7 @@ import com.github.commandquiver.android.ui.SectionsScreen
 import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
 import com.github.commandquiver.android.ui.SettingsViewModel
+import com.github.commandquiver.android.ui.closesEditorAfterSave
 import java.io.IOException
 
 private enum class Screen { LIBRARY, EDITOR, SETTINGS, SECTIONS }
@@ -86,13 +89,18 @@ class MainActivity : ComponentActivity() {
         var editorContent by rememberSaveable { mutableStateOf("") }
         // Uuid della voce in modifica, stringa vuota per una voce nuova: sopravvive a rotazione e morte del processo
         var editingUuid by rememberSaveable { mutableStateOf("") }
+        // Ogni editor aperto ha la sua sessione: un salvataggio finito tardi chiude solo l'editor che l'ha chiesto
+        var editorSession by rememberSaveable { mutableIntStateOf(0) }
+        var savedSession by rememberSaveable { mutableIntStateOf(-1) }
         val openEditor = { content: String ->
             editorContent = content
             editingUuid = ""
+            editorSession += 1
             screen = Screen.EDITOR
         }
         val openEditEditor = { entry: Entry ->
             editingUuid = entry.uuid
+            editorSession += 1
             screen = Screen.EDITOR
         }
         val editingEntry = state.library.entries.firstOrNull { it.uuid == editingUuid }
@@ -102,6 +110,14 @@ class MainActivity : ComponentActivity() {
             if (editedEntryGone) {
                 screen = Screen.LIBRARY
                 viewModel.editedEntryGone()
+            }
+        }
+        // Il salvataggio finisce anche dopo una rotazione: chi chiude l'editor è lo stato, non un callback della schermata
+        LaunchedEffect(state.editorSave) {
+            if (state.editorSave == EditorSave.SAVED) {
+                val openSession = editorSession.takeIf { screen == Screen.EDITOR }
+                if (closesEditorAfterSave(state.editorSave, savedSession, openSession)) screen = Screen.LIBRARY
+                viewModel.editorClosed()
             }
         }
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
@@ -141,12 +157,10 @@ class MainActivity : ComponentActivity() {
                     EntryEditorScreen(
                         library = state.library,
                         start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent, entry = editingEntry),
-                        onSave = { draft, onFailed ->
-                            if (editingEntry == null) {
-                                viewModel.addEntry(draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
-                            } else {
-                                viewModel.saveEdit(editingEntry.uuid, draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
-                            }
+                        saving = state.editorSave != EditorSave.IDLE,
+                        onSave = { draft ->
+                            savedSession = editorSession
+                            if (editingEntry == null) viewModel.addEntry(draft) else viewModel.saveEdit(editingEntry.uuid, draft)
                         },
                         onBack = { screen = Screen.LIBRARY },
                     )

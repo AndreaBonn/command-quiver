@@ -131,17 +131,44 @@ class LibraryViewModelEditTest {
     private fun draft(content: String) =
         EntryDraft(name = "Alfa 2", content = content, type = EntryType.SHELL, tags = "x", sectionUuid = "s-1")
 
+    // --- stato del salvataggio (D6: vive nel ViewModel, così sopravvive alla rotazione) ---
+
+    @Test
+    fun secondSaveWhileTheFirstIsWriting_isIgnored() {
+        val vm = loadedViewModel(config = null)
+
+        vm.addEntry(draft = draft("echo uno"))
+        vm.addEntry(draft = draft("echo uno"))
+        settle()
+
+        assertEquals(1, vm.state.value.library.entries.size)
+    }
+
+    @Test
+    fun editorClosed_afterASave_letsTheNextEditorSaveAgain() {
+        val vm = loadedViewModel(config = null)
+        vm.addEntry(draft = draft("echo uno"))
+        settle()
+        assertEquals(EditorSave.SAVED, vm.state.value.editorSave)
+
+        vm.editorClosed()
+        vm.addEntry(draft = draft("echo due"))
+        settle()
+
+        assertEquals(EditorSave.SAVED, vm.state.value.editorSave)
+        assertEquals(2, vm.state.value.library.entries.size)
+    }
+
     // --- modifica ---
 
     @Test
     fun saveEdit_updatesTheShownEntryAndPushesItToThePc() {
         val vm = loadedViewModel()
-        var saved = false
 
-        vm.saveEdit(uuid = "a", draft = draft("echo nuovo"), onSaved = { saved = true })
+        vm.saveEdit(uuid = "a", draft = draft("echo nuovo"))
         settle()
 
-        assertEquals(true, saved)
+        assertEquals(EditorSave.SAVED, vm.state.value.editorSave)
         assertEquals("echo nuovo", vm.state.value.library.entries.first { it.uuid == "a" }.content)
         val remote = remoteState().getJSONArray("entries")
         val contents = (0 until remote.length()).associate { remote.getJSONObject(it).getString("uuid") to remote.getJSONObject(it).getString("content") }
@@ -150,14 +177,14 @@ class LibraryViewModelEditTest {
     }
 
     @Test
-    fun saveEdit_unknownUuid_reportsFailureAndCallsOnFailed() {
+    fun saveEdit_unknownUuid_reportsFailureAndReEnablesSave() {
         val vm = loadedViewModel()
-        var failed = false
 
-        vm.saveEdit(uuid = "nope", draft = draft("echo x"), onFailed = { failed = true })
+        vm.saveEdit(uuid = "nope", draft = draft("echo x"))
+        assertEquals(EditorSave.SAVING, vm.state.value.editorSave)
         settle()
 
-        assertEquals(true, failed)
+        assertEquals(EditorSave.IDLE, vm.state.value.editorSave)
         assertEquals("failure:IllegalArgumentException", vm.state.value.message)
         assertEquals(0, puts)
     }
@@ -166,8 +193,9 @@ class LibraryViewModelEditTest {
     fun saveEdit_notConfigured_savesOnPhoneAndSaysItWillSyncLater() {
         val vm = loadedViewModel(config = null)
         // Senza collegamento non c'è niente da modificare: la voce nasce sul telefono
-        vm.addEntry(draft = draft("echo mio"), onSaved = {}, onFailed = {})
+        vm.addEntry(draft = draft("echo mio"))
         settle()
+        vm.editorClosed()
         val mine = vm.state.value.library.entries.single()
 
         vm.saveEdit(uuid = mine.uuid, draft = draft("echo corretto"))
@@ -312,8 +340,9 @@ class LibraryViewModelEditTest {
     @Test
     fun requestDelete_notConfigured_removesTheEntryLocallyAndDoesNotSync() {
         val vm = loadedViewModel(config = null)
-        vm.addEntry(draft = draft("echo mio"), onSaved = {}, onFailed = {})
+        vm.addEntry(draft = draft("echo mio"))
         settle()
+        vm.editorClosed()
         val mine = vm.state.value.library.entries.single().uuid
 
         vm.requestDelete(mine)

@@ -61,7 +61,8 @@ data class EditorStart(val sectionUuid: String?, val content: String = "", val e
 fun EntryEditorScreen(
     library: Library,
     start: EditorStart,
-    onSave: (draft: EntryDraft, onFailed: () -> Unit) -> Unit,
+    saving: Boolean,
+    onSave: (draft: EntryDraft) -> Unit,
     onBack: () -> Unit,
 ) {
     val defaultSection = library.sections.firstOrNull { it.isDefault }?.uuid.orEmpty()
@@ -78,8 +79,6 @@ fun EntryEditorScreen(
     var section by rememberSaveable { mutableStateOf(editing?.sectionUuid ?: start.sectionUuid ?: defaultSection) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    // Dopo un invio valido il bottone si spegne: un doppio tap creerebbe due voci con uuid diversi
-    var sent by rememberSaveable { mutableStateOf(false) }
     // Il testo arrivato dalla ricerca non conta come scritto: uscire subito non chiede conferma
     val changed = if (editing == null) {
         name.isNotBlank() || tags.isNotBlank() || content.trim() != initialContent.trim()
@@ -87,14 +86,14 @@ fun EntryEditorScreen(
         name != editing.name || tags != editing.tags || type != editing.type || section != editing.sectionUuid ||
             content != editing.content
     }
-    val dirty = changed && !sent
+    // Durante la scrittura il bottone è spento e uscire non chiede: il testo è già in salvataggio
+    val dirty = changed && !saving
     val leave = { if (dirty) confirmDiscard = true else onBack() }
     BackHandler(onBack = leave)
     val save = {
         submitted = true
-        if (content.isNotBlank() && !sent) {
-            sent = true
-            onSave(EntryDraft(name = name, content = content, type = type, tags = tags, sectionUuid = section)) { sent = false }
+        if (content.isNotBlank() && !saving) {
+            onSave(EntryDraft(name = name, content = content, type = type, tags = tags, sectionUuid = section))
         }
     }
     Scaffold(
@@ -107,7 +106,7 @@ fun EntryEditorScreen(
                     }
                 },
                 // Sempre raggiungibile: il pulsante in fondo resta sotto la tastiera aperta
-                actions = { TextButton(onClick = save, enabled = !sent) { Text(stringResource(R.string.action_save)) } },
+                actions = { TextButton(onClick = save, enabled = !saving) { Text(stringResource(R.string.action_save)) } },
             )
         },
     ) { padding ->
@@ -131,7 +130,7 @@ fun EntryEditorScreen(
             )
             SectionPicker(library = library, selected = section, onSelect = { section = it })
             TagsField(tags = tags, library = library, onTags = { tags = it })
-            Button(onClick = save, enabled = !sent, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
+            Button(onClick = save, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_save)) }
         }
     }
     if (confirmDiscard) DiscardDialog(editing = editing != null, onKeep = { confirmDiscard = false }, onDiscard = onBack)

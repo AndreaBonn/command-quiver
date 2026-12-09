@@ -322,13 +322,12 @@ class LibraryViewModelTest {
         val vm = newViewModel(settings)
         settle()
         settings.config = null
-        var saved = false
 
-        vm.addEntry(draft(name = "Dal telefono"), onSaved = { saved = true }, onFailed = { error("non doveva fallire") })
+        vm.addEntry(draft(name = "Dal telefono"))
         settle()
 
         val state = vm.state.value
-        assertTrue(saved)
+        assertEquals(EditorSave.SAVED, state.editorSave)
         assertEquals(listOf("Disco", "Dal telefono"), state.library.entries.map { it.name })
         assertEquals(setOf(state.library.entries.last().uuid), state.pending)
         assertEquals(text(R.string.entry_saved_offline), state.message)
@@ -336,17 +335,14 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun addEntry_blankContent_callsOnFailedAndLeavesNothingPending() {
+    fun addEntry_blankContent_reEnablesSaveAndLeavesNothingPending() {
         val vm = newViewModel(FakeSettings())
         settle()
-        var failed = false
-        var saved = false
 
-        vm.addEntry(draft(content = "   "), onSaved = { saved = true }, onFailed = { failed = true })
+        vm.addEntry(draft(content = "   "))
         settle()
 
-        assertTrue(failed)
-        assertFalse(saved)
+        assertEquals(EditorSave.IDLE, vm.state.value.editorSave)
         assertEquals(emptySet<String>(), vm.state.value.pending)
         assertEquals("failure:IllegalArgumentException", vm.state.value.message)
     }
@@ -356,7 +352,7 @@ class LibraryViewModelTest {
         val vm = newViewModel(FakeSettings(savedConfig))
         settle()
 
-        vm.addEntry(draft(name = "Subito online"), onSaved = {}, onFailed = { error("non doveva fallire") })
+        vm.addEntry(draft(name = "Subito online"))
         settle()
 
         assertEquals(listOf("Disco", "Subito online"), remoteNames())
