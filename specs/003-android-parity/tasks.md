@@ -238,7 +238,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ## F6 Import/export
 
-- [ ] T034 Vector `tests/fixtures/library_io/*.json` (`{"input": <testo>, "expected": [voci normalizzate] |
+- [x] T034 Vector `tests/fixtures/library_io/*.json` (`{"input": <testo>, "expected": [voci normalizzate] |
   "error": "<categoria>"}`): con intestazione, lista nuda, formato sconosciuto, JSON non valido, voci senza nome
   o contenuto saltate, `section_name` non stringa → Generale, trim di nome e contenuto, tipo sconosciuto →
   prompt, campi oltre `MAX_FIELD_LENGTH` troncati. Runner Python `tests/core/test_library_io_vectors.py`
