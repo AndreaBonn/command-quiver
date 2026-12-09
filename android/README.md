@@ -1,16 +1,19 @@
 # Command Quiver per Android
 
-App companion di Command Quiver. Mostra sul telefono la stessa libreria di prompt e comandi dell'app desktop GNOME, la copia negli appunti con un tocco e permette di aggiungere voci nuove.
+App companion di Command Quiver. Mostra sul telefono la stessa libreria di prompt e comandi dell'app desktop GNOME, la copia negli appunti con un tocco e permette di gestirla come sul PC: voci, sezioni, ordine, import ed export.
 
 ## Cosa fa
 
-- Legge `vault.json`, lo stesso file che il PC sincronizza nel repository GitHub privato. Le voci sono quelle del desktop.
-- Copia una voce negli appunti con un tocco.
-- Crea voci nuove, le modifica e le elimina (con "Annulla" per 5 secondi, come sul PC). Le modifiche arrivano sul PC al sync successivo.
-- Gestisce le sezioni dall'icona a forma di cartella (`ui/SectionsScreen.kt`): crea, rinomina, elimina. Le voci di una sezione eliminata passano in Generale, che non si elimina.
-- Interfaccia in italiano o inglese: al primo avvio segue la lingua del telefono, poi si sceglie dalle impostazioni.
-
-Cosa non fa, per scelta: non esegue comandi.
+| Funzione | Sul telefono | Note |
+|---|---|---|
+| Libreria condivisa | sì | legge `vault.json`, lo stesso file che il PC sincronizza nel repository GitHub privato |
+| Copia negli appunti | sì | un tocco sulla voce o su "Copia" |
+| Crea, modifica, elimina voci | sì | "Annulla" per 5 secondi dopo un'eliminazione, come sul PC; tutto arriva al PC al sync successivo |
+| Sezioni | sì | icona a forma di cartella (`ui/SectionsScreen.kt`): crea, rinomina, elimina; le voci di una sezione eliminata passano in Generale, che non si elimina |
+| Ordinamento | sì, solo locale | A-Z, Z-A, più recenti, più vecchie, personale; l'ordine personale si cambia con "Sposta su/giù" o tenendo premuta una voce e trascinandola. Ordine e modo restano sul telefono e non si sincronizzano, come sul PC |
+| Import ed export | sì | menu ⋮ accanto ai filtri: stesso formato del PC (`command-quiver-export.json`); le voci importate sono copie nuove, oltre 10.000 voci il resto viene ignorato come sul PC |
+| Lingua | italiano, inglese | al primo avvio segue la lingua del telefono, poi si sceglie dalle impostazioni |
+| Esecuzione dei comandi | no, per scelta | il telefono copia i comandi, non li esegue |
 
 ## Funzionamento offline
 
