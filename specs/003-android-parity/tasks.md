@@ -251,7 +251,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   voci. 25m.
   verify: pytest e JVM verdi; rosso se l'export omette `format` | livello integrazione | dip T034 | par seq |
   rollback revert | R16
-- [ ] T036 `VaultRepository.importEntries(items)`: limite `MAX_IMPORT_ENTRIES = 10_000`, sezioni per nome | dip: T035,T023
+- [x] T036 `VaultRepository.importEntries(items)`: limite `MAX_IMPORT_ENTRIES = 10_000`, sezioni per nome | dip: T035,T023
   case-insensitive create se mancano (T023), uuid e timestamp nuovi, una sola scrittura del working (tutto o
   niente), ritorna il numero importato. 25m.
   verify: JVM: import di 3 voci con una sezione nuova → 3 voci, 1 sezione; file invalido → working
