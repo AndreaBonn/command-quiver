@@ -834,3 +834,71 @@ def test_lifecycle_chains_to_gtk() -> None:
         app.do_shutdown()
     gtk.Application.do_startup.assert_called_once_with(app)
     gtk.Application.do_shutdown.assert_called_once_with(app)
+
+
+def _switch_language(app, new_sidebar) -> None:
+    with (
+        patch("command_quiver.app.SidebarPanel", return_value=new_sidebar),
+        patch("command_quiver.app.save_settings"),
+        patch("command_quiver.core.i18n.get_language", return_value="it"),
+        patch("command_quiver.core.i18n.init"),
+        patch.object(app, "remove_window"),
+        patch.object(app, "add_window"),
+    ):
+        app._change_language("en")
+
+
+def _app_with_window():
+    from command_quiver.core.settings import Settings
+
+    engine = MagicMock()
+    app, runtime = _app_with_fake_sync(engine)
+    app._settings = Settings()
+    app._db = MagicMock()
+    old = MagicMock()
+    old.get_default_size.return_value = (640, 600)
+    app._sidebar = old
+    return app, runtime, engine
+
+
+class TestLanguageSwitchKeepsSyncStatus:
+    """Walk M3: la barra della finestra ricostruita perdeva "in corso" e l'ultimo esito."""
+
+    def test_sync_running_during_the_switch_stays_pending(self) -> None:
+        app, _runtime, _engine = _app_with_window()
+        app._sync.set_enabled(True)
+        new = MagicMock()
+
+        _switch_language(app, new)
+
+        new.set_sync_pending.assert_called_once_with()
+
+    def test_failed_sync_is_still_shown_after_the_switch(self) -> None:
+        from command_quiver.core.sync_engine import SyncResult
+
+        app, runtime, engine = _app_with_window()
+        failed = SyncResult(success=False, message="401")
+        engine.sync.return_value = failed
+        app._sync.set_enabled(True)
+        runtime.complete_syncs()
+        new = MagicMock()
+
+        _switch_language(app, new)
+
+        new.update_sync_status.assert_called_once_with(failed)
+        new.set_sync_pending.assert_not_called()
+
+    def test_outcome_cleared_by_a_config_change_is_not_shown_again(self) -> None:
+        from command_quiver.core.sync_engine import SyncResult
+
+        app, runtime, engine = _app_with_window()
+        engine.sync.return_value = SyncResult(success=False, message="401")
+        app._sync.set_enabled(True)
+        runtime.complete_syncs()
+        app._settings.sync.enabled = False
+        app._on_sync_toggled()
+        new = MagicMock()
+
+        _switch_language(app, new)
+
+        new.update_sync_status.assert_not_called()

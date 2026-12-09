@@ -60,6 +60,8 @@ class CommandQuiverApp(Gtk.Application):
         self._db: Database | None = None
         self._settings = None
         self._sidebar: SidebarPanel | None = None
+        # Ultimo esito della sessione: la finestra ricostruita al cambio lingua lo deve rimostrare
+        self._last_sync_result: SyncResult | None = None
         self._sync = SyncCoordinator(
             make_engine=self._make_sync_engine,
             runtime=_glib_runtime(),
@@ -115,6 +117,7 @@ class CommandQuiverApp(Gtk.Application):
 
     def _on_sync_finished(self, result: SyncResult) -> None:
         """Aggiorna la sidebar con l'esito (eseguita sul main thread GTK)."""
+        self._last_sync_result = result
         if self._sidebar is None:
             return
         # Refresh solo se dal remoto è arrivato qualcosa
@@ -124,6 +127,8 @@ class CommandQuiverApp(Gtk.Application):
 
     def _on_sync_toggled(self) -> None:
         """Riallinea il sync quando viene attivato/disattivato dal dialog."""
+        # Configurazione cambiata: l'esito precedente non vale più (come SyncStatusBar.reset)
+        self._last_sync_result = None
         self._sync.set_enabled(self._settings.sync.enabled)
 
     def _show_error_dialog(self, message: str) -> None:
@@ -190,6 +195,11 @@ class CommandQuiverApp(Gtk.Application):
         width, height = old_sidebar.get_default_size()
         self._settings.window_width, self._settings.window_height = width, height
         new_sidebar = self._create_sidebar()
+        # La barra di stato nuova non sa della sync in corso né dell'ultimo esito
+        if self._last_sync_result is not None:
+            new_sidebar.update_sync_status(self._last_sync_result)
+        if self._sync.is_running:
+            new_sidebar.set_sync_pending()
         self.add_window(new_sidebar)
         self._sidebar = new_sidebar
         self.remove_window(old_sidebar)
