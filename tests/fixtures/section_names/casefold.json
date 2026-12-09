@@ -1,0 +1,80 @@
+{
+  "description": "Confronto dei nomi di sezione: stesso risultato di str.casefold del desktop",
+  "cases": [
+    {
+      "a": "Git",
+      "b": "git",
+      "same": true
+    },
+    {
+      "a": "Git",
+      "b": "Gat",
+      "same": false
+    },
+    {
+      "a": "Straße",
+      "b": "STRASSE",
+      "same": true
+    },
+    {
+      "a": "ẞ",
+      "b": "ss",
+      "same": true
+    },
+    {
+      "a": "ſ",
+      "b": "s",
+      "same": true
+    },
+    {
+      "a": "ΟΔΟΣ",
+      "b": "οδοσ",
+      "same": true
+    },
+    {
+      "a": "ΟΔΟΣ",
+      "b": "οδος",
+      "same": true
+    },
+    {
+      "a": "ς",
+      "b": "Σ",
+      "same": true
+    },
+    {
+      "a": "İ",
+      "b": "i̇",
+      "same": true
+    },
+    {
+      "a": "İ",
+      "b": "i",
+      "same": false
+    },
+    {
+      "a": "ﬁ",
+      "b": "FI",
+      "same": true
+    },
+    {
+      "a": "ǅ",
+      "b": "ǆ",
+      "same": true
+    },
+    {
+      "a": "Ǆ",
+      "b": "ǆ",
+      "same": true
+    },
+    {
+      "a": "Éclair",
+      "b": "éCLAIR",
+      "same": true
+    },
+    {
+      "a": "a",
+      "b": "b",
+      "same": false
+    }
+  ]
+}
