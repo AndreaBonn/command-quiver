@@ -4,11 +4,13 @@ import androidx.lifecycle.viewModelScope
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.ImportErrorKind
 import com.github.commandquiver.android.core.LibraryIo
+import com.github.commandquiver.android.core.readUtf8Bounded
 import com.github.commandquiver.android.settings.SyncConfig
 import com.github.commandquiver.android.sync.FakeGitHub
 import com.github.commandquiver.android.sync.FileStore
 import com.github.commandquiver.android.sync.GitHubClient
 import com.github.commandquiver.android.sync.VaultRepository
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -220,5 +222,38 @@ class LibraryViewModelTransferTest {
         settle()
         assertEquals(listOf("Alfa"), names(vm))
         assertNull(vm.state.value.loadError)
+    }
+
+    @Test
+    fun importFrom_fileOverTheByteLimit_reportsTheReadErrorAndWritesNothing() {
+        val vm = loaded()
+        vm.importFrom { ByteArrayInputStream(exportFile.toByteArray()).readUtf8Bounded(maxBytes = 50) }
+        settle()
+        assertEquals("string:${R.string.import_error_read}", vm.state.value.message)
+        assertTrue(names(vm).isEmpty())
+        // Appaiato: lo stesso file entro il tetto si importa, quindi il rifiuto sopra viene davvero dal limite
+        vm.importFrom { ByteArrayInputStream(exportFile.toByteArray()).readUtf8Bounded(maxBytes = 10_000) }
+        settle()
+        assertEquals(2, names(vm).size)
+    }
+
+    @Test
+    fun exportTo_entryInTheUndoWindow_isNotInTheFile() {
+        val vm = loaded()
+        vm.importFrom { exportFile }
+        settle()
+        val disco = vm.state.value.library.entries.first { it.name == "Disco" }
+        vm.requestDelete(disco.uuid)
+        var written: String? = null
+        vm.exportTo { written = it }
+        settle()
+        assertEquals(listOf("Riassunto"), LibraryIo.parseImport(checkNotNull(written)).map { it.name })
+        assertEquals("plural:${R.plurals.export_done}:1", vm.state.value.message)
+        // Appaiato: con Annulla la voce torna e l'export successivo la contiene
+        vm.undoDelete()
+        settle()
+        vm.exportTo { written = it }
+        settle()
+        assertEquals(listOf("Disco", "Riassunto"), LibraryIo.parseImport(checkNotNull(written)).map { it.name }.sorted())
     }
 }

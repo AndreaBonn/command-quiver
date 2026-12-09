@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.core.readUtf8Bounded
 import com.github.commandquiver.android.settings.UiPrefs
 import com.github.commandquiver.android.settings.currentLanguage
 import com.github.commandquiver.android.settings.localizedContext
@@ -186,7 +187,7 @@ class MainActivity : ComponentActivity() {
 
     // Chiamati da una coroutine su IO: un flusso che non si apre è un errore di I/O, non un file vuoto
     private fun readText(uri: Uri): String =
-        (contentResolver.openInputStream(uri) ?: throw IOException("flusso non disponibile")).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        (contentResolver.openInputStream(uri) ?: throw IOException("flusso non disponibile")).use { it.readUtf8Bounded() }
 
     private fun writeText(uri: Uri, text: String) {
         (contentResolver.openOutputStream(uri, "wt") ?: throw IOException("flusso non disponibile"))

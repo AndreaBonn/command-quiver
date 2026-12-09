@@ -186,7 +186,7 @@ class LibraryViewModel(
     fun importFrom(read: () -> String) = transferred({ transfer.import(read) }) { reload(); if (_state.value.configured) sync(manual = false) }
 
     /** Scrive la libreria nel formato di export; [write] riceve il testo e gira su IO. */
-    fun exportTo(write: (String) -> Unit) = transferred({ transfer.export(write) }) {}
+    fun exportTo(write: (String) -> Unit) = setOfNotNull(_state.value.pendingDeleteUuid).let { hidden -> transferred({ transfer.export(hidden, write) }) {} }
     private fun transferred(run: () -> TransferResult, afterChange: suspend () -> Unit) {
         viewModelScope.launch {
             val result = withContext(io) { run() }

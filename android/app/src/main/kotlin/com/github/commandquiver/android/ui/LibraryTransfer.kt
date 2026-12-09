@@ -28,9 +28,12 @@ class LibraryTransfer(private val repository: VaultRepository, private val texts
         failed(texts.failure(error))
     }
 
-    /** Passa a [write] il testo dell'export della libreria; un errore di scrittura è un messaggio, non un crash. */
-    fun export(write: (String) -> Unit): TransferResult = try {
-        val library = repository.library()
+    /**
+     * Passa a [write] il testo dell'export della libreria; un errore di scrittura è un messaggio, non un crash.
+     * Le voci in [excluding] (eliminazione ancora annullabile) restano fuori dal file: per l'utente non esistono più.
+     */
+    fun export(excluding: Set<String> = emptySet(), write: (String) -> Unit): TransferResult = try {
+        val library = repository.library().without(excluding)
         write(LibraryIo.serializeExport(library))
         TransferResult(message = texts.plural(R.plurals.export_done, library.entries.size), changedLibrary = false)
     } catch (error: IOException) {
