@@ -1,0 +1,5 @@
+{
+  "description": "Intestazione con voci che non sono una lista",
+  "input": "{\"format\": \"command-quiver-export\", \"version\": 1, \"entries\": {\"name\": \"x\"}}",
+  "error": "not_a_list"
+}

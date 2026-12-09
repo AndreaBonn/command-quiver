@@ -39,7 +39,7 @@ private const val EMPTY_SECTION_ALPHA = 0.55f
 
 /** Testata compatta: la ricerca occupa il posto del titolo, con lente, cancella e impostazioni. */
 @Composable
-fun SearchHeader(query: String, onQuery: (String) -> Unit, onSettings: () -> Unit) {
+fun SearchHeader(query: String, onQuery: (String) -> Unit, onSettings: () -> Unit, onSections: () -> Unit = {}) {
     TextField(
         value = query,
         onValueChange = onQuery,
@@ -51,6 +51,9 @@ fun SearchHeader(query: String, onQuery: (String) -> Unit, onSettings: () -> Uni
                     IconButton(onClick = { onQuery("") }) {
                         Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_clear_search))
                     }
+                }
+                IconButton(onClick = onSections) {
+                    Icon(painterResource(R.drawable.ic_folder), contentDescription = stringResource(R.string.sections_manage))
                 }
                 IconButton(onClick = onSettings) {
                     Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.action_settings))
@@ -103,11 +106,11 @@ fun ageText(age: Age): String = when (age) {
 
 /** Filtri per sezione col numero di voci; le sezioni vuote in fondo e attenuate. */
 @Composable
-fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit) {
+fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit, modifier: Modifier = Modifier) {
     if (state.library.sections.isEmpty()) return
     val counts = LibraryOverview.sectionCounts(state.library)
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(

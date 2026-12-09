@@ -1,0 +1,5 @@
+{
+  "description": "Un oggetto con un'altra intestazione non è un export",
+  "input": "{\"format\": \"altro\", \"entries\": [{\"name\": \"Log\", \"content\": \"tail -f x\", \"type\": \"shell\", \"tags\": \"a, b\", \"section_name\": \"Server\"}]}",
+  "error": "unknown_format"
+}

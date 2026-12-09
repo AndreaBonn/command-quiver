@@ -3,40 +3,70 @@ package com.github.commandquiver.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.commandquiver.android.core.Entry
+import com.github.commandquiver.android.core.readUtf8Bounded
+import com.github.commandquiver.android.settings.UiPrefs
+import com.github.commandquiver.android.settings.currentLanguage
+import com.github.commandquiver.android.settings.localizedContext
 import com.github.commandquiver.android.ui.AppTheme
 import com.github.commandquiver.android.ui.EditorStart
 import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
+import com.github.commandquiver.android.ui.OrderViewModel
+import com.github.commandquiver.android.ui.SectionsActions
+import com.github.commandquiver.android.ui.SectionsScreen
 import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
+import com.github.commandquiver.android.ui.SettingsViewModel
+import java.io.IOException
 
-private enum class Screen { LIBRARY, EDITOR, SETTINGS }
+private enum class Screen { LIBRARY, EDITOR, SETTINGS, SECTIONS }
 
 private const val UI_PREFS = "ui"
 private const val KEY_HAS_COPIED = "has_copied"
+private const val JSON_MIME = "application/json"
+private const val EXPORT_FILE_NAME = "command-quiver-export.json"
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
+    private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.factory(application) }
+    private val orderViewModel: OrderViewModel by viewModels { OrderViewModel.factory(application) }
+
+    // Il selettore di sistema: un risultato nullo è «annulla» e non dice niente all'utente
+    private val pickImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importFrom { readText(uri) }
+    }
+    private val pickExport = registerForActivityResult(ActivityResultContracts.CreateDocument(JSON_MIME)) { uri ->
+        if (uri != null) viewModel.exportTo { writeText(uri, it) }
+    }
 
     // L'aiuto «tocca una voce per copiarla» serve finché l'utente non ha mai copiato
     private var hasCopied by mutableStateOf(false)
+
+    // Le risorse dell'Activity seguono la lingua scelta (o quella di sistema al primo avvio): vale anche
+    // per stringResource di Compose, che legge da LocalContext, cioè da questa Activity
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(localizedContext(base = newBase, language = UiPrefs(newBase).currentLanguage(newBase)))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,13 +78,24 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App() {
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
+        val order by orderViewModel.state.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
         var editorContent by rememberSaveable { mutableStateOf("") }
+        // Uuid della voce in modifica, stringa vuota per una voce nuova: sopravvive a rotazione e morte del processo
+        var editingUuid by rememberSaveable { mutableStateOf("") }
         val openEditor = { content: String ->
             editorContent = content
+            editingUuid = ""
             screen = Screen.EDITOR
         }
+        val openEditEditor = { entry: Entry ->
+            editingUuid = entry.uuid
+            screen = Screen.EDITOR
+        }
+        val editingEntry = state.library.entries.firstOrNull { it.uuid == editingUuid }
+        // La voce da modificare non c'è più (eliminata dal PC col sync): niente editor vuoto, si torna alla lista
+        if (screen == Screen.EDITOR && editingUuid.isNotEmpty() && state.loaded && editingEntry == null) screen = Screen.LIBRARY
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
@@ -67,32 +108,98 @@ class MainActivity : ComponentActivity() {
                     onNewEntry = { openEditor("") },
                     onNewEntryWith = openEditor,
                     onSettings = {
-                        viewModel.openSettings()
+                        settingsViewModel.openSettings()
                         screen = Screen.SETTINGS
                     },
+                    onSections = { screen = Screen.SECTIONS },
+                    onImport = { pickImport.launch(arrayOf(JSON_MIME)) },
+                    onExport = { pickExport.launch(EXPORT_FILE_NAME) },
                     onDemo = viewModel::showDemo,
                     onMessageShown = viewModel::consumeMessage,
+                    onEdit = openEditEditor,
+                    onDelete = { viewModel.requestDelete(it.uuid) },
+                    onUndoDelete = viewModel::undoDelete,
+                    onSort = orderViewModel::setSort,
+                    onMove = { visible, uuid, up -> orderViewModel.moveEntry(visible = visible, uuid = uuid, up = up) },
+                    onDragTo = { visible, uuid, target -> orderViewModel.moveEntryTo(visible = visible, uuid = uuid, targetIndex = target) },
                 ),
                 showCopyHint = !hasCopied,
+                order = order,
             )
-            Screen.EDITOR -> EntryEditorScreen(
+            Screen.EDITOR -> if (editingUuid.isEmpty() || editingEntry != null) {
+                // key: aprire un'altra voce riparte da campi nuovi invece di riusare lo stato dell'editor precedente
+                key(editingUuid) {
+                    EntryEditorScreen(
+                        library = state.library,
+                        start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent, entry = editingEntry),
+                        onSave = { draft, onFailed ->
+                            if (editingEntry == null) {
+                                viewModel.addEntry(draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
+                            } else {
+                                viewModel.saveEdit(editingEntry.uuid, draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
+                            }
+                        },
+                        onBack = { screen = Screen.LIBRARY },
+                    )
+                }
+            }
+            Screen.SECTIONS -> SectionsScreen(
                 library = state.library,
-                start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent),
-                onSave = { draft, onFailed ->
-                    viewModel.addEntry(draft, onSaved = { screen = Screen.LIBRARY }, onFailed = onFailed)
-                },
-                onBack = { screen = Screen.LIBRARY },
+                actions = SectionsActions(
+                    onCreate = { name, done -> viewModel.createSection(name, onSaved = { done(null) }, onError = { done(it) }) },
+                    onRename = { uuid, name, done -> viewModel.renameSection(uuid, name, onSaved = { done(null) }, onError = { done(it) }) },
+                    onDelete = { uuid, done ->
+                        // Un filtro su una sezione che sparisce mostrerebbe una lista vuota
+                        if (state.sectionUuid == uuid) viewModel.setSection(null)
+                        viewModel.deleteSection(uuid, onSaved = { done(null) }, onError = { done(it) })
+                    },
+                    onBack = { screen = Screen.LIBRARY },
+                ),
             )
             Screen.SETTINGS -> SettingsScreen(
                 state = settingsState,
                 library = state,
                 actions = SettingsActions(
-                    onSave = { repo, path, token -> viewModel.saveSettings(repo, path, token) { screen = Screen.LIBRARY } },
-                    onEdited = viewModel::clearSettingsError,
+                    onSave = { repo, path, token ->
+                        settingsViewModel.saveSettings(
+                            repoText = repo,
+                            path = path,
+                            token = token,
+                            onConfigured = viewModel::onConfigured,
+                            onSaved = { screen = Screen.LIBRARY },
+                        )
+                    },
+                    onEdited = settingsViewModel::clearSettingsError,
                     onBack = { screen = Screen.LIBRARY },
                 ),
+                language = UiPrefs(this).currentLanguage(applicationContext),
+                onLanguage = ::changeLanguage,
             )
         }
+    }
+
+    // La cancellazione in attesa diventa definitiva quando l'app esce dalla vista: in background il processo può morire.
+    // Non durante rotazione o recreate(): il ViewModel sopravvive e la finestra di Annulla deve restare di 5 s
+    override fun onStop() {
+        if (!isChangingConfigurations) viewModel.flushPendingDelete()
+        super.onStop()
+    }
+
+    // Chiamati da una coroutine su IO: un flusso che non si apre è un errore di I/O, non un file vuoto
+    private fun readText(uri: Uri): String =
+        (contentResolver.openInputStream(uri) ?: throw IOException("flusso non disponibile")).use { it.readUtf8Bounded() }
+
+    private fun writeText(uri: Uri, text: String) {
+        (contentResolver.openOutputStream(uri, "wt") ?: throw IOException("flusso non disponibile"))
+            .bufferedWriter(Charsets.UTF_8).use { it.write(text) }
+    }
+
+    private fun changeLanguage(language: String) {
+        val prefs = UiPrefs(this)
+        if (language == prefs.currentLanguage(applicationContext)) return
+        prefs.savedLanguage = language
+        // Le risorse si legano alla creazione dell'Activity: serve ricrearla per rileggerle
+        recreate()
     }
 
     private fun copy(entry: Entry) {

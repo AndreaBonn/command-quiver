@@ -1,0 +1,77 @@
+{
+  "description": "Le sezioni seguono il last-write-wins e si uniscono per uuid",
+  "local": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [
+      {
+        "uuid": "s1",
+        "name": "Rinominata sul PC",
+        "position": 0,
+        "is_default": 0,
+        "updated_at": "2026-12-02T10:00:00+00:00"
+      },
+      {
+        "uuid": "s2",
+        "name": "Solo locale",
+        "position": 1,
+        "is_default": 0,
+        "updated_at": "2026-12-01T10:00:00+00:00"
+      }
+    ],
+    "entries": [],
+    "tombstones": []
+  },
+  "remote": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [
+      {
+        "uuid": "s1",
+        "name": "Vecchio nome",
+        "position": 0,
+        "is_default": 0,
+        "updated_at": "2026-12-01T10:00:00+00:00"
+      },
+      {
+        "uuid": "s3",
+        "name": "Solo remota",
+        "position": 2,
+        "is_default": 0,
+        "updated_at": "2026-12-01T10:00:00+00:00"
+      }
+    ],
+    "entries": [],
+    "tombstones": []
+  },
+  "now": "2026-12-08T12:00:00+00:00",
+  "expected": {
+    "format_version": 1,
+    "last_modified": "2026-12-08T12:00:00+00:00",
+    "sections": [
+      {
+        "uuid": "s1",
+        "name": "Rinominata sul PC",
+        "position": 0,
+        "is_default": 0,
+        "updated_at": "2026-12-02T10:00:00+00:00"
+      },
+      {
+        "uuid": "s2",
+        "name": "Solo locale",
+        "position": 1,
+        "is_default": 0,
+        "updated_at": "2026-12-01T10:00:00+00:00"
+      },
+      {
+        "uuid": "s3",
+        "name": "Solo remota",
+        "position": 2,
+        "is_default": 0,
+        "updated_at": "2026-12-01T10:00:00+00:00"
+      }
+    ],
+    "entries": [],
+    "tombstones": []
+  }
+}

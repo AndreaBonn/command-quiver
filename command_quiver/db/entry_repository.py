@@ -2,7 +2,7 @@ import logging
 import sqlite3
 import uuid as uuid_mod
 
-from command_quiver.core.timestamps import utc_now_iso
+from command_quiver.core.timestamps import deletion_timestamp, utc_now_iso
 from command_quiver.db.models import Entry, EntryCreate, EntryUpdate
 from command_quiver.db.tombstone_repository import insert_tombstone
 
@@ -156,6 +156,8 @@ class EntryRepository:
         # Recupera uuid per tombstone prima di eliminare
         entry = self.get_by_id(entry_id=entry_id)
         entry_uuid = entry.uuid if entry else ""
+        # Più recente dell'ultima modifica, anche se fatta da un orologio in anticipo (B7)
+        deleted_at = deletion_timestamp(updated_at=entry.updated_at if entry else None)
 
         # Una transazione sola: senza tombstone il sync ricreerebbe la voce (B8)
         with self._conn:
@@ -166,7 +168,10 @@ class EntryRepository:
             deleted = cursor.rowcount > 0
             if deleted and entry_uuid:
                 insert_tombstone(
-                    connection=self._conn, tombstone_uuid=entry_uuid, entity_type="entry"
+                    connection=self._conn,
+                    tombstone_uuid=entry_uuid,
+                    entity_type="entry",
+                    deleted_at=deleted_at,
                 )
 
         if deleted:

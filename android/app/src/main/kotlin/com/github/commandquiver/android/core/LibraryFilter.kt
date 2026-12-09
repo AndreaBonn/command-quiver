@@ -7,12 +7,18 @@ object LibraryFilter {
      * Voci che contengono [query] in nome, contenuto o tag, nella sezione [sectionUuid] (null = tutte),
      * ordinate per nome. Una query «#tag» cerca solo quel tag, esatto: è quella che scrive il tocco su un tag. Una voce con sezione sconosciuta sta nella predefinita, come la mette il PC.
      */
-    fun apply(library: Library, query: String, sectionUuid: String?): List<Entry> {
+    fun apply(
+        library: Library,
+        query: String,
+        sectionUuid: String?,
+        sort: SortMode = SortMode.NAME_ASC,
+        positions: Map<String, Int> = emptyMap(),
+    ): List<Entry> {
         val needle = query.trim().lowercase()
-        return library.entries
+        val found = library.entries
             .filter { sectionUuid == null || effectiveSection(library, it.sectionUuid) == sectionUuid }
             .filter { needle.isEmpty() || matches(entry = it, needle = needle) }
-            .sortedBy { it.name.lowercase() }
+        return LocalOrder.sort(entries = found, mode = sort, positions = positions)
     }
 
     fun sectionName(library: Library, sectionUuid: String): String =

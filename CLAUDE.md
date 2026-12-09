@@ -94,9 +94,10 @@ Sincronizzazione via GitHub private repo (Contents API, solo stdlib urllib).
 ## App Android (android/)
 
 Companion Kotlin/Compose (AGP 9.3, minSdk 26): legge vault.json dallo stesso repo,
-copia le voci e ne crea di nuove; non esegue comandi, non modifica né elimina.
-- Il telefono aggiunge solo voci in coda (`core/VaultCodec.mergePending`): nessun port
-  del merge LWW. Se si aggiungono modifica o eliminazione, va portato `sync_merge.py`
+copia, crea, modifica ed elimina le voci; non esegue comandi.
+- Il telefono usa il port di `merge_states` (`core/SyncMerge.kt`), verificato dai vector
+  condivisi `tests/fixtures/sync_vectors/` (runner Python e Kotlin): un cambio al merge va
+  su entrambi i lati
 - Contratto col PC fissato da `tests/core/test_android_contract.py` +
   `DesktopContractTest.kt` sul file `tests/fixtures/android/vault_with_phone_entry.json`
   (rigenerarlo con `CQ_UPDATE_GOLDEN=1`): un cambio al formato va su entrambi i lati

@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -43,6 +45,7 @@ import com.github.commandquiver.android.core.Presentation
 
 private const val PROMPT_PREVIEW_LINES = 2
 private const val SHELL_PREVIEW_LINES = 1
+private val MIN_TOUCH_TARGET = 48.dp
 
 /** Come la voce si presenta nella lista, calcolato dalla schermata. */
 data class EntryCardInfo(
@@ -50,14 +53,24 @@ data class EntryCardInfo(
     val pending: Boolean,
     val pinned: Boolean,
     val copied: Boolean,
+    /** Spostamenti possibili in ordine personale; false altrove e al bordo della lista. */
+    val canMoveUp: Boolean = false,
+    val canMoveDown: Boolean = false,
 )
 
-/** Azioni della card: copiare la voce, filtrare la lista per uno dei suoi tag. */
-data class EntryCardActions(val onCopy: () -> Unit, val onTag: (String) -> Unit)
+/** Azioni della card: copiare, modificare o eliminare la voce, filtrare la lista per uno dei suoi tag. */
+data class EntryCardActions(
+    val onCopy: () -> Unit,
+    val onTag: (String) -> Unit,
+    val onEdit: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onMoveUp: () -> Unit = {},
+    val onMoveDown: () -> Unit = {},
+)
 
 /** Voce della lista: il tocco la copia, «Mostra tutto» la apre per leggerla intera. */
 @Composable
-fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions) {
+fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions, modifier: Modifier = Modifier) {
     val copyLabel = stringResource(R.string.action_copy)
     val border = if (info.pinned) {
         BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary)
@@ -67,16 +80,52 @@ fun EntryCard(entry: Entry, info: EntryCardInfo, actions: EntryCardActions) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border = border,
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "$copyLabel ${entry.name}", onClick = actions.onCopy),
+        modifier = modifier.fillMaxWidth().clickable(onClickLabel = "$copyLabel ${entry.name}", onClick = actions.onCopy),
     ) {
         Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 MetaLine(entry = entry, info = info, onTag = actions.onTag)
                 if (!LibraryOverview.contentRepeatsName(entry)) EntryContent(entry)
+                ManageButtons(entryName = entry.name, info = info, actions = actions)
             }
             CopyButton(onCopy = actions.onCopy, entryName = entry.name)
         }
+    }
+}
+
+/**
+ * «Modifica» ed «Elimina» in chiaro sulla card (proposta V16): niente gesture nascoste, area di tocco da 48 dp.
+ * In ordine personale si aggiungono «Sposta su» e «Sposta giù», l'alternativa al trascinamento (WCAG 2.5.7).
+ */
+@Composable
+private fun ManageButtons(entryName: String, info: EntryCardInfo, actions: EntryCardActions) {
+    val editDescription = stringResource(R.string.action_edit_entry, entryName)
+    val deleteDescription = stringResource(R.string.action_delete_entry, entryName)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(
+            onClick = actions.onEdit,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).semantics { contentDescription = editDescription },
+        ) { Text(stringResource(R.string.action_edit)) }
+        OutlinedButton(
+            onClick = actions.onDelete,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).semantics { contentDescription = deleteDescription },
+        ) { Text(stringResource(R.string.action_delete)) }
+        if (info.canMoveUp) {
+            MoveButton(icon = R.drawable.ic_arrow_up, description = stringResource(R.string.action_move_up_entry, entryName), onClick = actions.onMoveUp)
+        }
+        if (info.canMoveDown) {
+            MoveButton(icon = R.drawable.ic_arrow_down, description = stringResource(R.string.action_move_down_entry, entryName), onClick = actions.onMoveDown)
+        }
+    }
+}
+
+@Composable
+private fun MoveButton(icon: Int, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(MIN_TOUCH_TARGET)) {
+        Icon(painterResource(icon), contentDescription = description)
     }
 }
 

@@ -1,0 +1,13 @@
+{
+  "description": "section_name è ripulito dagli spazi ai bordi",
+  "input": "[{\"name\": \"n\", \"content\": \"c\", \"section_name\": \"  Server prod \\n\"}]",
+  "expected": [
+    {
+      "name": "n",
+      "content": "c",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Server prod"
+    }
+  ]
+}

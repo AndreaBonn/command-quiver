@@ -1,0 +1,13 @@
+{
+  "description": "Il trim toglie anche lo spazio unificatore e i separatori Unicode",
+  "input": "[{\"name\": \"\\u00a0Nome\\u00a0\", \"content\": \"\\u2003cmd\\u3000\"}]",
+  "expected": [
+    {
+      "name": "Nome",
+      "content": "cmd",
+      "type": "prompt",
+      "tags": "",
+      "section_name": "Generale"
+    }
+  ]
+}

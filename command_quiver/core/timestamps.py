@@ -8,7 +8,7 @@ quindi sempre da ``parse_timestamp``.
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -52,3 +52,27 @@ def parse_timestamp(value: str | None) -> datetime:
 def utc_now_iso() -> str:
     """Istante corrente in ISO 8601 UTC con offset: il formato unico delle nuove scritture."""
     return datetime.now(timezone.utc).isoformat()
+
+
+def deletion_timestamp(updated_at: str | None, now: datetime | None = None) -> str:
+    """Istante di cancellazione che batte sempre l'ultima modifica nota dell'entità.
+
+    Il merge fa vincere una tombstone solo se strettamente più recente
+    dell'``updated_at``: con l'orologio di un altro dispositivo in anticipo,
+    ``now`` da solo perderebbe e la voce risorgerebbe al sync.
+
+    Parameters
+    ----------
+    updated_at : str | None
+        Ultima modifica dell'entità, in uno dei formati storici.
+    now : datetime | None
+        Istante corrente (UTC); se omesso si legge l'orologio.
+
+    Returns
+    -------
+    str
+        ``max(now, updated_at + 1 ms)`` in ISO UTC con offset ``+00:00``.
+    """
+    current = now if now is not None else datetime.now(timezone.utc)
+    floor = parse_timestamp(updated_at) + timedelta(milliseconds=1)
+    return max(current, floor).astimezone(timezone.utc).isoformat()

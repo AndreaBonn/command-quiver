@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "section_name": "Generale",
+      "name": "Riassunto",
+      "type": "prompt",
+      "content": "contenuto di Riassunto\n# perché \"così\" / ok",
+      "tags": "uno, due"
+    },
+    {
+      "section_name": "Server",
+      "name": "Log nginx",
+      "type": "shell",
+      "content": "contenuto di Log nginx\n# perché \"così\" / ok",
+      "tags": "uno, due"
+    },
+    {
+      "section_name": "Generale",
+      "name": "Orfana",
+      "type": "prompt",
+      "content": "contenuto di Orfana\n# perché \"così\" / ok",
+      "tags": "uno, due"
+    }
+  ],
+  "format": "command-quiver-export",
+  "version": 1
+}

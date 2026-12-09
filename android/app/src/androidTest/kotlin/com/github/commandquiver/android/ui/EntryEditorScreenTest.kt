@@ -14,7 +14,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
-import com.github.commandquiver.android.sync.EntryDraft
+import com.github.commandquiver.android.core.EntryDraft
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.github.commandquiver.android.core.Entry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +37,7 @@ class EntryEditorScreenTest {
     private val bottomSave = hasText("Salva") and hasAnyAncestor(hasScrollAction())
 
     private fun showEditor() {
-        compose.setContent {
+        compose.setItalianContent {
             EntryEditorScreen(
                 library = Library.EMPTY,
                 start = EditorStart(sectionUuid = null),
@@ -97,5 +103,49 @@ class EntryEditorScreenTest {
         save.performClick()
         compose.waitForIdle()
         assertEquals(1, saved.size)
+    }
+
+    private val existing = Entry(
+        uuid = "e-1", name = "Disco", content = "df -h", type = EntryType.SHELL, tags = "disco",
+        sectionUuid = "", createdAt = "", updatedAt = "",
+    )
+
+    @Test
+    fun edit_changedContent_cardShowsTheNewText() {
+        compose.setItalianContent {
+            AppTheme {
+                var entry by remember { mutableStateOf(existing) }
+                var editing by remember { mutableStateOf(false) }
+                if (editing) {
+                    EntryEditorScreen(
+                        library = Library(sections = emptyList(), entries = listOf(entry)),
+                        start = EditorStart(sectionUuid = null, entry = entry),
+                        onSave = { draft, _ ->
+                            entry = entry.copy(content = draft.content, name = draft.name)
+                            editing = false
+                        },
+                        onBack = { editing = false },
+                    )
+                } else {
+                    LibraryScreen(
+                        state = LibraryUiState(loaded = true, library = Library(sections = emptyList(), entries = listOf(entry))),
+                        actions = LibraryActions(
+                            onQuery = {}, onSection = {}, onSync = {}, onCopy = {}, onNewEntry = {}, onNewEntryWith = {},
+                            onSettings = {}, onDemo = {}, onMessageShown = {}, onEdit = { editing = true },
+                        ),
+                        showCopyHint = false,
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Modifica Disco").performClick()
+        compose.onNodeWithText("Modifica voce").assertIsDisplayed()
+        compose.onNode(hasSetTextAction() and hasText("df -h")).assertIsDisplayed()
+        compose.onNode(hasSetTextAction() and hasText("df -h")).performTextInput(" -x tmpfs")
+        Espresso.closeSoftKeyboard()
+        compose.waitForIdle()
+        compose.onNode(bottomSave).performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithText("df -h -x tmpfs").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("df -h -x tmpfs").assertIsDisplayed()
     }
 }

@@ -1,0 +1,57 @@
+{
+  "entries": [
+    {
+      "section_uuid": "22222222-2222-4222-8222-222222222222",
+      "updated_at": "2026-12-01 09:00:00",
+      "name": "Disco",
+      "created_at": "2026-12-01 09:00:00",
+      "type": "shell",
+      "uuid": "33333333-3333-4333-8333-333333333333",
+      "content": "df -h",
+      "tags": "sistema"
+    },
+    {
+      "section_uuid": "55555555-5555-4555-8555-555555555555",
+      "updated_at": "2026-12-01 09:00:00",
+      "name": "Vecchio backup",
+      "created_at": "2026-12-01 09:00:00",
+      "type": "shell",
+      "uuid": "77777777-7777-4777-8777-777777777777",
+      "content": "tar czf old.tgz .",
+      "tags": "backup"
+    }
+  ],
+  "format_version": 1,
+  "tombstones": [{
+    "entity_type": "section",
+    "uuid": "55555555-5555-4555-8555-555555555555",
+    "deleted_at": "2026-12-08T10:15:30.500000+00:00"
+  }],
+  "last_modified": "2026-12-08T10:15:31.000000+00:00",
+  "sections": [
+    {
+      "updated_at": "2026-12-01 09:00:00",
+      "name": "Generale",
+      "icon": "folder",
+      "position": 0,
+      "is_default": 1,
+      "uuid": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "updated_at": "2026-12-08T10:15:30.500000+00:00",
+      "name": "Server prod",
+      "icon": "folder",
+      "position": 1,
+      "is_default": 0,
+      "uuid": "22222222-2222-4222-8222-222222222222"
+    },
+    {
+      "updated_at": "2026-12-08T10:15:30.500000+00:00",
+      "name": "Telefono",
+      "icon": "folder",
+      "position": 3,
+      "is_default": 0,
+      "uuid": "66666666-6666-4666-8666-666666666666"
+    }
+  ]
+}

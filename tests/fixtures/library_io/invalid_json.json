@@ -1,0 +1,5 @@
+{
+  "description": "Testo che non è JSON",
+  "input": "{non json",
+  "error": "invalid_json"
+}

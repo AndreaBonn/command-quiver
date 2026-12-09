@@ -2,7 +2,7 @@ import logging
 import sqlite3
 import uuid as uuid_mod
 
-from command_quiver.core.timestamps import utc_now_iso
+from command_quiver.core.timestamps import deletion_timestamp, utc_now_iso
 from command_quiver.db.models import DuplicateSectionError, Section
 from command_quiver.db.tombstone_repository import insert_tombstone
 
@@ -137,6 +137,8 @@ class SectionRepository:
 
         section = self.get_by_id(section_id=section_id)
         section_uuid = section.uuid if section else ""
+        # Più recente dell'ultima modifica, anche se fatta da un orologio in anticipo (B7)
+        deleted_at = deletion_timestamp(updated_at=section.updated_at if section else None)
 
         # Una transazione sola: senza tombstone il sync ricreerebbe la sezione (B8)
         with self._conn:
@@ -150,7 +152,10 @@ class SectionRepository:
             )
             if cursor.rowcount > 0 and section_uuid:
                 insert_tombstone(
-                    connection=self._conn, tombstone_uuid=section_uuid, entity_type="section"
+                    connection=self._conn,
+                    tombstone_uuid=section_uuid,
+                    entity_type="section",
+                    deleted_at=deleted_at,
                 )
                 logger.info("Sezione eliminata (id=%d), voci spostate in Generale", section_id)
 

@@ -63,6 +63,9 @@
     </plurals>
     <string name="sync_slow">Ci sta mettendo più del previsto, controlla la connessione</string>
     <string name="entry_saved_offline">Voce salvata sul telefono: partirà al prossimo sync</string>
+    <string name="section_error_empty">Il nome è obbligatorio</string>
+    <string name="section_error_duplicate">La sezione \"%1$s\" esiste già</string>
+    <string name="section_error_default_not_deletable">La sezione predefinita non si può eliminare</string>
 
     <string name="welcome_title">I tuoi prompt e comandi del PC, sul telefono</string>
     <string name="welcome_step1_title">Collega il PC.</string>
@@ -81,6 +84,15 @@
     <string name="error_title">Non riesco a leggere la libreria</string>
 
     <string name="editor_title">Nuova voce</string>
+    <string name="action_edit">Modifica</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_undo">Annulla</string>
+    <string name="entry_deleted">Eliminata</string>
+    <string name="action_edit_entry">Modifica %1$s</string>
+    <string name="action_delete_entry">Elimina %1$s</string>
+    <string name="editor_edit_title">Modifica voce</string>
+    <string name="editor_discard_edit_title">Scartare le modifiche?</string>
+    <string name="editor_discard_edit_body">Se esci senza salvare, le modifiche si perdono.</string>
     <string name="editor_name">Nome (facoltativo)</string>
     <string name="editor_name_help">Se lo lasci vuoto si usa la prima riga del contenuto</string>
     <string name="editor_name_auto">Se lo lasci vuoto si chiamerà «%1$s»</string>
@@ -123,6 +135,9 @@
     <string name="settings_token_required">Incolla il token GitHub</string>
     <string name="settings_checking">Verifico il repository…</string>
     <string name="settings_saved">Collegato: sincronizzo la libreria</string>
+    <string name="settings_language">Lingua</string>
+    <string name="language_it">Italiano</string>
+    <string name="language_en">English</string>
 
     <string name="error_not_configured">Il sync non è configurato</string>
     <string name="error_bad_token">Token GitHub non valido o scaduto</string>
@@ -135,4 +150,48 @@
     <string name="error_too_large">Il file di sync supera 1 MB, GitHub non lo restituisce</string>
     <string name="error_format">Il file di sync non è leggibile o è di una versione più nuova dell\'app</string>
     <string name="error_unknown">Errore imprevisto: %1$s</string>
+    <string name="sections_title">Sezioni</string>
+    <string name="sections_manage">Gestisci le sezioni</string>
+    <string name="section_add">Nuova sezione</string>
+    <string name="section_rename_title">Rinomina la sezione</string>
+    <string name="section_name_label">Nome della sezione</string>
+    <string name="section_default_label">Predefinita</string>
+    <string name="section_rename_action">Rinomina %1$s</string>
+    <string name="section_delete_action">Elimina %1$s</string>
+    <string name="section_delete_title">Eliminare «%1$s»?</string>
+    <string name="section_delete_empty">La sezione è vuota: non c\'è nessuna voce da spostare.</string>
+    <plurals name="section_entry_count">
+        <item quantity="one">%1$d voce</item>
+        <item quantity="other">%1$d voci</item>
+    </plurals>
+    <plurals name="section_delete_moves">
+        <item quantity="one">La voce andrà in %2$s.</item>
+        <item quantity="other">Le %1$d voci andranno in %2$s.</item>
+    </plurals>
+    <string name="action_cancel">Annulla</string>
+    <string name="sort_current">Ordinamento: %1$s</string>
+    <string name="sort_name_asc">A-Z</string>
+    <string name="sort_name_desc">Z-A</string>
+    <string name="sort_recent">Più recenti</string>
+    <string name="sort_oldest">Più vecchie</string>
+    <string name="sort_personal">Personale</string>
+    <string name="action_move_up_entry">Sposta su %1$s</string>
+    <string name="action_move_down_entry">Sposta giù %1$s</string>
+    <string name="action_more">Altre azioni</string>
+    <string name="menu_import">Importa voci…</string>
+    <string name="menu_export">Esporta voci…</string>
+    <plurals name="import_done">
+        <item quantity="one">Importata %1$d voce</item>
+        <item quantity="other">Importate %1$d voci</item>
+    </plurals>
+    <plurals name="export_done">
+        <item quantity="one">Esportata %1$d voce</item>
+        <item quantity="other">Esportate %1$d voci</item>
+    </plurals>
+    <string name="import_error_invalid_json">Il file non è un JSON valido</string>
+    <string name="import_error_unknown_format">Il file non è un export di Command Quiver</string>
+    <string name="import_error_not_a_list">Il file non contiene un elenco di voci</string>
+    <string name="import_error_no_entries">Il file non contiene voci con nome e contenuto</string>
+    <string name="import_error_read">Impossibile leggere il file</string>
+    <string name="export_error">Impossibile scrivere il file</string>
 </resources>

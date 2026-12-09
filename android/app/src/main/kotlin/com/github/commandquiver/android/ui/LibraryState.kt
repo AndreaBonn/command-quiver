@@ -1,6 +1,6 @@
 package com.github.commandquiver.android.ui
 
-import android.app.Application
+import android.content.Context
 import android.util.Log
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.Library
@@ -9,6 +9,9 @@ import com.github.commandquiver.android.settings.SyncSettings
 
 /** Quanto resta visibile «Copiato» sulla voce appena copiata. */
 internal const val COPIED_VISIBLE_MS = 2_000L
+
+/** Per quanto tempo un'eliminazione resta annullabile prima di diventare definitiva. */
+internal const val UNDO_WINDOW_MS = 5_000L
 
 data class LibraryUiState(
     val loaded: Boolean = false,
@@ -27,6 +30,8 @@ data class LibraryUiState(
     /** Vero mentre si vedono le voci di esempio, che vivono solo in memoria. */
     val showingDemo: Boolean = false,
     val copiedUuid: String? = null,
+    /** Voce eliminata ma ancora annullabile: già tolta da [library], non ancora dal vault. */
+    val pendingDeleteUuid: String? = null,
 )
 
 /** Campo del modulo a cui appartiene l'errore; null quando l'errore non dipende da un campo. */
@@ -50,25 +55,43 @@ interface SettingsStore {
 /** Testi mostrati all'utente e log degli errori: le risorse Android restano fuori dal ViewModel. */
 interface UiTexts {
     fun string(id: Int): String
+
+    /** Stringa con segnaposto `%1$s`; un'implementazione senza formattazione può ignorare gli argomenti. */
+    fun string(id: Int, vararg args: Any): String = string(id)
+
+    /** Plurale [id] con [count] come quantità e come unico argomento. */
+    fun plural(id: Int, count: Int): String = string(id)
     fun syncPushed(count: Int): String
     fun newFromPc(count: Int): String
     fun failure(error: Throwable): String
 }
 
-internal class AndroidUiTexts(private val app: Application) : UiTexts {
-    override fun string(id: Int): String = app.getString(id)
+/**
+ * I testi si risolvono a ogni chiamata dal contesto che `localized` restituisce: il ViewModel sopravvive alla
+ * `recreate()` del cambio lingua, quindi un contesto fissato alla costruzione resterebbe nella lingua vecchia.
+ */
+internal class AndroidUiTexts(private val localized: () -> Context) : UiTexts {
+    override fun string(id: Int): String = localized().getString(id)
 
-    override fun syncPushed(count: Int): String = app.resources.getQuantityString(R.plurals.sync_pushed, count, count)
+    override fun string(id: Int, vararg args: Any): String = localized().getString(id, *args)
 
-    override fun newFromPc(count: Int): String = app.resources.getQuantityString(R.plurals.sync_new_from_pc, count, count)
+    override fun plural(id: Int, count: Int): String = localized().resources.getQuantityString(id, count, count)
+
+    override fun syncPushed(count: Int): String = localized().resources.getQuantityString(R.plurals.sync_pushed, count, count)
+
+    override fun newFromPc(count: Int): String = localized().resources.getQuantityString(R.plurals.sync_new_from_pc, count, count)
 
     override fun failure(error: Throwable): String {
         // Solo tipo e messaggio: i messaggi del client non contengono mai il token
         Log.w(TAG, "Operazione fallita: ${error::class.simpleName}: ${error.message}")
-        return errorMessage(app.resources, error)
+        return errorMessage(localized().resources, error)
     }
 
     private companion object {
         const val TAG = "CommandQuiver"
     }
 }
+
+/** La libreria senza le voci [uuids] (eliminate ma non ancora scritte); le sezioni restano come sono. */
+internal fun Library.without(uuids: Set<String>): Library =
+    if (uuids.isEmpty()) this else copy(entries = entries.filterNot { it.uuid in uuids })

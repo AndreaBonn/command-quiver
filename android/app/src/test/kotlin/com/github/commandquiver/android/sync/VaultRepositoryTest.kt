@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.sync
 
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.VaultCodec
 import java.io.File
@@ -7,6 +8,7 @@ import java.nio.file.Files
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -236,24 +238,57 @@ class VaultRepositoryTest {
     fun library_corruptCacheIsReportedNotHidden() {
         github.write("vault.json", pcVault)
         repository().sync()
-        File(dir, FileStore.VAULT_FILE).writeText("{rotto")
+        File(dir, FileStore.WORKING_FILE).writeText("{rotto")
         try {
             repository().library()
             fail("attesa VaultFormatException")
         } catch (_: com.github.commandquiver.android.core.VaultFormatException) {
             // atteso
         }
-        assertEquals("{rotto", File(dir, FileStore.VAULT_FILE).readText())
+        assertEquals("{rotto", File(dir, FileStore.WORKING_FILE).readText())
+    }
+
+    @Test
+    fun sync_corruptWorkingIsSetAsideAndRebuiltFromTheRemote() {
+        github.write("vault.json", pcVault)
+        repository().sync()
+        File(dir, FileStore.WORKING_FILE).writeText("{rotto")
+        val outcome = repository().sync()
+        assertEquals(0, outcome.pushed)
+        assertEquals(listOf("pc-1"), repository().library().entries.map { it.uuid })
+        assertEquals("{rotto", File(dir, FileStore.CORRUPT_WORKING_FILE).readText())
     }
 
     @Test
     fun pendingQueueSurvivesRestart() {
         val entry = repository().addEntry(draft())
-        assertEquals(
-            listOf(entry),
-            VaultCodec.decodeEntries(File(dir, FileStore.PENDING_FILE).readText()),
-        )
+        val working = JSONObject(File(dir, FileStore.WORKING_FILE).readText()).getJSONArray("entries")
+        assertEquals(listOf(entry.uuid), (0 until working.length()).map { working.getJSONObject(it).getString("uuid") })
         assertEquals(setOf(entry.uuid), repository().pendingUuids())
+        assertEquals(listOf(entry.uuid), repository().library().entries.map { it.uuid })
+    }
+
+    @Test
+    fun addEntry_writesWorkingDocumentAndLeavesLegacyQueueUntouched() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val entry = repo.addEntry(draft())
+        assertFalse(File(dir, FileStore.PENDING_FILE).exists())
+        // La base resta quella del remoto: la voce nuova sta solo nel working
+        assertEquals(listOf("pc-1"), VaultCodec.parseLibrary(File(dir, FileStore.VAULT_FILE).readText()).entries.map { it.uuid })
+        assertEquals(setOf(entry.uuid), repo.pendingUuids())
+    }
+
+    @Test
+    fun pendingUuids_listsOnlyEntriesNotSectionsOrTombstones() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val entry = repo.addEntry(draft())
+        val working = JSONObject(File(dir, FileStore.WORKING_FILE).readText())
+        working.getJSONArray("sections").getJSONObject(0).put("name", "Rinominata")
+        working.getJSONArray("tombstones").put(JSONObject().put("uuid", "gone-1").put("deleted_at", "2026-12-08 09:00:00"))
+        File(dir, FileStore.WORKING_FILE).writeText(working.toString())
+        assertEquals(setOf(entry.uuid), repo.pendingUuids())
     }
     @Test
     fun sync_badTokenStopsAfterOneWriteWhileConflictRetries() {
@@ -324,7 +359,15 @@ class VaultRepositoryTest {
         val repo = repository()
         repo.addEntry(draft())
         repo.sync()
-        assertEquals("sync: add 1 entry from Android", github.lastMessage)
+        assertEquals("sync: 1 change from Android", github.lastMessage)
+    }
+
+    @Test
+    fun sync_threeChangesUseThePluralCommitMessage() {
+        val repo = repository()
+        repeat(3) { repo.addEntry(draft(content = "echo $it")) }
+        repo.sync()
+        assertEquals("sync: 3 changes from Android", github.lastMessage)
     }
 
     @Test
@@ -336,5 +379,122 @@ class VaultRepositoryTest {
         assertEquals(1, repo.sync().pushed)
         assertEquals(2, github.putAttempts)
         assertEquals(listOf(entry.uuid), remoteUuids())
+    }
+
+    /** Il vault del PC dopo una modifica di pc-1 fatta là, con updated_at più recente della base. */
+    private fun pcVaultEdited(content: String): String {
+        val state = JSONObject(pcVault)
+        state.getJSONArray("entries").getJSONObject(0).put("content", content).put("updated_at", "2026-12-07 09:00:00")
+        return state.toString()
+    }
+
+    private fun remoteState() = JSONObject(github.files.getValue("vault.json"))
+
+    private fun remoteEntry(uuid: String): JSONObject {
+        val entries = remoteState().getJSONArray("entries")
+        return (0 until entries.length()).map { entries.getJSONObject(it) }.first { it.getString("uuid") == uuid }
+    }
+
+    @Test
+    fun sync_withoutLocalChangesPullsAndNeverWrites() {
+        github.write("vault.json", pcVault)
+        val repo = repository()
+        repo.sync()
+        github.write("vault.json", pcVaultEdited("df -H"))
+        val outcome = repo.sync()
+        assertEquals(0, outcome.pushed)
+        assertEquals(0, github.putAttempts)
+        assertEquals("df -H", repo.library().entries.single().content)
+    }
+
+    @Test
+    fun sync_remoteEditArrivesWhileLocalEntryIsPushed() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val entry = repo.addEntry(draft())
+        github.write("vault.json", pcVaultEdited("df -H"))
+        repo.sync()
+        assertEquals(listOf("pc-1", entry.uuid), repo.library().entries.map { it.uuid })
+        assertEquals("df -H", repo.library().entries.first().content)
+        assertEquals("df -H", remoteEntry("pc-1").getString("content"))
+        assertTrue(repo.pendingUuids().isEmpty())
+    }
+
+    @Test
+    fun sync_remoteTombstoneRemovesTheEntryLocally() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        repo.addEntry(draft())
+        val withTombstone = JSONObject(pcVault)
+        withTombstone.put("tombstones", org.json.JSONArray().put(JSONObject().put("uuid", "pc-1").put("deleted_at", "2026-12-07 10:00:00")))
+        github.write("vault.json", withTombstone.toString())
+        repo.sync()
+        assertEquals(listOf("phone-1"), repo.library().entries.map { it.uuid })
+        assertEquals(listOf("phone-1"), remoteUuids())
+    }
+
+    @Test
+    fun sync_conflictMergesWithTheNewRemoteStateInsteadOfOverwritingIt() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val entry = repo.addEntry(draft())
+        github.beforePut = { github.write("vault.json", pcVaultEdited("df -X")) }
+        repo.sync()
+        assertEquals(2, github.putAttempts)
+        assertEquals(listOf("pc-1", entry.uuid), remoteUuids())
+        assertEquals("df -X", remoteEntry("pc-1").getString("content"))
+    }
+
+    @Test
+    fun sync_afterPushLocalFilesMatchTheRemoteAndLegacyQueueIsGone() {
+        github.write("vault.json", pcVault)
+        File(dir, FileStore.PENDING_FILE).writeText("[]")
+        val repo = repository()
+        repo.addEntry(draft())
+        repo.sync()
+        assertFalse(File(dir, FileStore.PENDING_FILE).exists())
+        assertEquals(remoteUuids(), VaultCodec.parseLibrary(File(dir, FileStore.VAULT_FILE).readText()).entries.map { it.uuid })
+        assertTrue(repo.pendingUuids().isEmpty())
+    }
+
+    @Test
+    fun updateEntry_thenSync_putContainsNewVersion() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        val updated = repo.updateEntry(uuid = "pc-1", draft = draft(content = "df -hT", name = "Disco"))
+        assertEquals("df -hT", updated.content)
+        assertEquals("df -hT", repo.library().entries.single().content)
+        assertEquals(setOf("pc-1"), repo.pendingUuids())
+        assertEquals(1, repo.sync().pushed)
+        val sent = JSONObject(github.files.getValue("vault.json")).getJSONArray("entries").getJSONObject(0)
+        assertEquals("df -hT", sent.getString("content"))
+        assertEquals("2026-12-01 09:00:00", sent.getString("created_at"))
+        assertTrue(repo.pendingUuids().isEmpty())
+    }
+
+    @Test
+    fun deleteEntry_thenSync_putContainsTombstone() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        repo.deleteEntry(uuid = "pc-1")
+        assertTrue(repo.library().entries.isEmpty())
+        assertEquals(1, repo.sync().pushed)
+        val sent = JSONObject(github.files.getValue("vault.json"))
+        assertEquals(0, sent.getJSONArray("entries").length())
+        val tomb = sent.getJSONArray("tombstones").getJSONObject(0)
+        assertEquals("pc-1", tomb.getString("uuid"))
+        assertEquals("entry", tomb.getString("entity_type"))
+    }
+
+    @Test
+    fun updateEntry_unknownUuid_throwsAndLeavesWorkingUntouched() {
+        github.write("vault.json", pcVault)
+        val repo = repository().also { it.sync() }
+        try {
+            repo.updateEntry(uuid = "nope", draft = draft())
+            fail("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+        }
+        assertTrue(repo.pendingUuids().isEmpty())
     }
 }

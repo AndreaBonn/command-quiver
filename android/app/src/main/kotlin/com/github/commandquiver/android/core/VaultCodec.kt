@@ -10,9 +10,9 @@ import org.json.JSONObject
  * Lettura e scrittura di vault.json, il file condiviso col sync del desktop
  * (`command_quiver/core/sync_merge.py`, FORMAT_VERSION = 1).
  *
- * Il telefono crea solo voci nuove: non modifica né cancella, quindi non serve il merge
- * last-write-wins del desktop. Basta aggiungere le voci in coda che il remoto non ha ancora,
- * lasciando intatto tutto il resto del file, campi sconosciuti compresi.
+ * Qui stanno lettura, validazione e scrittura del documento: l'unione fra stato locale e remoto
+ * (last-write-wins, tombstone) è in [SyncMerge]. `mergePending` aggiunge una voce nuova a un
+ * documento lasciando intatto il resto, campi sconosciuti compresi.
  */
 object VaultCodec {
 
@@ -70,6 +70,20 @@ object VaultCodec {
         throw VaultFormatException("Coda delle voci non leggibile", err)
     }
 
+    /** Documento del vault come oggetto JSON, dopo gli stessi controlli di formato della lettura. */
+    fun parseVault(json: String): JSONObject = parseRoot(json)
+
+    /** Vault vuoto: base di un telefono che non ha ancora letto nulla dal remoto. */
+    fun emptyVault(): JSONObject = JSONObject()
+        .put("format_version", FORMAT_VERSION)
+        .put("last_modified", "")
+        .put("sections", JSONArray())
+        .put("entries", JSONArray())
+        .put("tombstones", JSONArray())
+
+    /** Testo di vault.json pronto da scrivere. */
+    fun encodeVault(state: JSONObject): String = state.toString(JSON_INDENT)
+
     private fun parseRoot(json: String): JSONObject {
         val root = try {
             JSONObject(json)
@@ -88,13 +102,6 @@ object VaultCodec {
         }
         return root
     }
-
-    private fun emptyVault(): JSONObject = JSONObject()
-        .put("format_version", FORMAT_VERSION)
-        .put("last_modified", "")
-        .put("sections", JSONArray())
-        .put("entries", JSONArray())
-        .put("tombstones", JSONArray())
 
     private fun latestTombstones(root: JSONObject, localZone: ZoneId): Map<String, Instant> {
         val latest = mutableMapOf<String, Instant>()

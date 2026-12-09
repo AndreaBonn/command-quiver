@@ -37,7 +37,7 @@ class UxScreensTest {
     }
 
     private fun showLibrary(state: LibraryUiState, calls: Calls = Calls(), showCopyHint: Boolean = false): Calls {
-        compose.setContent {
+        compose.setItalianContent {
             AppTheme {
                 LibraryScreen(
                     state = state,
@@ -109,7 +109,7 @@ class UxScreensTest {
 
     private fun showEditor(start: EditorStart = EditorStart(sectionUuid = null)): MutableList<Boolean> {
         val back = mutableListOf<Boolean>()
-        compose.setContent {
+        compose.setItalianContent {
             AppTheme { EntryEditorScreen(library = library, start = start, onSave = { _, _ -> }, onBack = { back += true }) }
         }
         return back
@@ -146,7 +146,7 @@ class UxScreensTest {
     // --- collegamento ---
 
     private fun showSettings(state: SettingsUiState, edited: MutableList<Boolean> = mutableListOf()): MutableList<Boolean> {
-        compose.setContent {
+        compose.setItalianContent {
             AppTheme {
                 SettingsScreen(
                     state = state,

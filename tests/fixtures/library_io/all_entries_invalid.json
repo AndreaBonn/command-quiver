@@ -1,0 +1,5 @@
+{
+  "description": "Se nessuna voce ha nome e contenuto l'import fallisce",
+  "input": "[{\"name\": \"solo nome\"}, {\"content\": \"solo contenuto\"}, 3, \"x\", null]",
+  "error": "no_valid_entries"
+}

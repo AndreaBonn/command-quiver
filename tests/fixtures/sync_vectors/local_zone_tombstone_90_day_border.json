@@ -1,0 +1,40 @@
+{
+  "description": "Zona Europe/Rome al bordo dei 90 giorni: la tombstone in ora locale scade un'ora e mezza prima che in UTC",
+  "local_zone": "Europe/Rome",
+  "local": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "t1",
+        "deleted_at": "2026-09-09T13:30:00"
+      },
+      {
+        "uuid": "t2",
+        "deleted_at": "2026-09-09T14:00:00"
+      }
+    ]
+  },
+  "remote": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": []
+  },
+  "now": "2026-12-08T12:00:00+00:00",
+  "expected": {
+    "format_version": 1,
+    "last_modified": "2026-12-08T12:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "t2",
+        "deleted_at": "2026-09-09T14:00:00"
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.settings.SyncConfig
-import com.github.commandquiver.android.sync.EntryDraft
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.sync.FakeGitHub
 import com.github.commandquiver.android.sync.FileStore
 import com.github.commandquiver.android.sync.GitHubClient
@@ -113,7 +113,6 @@ class LibraryViewModelTest {
         return LibraryViewModel(
             repository = repositoryFor(settings),
             settings = settings,
-            newClient = { token -> GitHubClient(baseUrl = github.baseUrl, token = token) },
             texts = texts,
             io = io,
         ).also { created += it }
@@ -151,6 +150,20 @@ class LibraryViewModelTest {
         assertEquals(emptySet<String>(), state.pending)
         assertEquals(texts.newFromPc(1), state.message)
         assertEquals(0, github.putCount)
+    }
+
+    @Test
+    fun init_configuredWithCorruptWorking_syncsAndRepairsTheLibrary() {
+        dir.mkdirs()
+        File(dir, FileStore.WORKING_FILE).writeText("{rotto")
+        val vm = newViewModel(FakeSettings(savedConfig))
+
+        settle()
+
+        val state = vm.state.value
+        assertNull(state.loadError)
+        assertTrue(state.configured)
+        assertEquals(listOf("Disco"), state.library.entries.map { it.name })
     }
 
     @Test
@@ -298,88 +311,6 @@ class LibraryViewModelTest {
         settle()
 
         assertEquals("s-2", vm.state.value.sectionUuid)
-    }
-
-    // --- saveSettings ---
-
-    @Test
-    fun saveSettings_invalidRepo_isRejectedWithErrorAndNothingSaved() {
-        val settings = FakeSettings()
-        val vm = newViewModel(settings)
-        settle()
-        var saved = false
-
-        vm.saveSettings("non è un repository", "", FakeGitHub.TOKEN) { saved = true }
-        settle()
-
-        assertEquals(text(R.string.settings_repo_invalid), vm.settingsState.value.error)
-        assertFalse(saved)
-        assertNull(settings.config)
-        assertFalse(vm.state.value.configured)
-    }
-
-    @Test
-    fun saveSettings_emptyTokenWithNoSavedToken_isRejected() {
-        val settings = FakeSettings()
-        val vm = newViewModel(settings)
-        settle()
-        var saved = false
-
-        vm.saveSettings("bonn/vault", "", "   ") { saved = true }
-        settle()
-
-        assertEquals(text(R.string.settings_token_required), vm.settingsState.value.error)
-        assertFalse(saved)
-        assertNull(settings.config)
-    }
-
-    @Test
-    fun saveSettings_tokenRejectedByGitHub_isNotSaved() {
-        val settings = FakeSettings()
-        val vm = newViewModel(settings)
-        settle()
-        var saved = false
-
-        vm.saveSettings("bonn/vault", "", "token-sbagliato") { saved = true }
-        settle()
-
-        assertEquals("failure:GitHubException", vm.settingsState.value.error)
-        assertFalse(saved)
-        assertNull(settings.config)
-        assertFalse(vm.settingsState.value.checking)
-    }
-
-    @Test
-    fun saveSettings_validRepoAndToken_isSavedAndStartsSync() {
-        val settings = FakeSettings()
-        val vm = newViewModel(settings)
-        settle()
-        var saved = false
-
-        vm.saveSettings("https://github.com/bonn/vault", "", FakeGitHub.TOKEN) { saved = true }
-        settle()
-
-        assertNull(vm.settingsState.value.error)
-        assertTrue(saved)
-        assertEquals(savedConfig, settings.config)
-        assertTrue(vm.settingsState.value.hasToken)
-        assertTrue(vm.state.value.configured)
-        assertEquals(listOf("Disco"), vm.state.value.library.entries.map { it.name })
-    }
-
-    @Test
-    fun saveSettings_emptyTokenWithSavedToken_keepsTheSavedOne() {
-        val settings = FakeSettings(savedConfig)
-        val vm = newViewModel(settings)
-        settle()
-        var saved = false
-
-        vm.saveSettings("bonn/vault", "altro.json", "") { saved = true }
-        settle()
-
-        assertNull(vm.settingsState.value.error)
-        assertTrue(saved)
-        assertEquals(savedConfig.copy(path = "altro.json"), settings.config)
     }
 
     // --- addEntry ---

@@ -96,6 +96,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    // Trascinamento delle voci (Apache-2.0). Se la build si rompe per questa dipendenza si toglie e si ripiega
+    // su detectDragGesturesAfterLongPress a mano
+    implementation("sh.calvin.reorderable:reorderable:3.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

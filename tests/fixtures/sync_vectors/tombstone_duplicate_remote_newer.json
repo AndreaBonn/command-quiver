@@ -1,0 +1,43 @@
+{
+  "description": "Due tombstone sullo stesso uuid: vince la più recente (remota)",
+  "local": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "e1",
+        "deleted_at": "2026-12-01T10:00:00+00:00",
+        "origin": "local"
+      }
+    ]
+  },
+  "remote": {
+    "format_version": 1,
+    "last_modified": "2026-12-01T00:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "e1",
+        "deleted_at": "2026-12-03T10:00:00+00:00",
+        "origin": "remote"
+      }
+    ]
+  },
+  "now": "2026-12-08T12:00:00+00:00",
+  "expected": {
+    "format_version": 1,
+    "last_modified": "2026-12-08T12:00:00+00:00",
+    "sections": [],
+    "entries": [],
+    "tombstones": [
+      {
+        "uuid": "e1",
+        "deleted_at": "2026-12-03T10:00:00+00:00",
+        "origin": "remote"
+      }
+    ]
+  }
+}

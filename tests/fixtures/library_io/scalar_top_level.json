@@ -1,0 +1,5 @@
+{
+  "description": "Un numero al primo livello non è una lista di voci",
+  "input": "5",
+  "error": "not_a_list"
+}

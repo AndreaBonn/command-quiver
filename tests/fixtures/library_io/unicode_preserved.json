@@ -1,0 +1,13 @@
+{
+  "description": "Accenti ed emoji restano intatti",
+  "input": "{\n  \"format\": \"command-quiver-export\",\n  \"version\": 1,\n  \"entries\": [\n    {\n      \"name\": \"Perché così\",\n      \"content\": \"echo 'è già 🚀'\",\n      \"type\": \"shell\",\n      \"tags\": \"città\",\n      \"section_name\": \"Città\"\n    }\n  ]\n}\n",
+  "expected": [
+    {
+      "name": "Perché così",
+      "content": "echo 'è già 🚀'",
+      "type": "shell",
+      "tags": "città",
+      "section_name": "Città"
+    }
+  ]
+}

@@ -6,21 +6,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.github.commandquiver.android.BuildConfig
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.DemoLibrary
-import com.github.commandquiver.android.core.Library
-import com.github.commandquiver.android.core.Presentation
-import com.github.commandquiver.android.settings.SyncConfig
-import com.github.commandquiver.android.settings.SyncSettings
-import com.github.commandquiver.android.sync.EntryDraft
-import com.github.commandquiver.android.sync.FileStore
-import com.github.commandquiver.android.sync.GitHubClient
-import com.github.commandquiver.android.sync.GitHubErrorKind
-import com.github.commandquiver.android.sync.GitHubException
+import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.sync.VaultRepository
-import java.io.File
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,7 +27,6 @@ import kotlinx.coroutines.withContext
 class LibraryViewModel(
     private val repository: VaultRepository,
     private val settings: SettingsStore,
-    private val newClient: (token: String) -> GitHubClient,
     private val texts: UiTexts,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -46,26 +34,37 @@ class LibraryViewModel(
     private val _state = MutableStateFlow(LibraryUiState())
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
 
-    private val _settingsState = MutableStateFlow(SettingsUiState())
-    val settingsState: StateFlow<SettingsUiState> = _settingsState.asStateFlow()
-
     // Un sync chiesto mentre un altro è in corso (voce appena creata) parte appena quello finisce
     private var resyncRequested = false
     private val reloadMutex = Mutex()
     private var copiedJob: Job? = null
+    private val transfer = LibraryTransfer(repository = repository, texts = texts)
+    private val pendingDeletion: PendingDeletion = PendingDeletion(
+        scope = viewModelScope, state = _state, repository = repository, texts = texts,
+        reload = { reload() }, reloadAndSync = { reloadAndSync() },
+    )
+    private val sectionEditor: SectionEditor = SectionEditor(
+        scope = viewModelScope, repository = repository, texts = texts, io = io, reloadAndSync = { reloadAndSync() },
+    )
 
     init {
         viewModelScope.launch {
             reload()
-            // Anche dopo la morte del processo la schermata impostazioni riparte coi valori salvati
-            loadSettingsForm()
-            if (_state.value.configured) sync(manual = false)
+            // Dalle impostazioni salvate, non dallo snapshot: con la libreria illeggibile il reload fallisce,
+            // `configured` resta false, e il sync che la ripara non partirebbe
+            if (attempt { settings.load() }.getOrNull() != null) sync(manual = false)
         }
     }
 
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
 
     fun setSection(sectionUuid: String?) = _state.update { it.copy(sectionUuid = sectionUuid) }
+
+    /** Impostazioni salvate e verificate: la libreria risulta collegata e il sync parte. */
+    fun onConfigured() {
+        _state.update { it.copy(configured = true, message = string(R.string.settings_saved)) }
+        sync()
+    }
 
     fun consumeMessage() = _state.update { it.copy(message = null) }
 
@@ -113,7 +112,7 @@ class LibraryViewModel(
                 text = result.fold(
                     onSuccess = { outcome ->
                         pushed += outcome.pushed
-                        syncDoneMessage(pushed = pushed, local = local, manual = manual)
+                        _state.value.syncDoneMessage(texts = texts, pushed = pushed, local = local, manual = manual)
                     },
                     onFailure = { failure(it) },
                 )
@@ -139,106 +138,72 @@ class LibraryViewModel(
         }
     }
 
-    fun openSettings() {
-        viewModelScope.launch { loadSettingsForm() }
-    }
-
-    fun clearSettingsError() = _settingsState.update { it.copy(error = null, errorField = null) }
-
-    /** Verifica repo e token su GitHub prima di salvarli; [onSaved] solo se la verifica passa. */
-    fun saveSettings(repoText: String, path: String, token: String, onSaved: () -> Unit) {
-        val repo = Presentation.parseRepoRef(repoText)
-            ?: return _settingsState.update {
-                it.copy(error = string(R.string.settings_repo_invalid), errorField = SettingsField.REPO)
-            }
+    /** Salva la modifica della voce [uuid]; [onSaved] solo a scrittura riuscita, [onFailed] se il testo va tenuto. */
+    fun saveEdit(uuid: String, draft: EntryDraft, onSaved: () -> Unit = {}, onFailed: () -> Unit = {}) {
         viewModelScope.launch {
-            _settingsState.update { it.copy(checking = true, error = null, errorField = null) }
-            val result = attempt {
-                // Token vuoto = tieni quello salvato; la decifratura col Keystore resta fuori dal main thread
-                val effectiveToken = token.trim().ifEmpty { settings.load()?.token.orEmpty() }
-                if (effectiveToken.isEmpty()) return@attempt false
-                val config = SyncConfig(
-                    owner = repo.first,
-                    repo = repo.second,
-                    path = path.trim().ifEmpty { SyncSettings.DEFAULT_PATH },
-                    token = effectiveToken,
-                )
-                newClient(config.token).checkRepo(config.target)
-                settings.save(config)
-                true
-            }
-            val (error, field) = result.fold(
-                onSuccess = { saved -> if (saved) null to null else string(R.string.settings_token_required) to SettingsField.TOKEN },
-                onFailure = { failure(it) to fieldOf(it) },
-            )
-            _settingsState.update {
-                it.copy(checking = false, error = error, errorField = field, hasToken = it.hasToken || error == null)
-            }
-            if (error == null) {
-                _state.update { it.copy(configured = true, message = string(R.string.settings_saved)) }
-                onSaved()
-                sync()
-            }
+            attempt { repository.updateEntry(uuid, draft) }
+                .onFailure { error ->
+                    _state.update { it.copy(message = failure(error)) }
+                    onFailed()
+                }
+                .onSuccess {
+                    onSaved()
+                    reload()
+                    if (_state.value.configured) sync() else _state.update { it.copy(message = string(R.string.entry_saved_offline)) }
+                }
         }
     }
 
-    private suspend fun loadSettingsForm() {
-        val config = attempt { settings.load() }.getOrNull()
-        _settingsState.value = SettingsUiState(
-            repo = config?.let { "${it.owner}/${it.repo}" }.orEmpty(),
-            path = config?.path ?: SyncSettings.DEFAULT_PATH,
-            hasToken = config != null,
-        )
+    /** Crea una sezione; [onError] porta il messaggio localizzato (nome vuoto o duplicato) e non scrive nulla. */
+    fun createSection(name: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
+        sectionEditor.create(name, onSaved, onError)
+
+    /** Rinomina la sezione [uuid]; stessi errori di [createSection]. */
+    fun renameSection(uuid: String, name: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
+        sectionEditor.rename(uuid, name, onSaved, onError)
+
+    /** Elimina la sezione [uuid]; la predefinita è rifiutata con un messaggio. */
+    fun deleteSection(uuid: String, onSaved: () -> Unit = {}, onError: (String) -> Unit = {}) =
+        sectionEditor.delete(uuid, onSaved, onError)
+
+    /** Importa le voci di un file di export; [read] gira su IO. Dopo l'import riuscito ricarica e sincronizza. */
+    fun importFrom(read: () -> String) = transferred({ transfer.import(read) }) { reloadAndSync() }
+
+    /** Scrive la libreria nel formato di export; [write] riceve il testo e gira su IO. */
+    fun exportTo(write: (String) -> Unit) = setOfNotNull(_state.value.pendingDeleteUuid).let { hidden -> transferred({ transfer.export(hidden, write) }) {} }
+
+    private fun transferred(run: () -> TransferResult, afterChange: suspend () -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(io) { run() }
+            _state.update { it.copy(message = result.message) }
+            if (result.changedLibrary) afterChange()
+        }
+    }
+
+    /** Nasconde subito la voce; si cancella davvero dopo [UNDO_WINDOW_MS], salvo [undoDelete]. */
+    fun requestDelete(uuid: String) = pendingDeletion.request(uuid)
+
+    /** La voce in attesa torna in lista e non viene mai cancellata. */
+    fun undoDelete() = pendingDeletion.undo()
+
+    /** Rende definitiva subito la cancellazione in attesa (nuova eliminazione, `onStop`). */
+    fun flushPendingDelete() = pendingDeletion.flush()
+
+    private suspend fun reloadAndSync() {
+        reload()
+        if (_state.value.configured) sync(manual = false)
     }
 
     // Serializzato: due reload paralleli (sync e nuova voce) potevano pubblicare per ultimo lo snapshot vecchio
     private suspend fun reload() = reloadMutex.withLock {
         attempt { Snapshot(repository.library(), repository.pendingUuids(), settings.load() != null, repository.lastSyncAt()) }
-            .onSuccess { snap ->
-                _state.update { current ->
-                    // Gli esempi restano solo finché non c'è niente di vero da mostrare al loro posto
-                    val demo = current.showingDemo && !snap.configured && snap.library.entries.isEmpty()
-                    val library = if (demo) DemoLibrary.library else snap.library
-                    // Una sezione cancellata sul PC non resta come filtro che svuota la lista
-                    val section = current.sectionUuid?.takeIf { uuid -> library.sections.any { it.uuid == uuid } }
-                    current.copy(
-                        loaded = true, library = library, pending = snap.pending, configured = snap.configured,
-                        lastSyncAt = snap.lastSyncAt, loadError = null, sectionUuid = section, showingDemo = demo,
-                    )
-                }
-            }.onFailure { error ->
+            .onSuccess { snap -> _state.update { it.withSnapshot(snap, hidden = pendingDeletion.hidden(it)) } }
+            .onFailure { error ->
                 _state.update { it.copy(loaded = true, loadError = failure(error)) }
             }
     }
 
-    /** Esegue [block] su IO; come runCatching ma lascia passare la cancellazione della coroutine. */
-    private suspend fun <T> attempt(block: () -> T): Result<T> = try {
-        Result.success(withContext(io) { block() })
-    } catch (err: CancellationException) {
-        throw err
-    } catch (err: Exception) {
-        Result.failure(err)
-    }
-
-    /** Avviso solo con un esito da dire: voci inviate, voci arrivate, o la conferma chiesta a mano. */
-    private fun syncDoneMessage(pushed: Int, local: Set<String>, manual: Boolean): String? {
-        val current = _state.value
-        val arrived = current.library.entries.count { it.uuid !in local && it.uuid !in current.pending }
-        return when {
-            pushed > 0 -> texts.syncPushed(pushed)
-            arrived > 0 -> texts.newFromPc(arrived)
-            manual -> string(R.string.sync_up_to_date)
-            else -> null
-        }
-    }
-
-    private fun fieldOf(error: Throwable): SettingsField? = when ((error as? GitHubException)?.kind) {
-        GitHubErrorKind.BAD_TOKEN, GitHubErrorKind.FORBIDDEN -> SettingsField.TOKEN
-        GitHubErrorKind.NOT_FOUND, GitHubErrorKind.MOVED -> SettingsField.REPO
-        else -> null
-    }
-
-    private data class Snapshot(val library: Library, val pending: Set<String>, val configured: Boolean, val lastSyncAt: String?)
+    private suspend fun <T> attempt(block: () -> T): Result<T> = attemptOn(io, block)
 
     private fun failure(error: Throwable): String = texts.failure(error)
 
@@ -247,27 +212,7 @@ class LibraryViewModel(
     companion object {
         /** Costruzione di produzione: file, Keystore e rete veri. */
         fun factory(app: Application): ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(app) }
-        }
-
-        private fun create(app: Application): LibraryViewModel {
-            val settings = object : SettingsStore {
-                private val prefs = SyncSettings(app)
-                override fun load() = prefs.load()
-                override fun save(config: SyncConfig) = prefs.save(config)
-            }
-            fun newClient(token: String) = GitHubClient(baseUrl = BuildConfig.GITHUB_API_BASE, token = token)
-            val repository = VaultRepository(
-                store = FileStore(File(app.filesDir, "vault")),
-                connect = { settings.load()?.let { newClient(it.token) } },
-                target = { settings.load()?.target },
-            )
-            return LibraryViewModel(
-                repository = repository,
-                settings = settings,
-                newClient = ::newClient,
-                texts = AndroidUiTexts(app),
-            )
+            initializer { createLibraryViewModel(app) }
         }
     }
 }
