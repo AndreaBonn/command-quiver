@@ -80,6 +80,8 @@ object LibraryIo {
             val value = tokener.nextValue()
             // Come json.loads: dopo il documento può esserci solo spazio bianco
             if (tokener.nextClean() != Char.MIN_VALUE) throw JSONException("testo dopo il documento")
+            // Una parola nuda (o un numero malformato) JSONTokener la legge come stringa, json.loads no
+            if (value is String && !text.trimStart().startsWith('"')) throw JSONException("stringa senza virgolette")
             return value
         } catch (err: JSONException) {
             throw InvalidExportException(ImportErrorKind.INVALID_JSON, err)
