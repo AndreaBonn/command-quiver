@@ -230,7 +230,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   attiva (alternativa al trascinamento richiesta da WCAG 2.5.7). 20m.
   verify: emulatore: sposta giù la prima voce → è seconda, resta dopo riavvio | livello e2e | dip T031 | par seq
   | rollback revert | R14
-- [ ] T033 Trascinamento. Prima: verificare via context7/Maven versione e compatibilità di (Sera: S1 A - scarico sh.calvin.reorderable da Maven, versione pinnata, un solo tentativo di build; se incompatibile o licenza non adatta, ripiego a mano) | dip: T032
+- [x] T033 Trascinamento. Prima: verificare via context7/Maven versione e compatibilità di (Sera: S1 A - scarico sh.calvin.reorderable da Maven, versione pinnata, un solo tentativo di build; se incompatibile o licenza non adatta, ripiego a mano) | dip: T032
   `sh.calvin.reorderable` col BOM Compose 2026.06 e la licenza (decisione Q1). Poi pressione lunga +
   trascinamento in `LibraryScreen` che chiama la stessa `moveEntry`/`reorder`. 30m.
   verify: emulatore: trascina la terza voce in cima → ordine salvato; `./gradlew lintDebug` verde con la
