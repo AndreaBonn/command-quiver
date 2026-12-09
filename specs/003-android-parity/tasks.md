@@ -279,7 +279,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: vector condiviso Python/Kotlin sul confronto dei nomi; rosso in Kotlin prima
 - [x] B12 Il limite di 10.000 voci si applica dopo la normalizzazione, il desktop tronca la lista grezza prima (CR-D11). Scartata: falso positivo, il percorso reale del desktop (`ui/library_actions.py:106-111`) chiama `parse_import` che scarta le invalide e poi `import_entries` tronca le valide, come il telefono | dip: B11
   verify: vector library_io con voci invalide intercalate oltre il limite, stesso conteggio sui due lati; rosso prima
-- [ ] B13 L'import legge l'intero file senza tetto: un file enorme dà OutOfMemoryError, che `LibraryTransfer` non cattura e chiude l'app (CR-D12) | dip: B12
+- [x] B13 L'import legge l'intero file senza tetto: un file enorme dà OutOfMemoryError, che `LibraryTransfer` non cattura e chiude l'app (CR-D12) | dip: B12
   verify: test JVM: stream oltre il limite → errore di lettura localizzato, nessuna scrittura; rosso prima
 - [ ] B14 L'export include la voce ancora nella finestra di Annulla (CR-D14) | dip: B13
   verify: test JVM: elimina, esporta subito, la voce non è nel file; rosso prima
