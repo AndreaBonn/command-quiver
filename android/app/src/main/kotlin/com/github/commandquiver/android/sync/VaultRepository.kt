@@ -3,7 +3,9 @@ package com.github.commandquiver.android.sync
 import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.EntryDraft
 import com.github.commandquiver.android.core.EntryType
+import com.github.commandquiver.android.core.ImportedEntry
 import com.github.commandquiver.android.core.Library
+import com.github.commandquiver.android.core.LibraryImport
 import com.github.commandquiver.android.core.Presentation
 import com.github.commandquiver.android.core.Section
 import com.github.commandquiver.android.core.SectionError
@@ -89,6 +91,20 @@ class VaultRepository(
             val updated = VaultEdits.deleteEntry(working = VaultCodec.parseVault(store.readWorking(now())), uuid = uuid, now = now())
             store.writeWorking(VaultCodec.encodeVault(updated))
         }
+    }
+
+    /**
+     * Importa [items] in una sola scrittura del working: o entrano tutte o nessuna. Come il desktop, oltre
+     * [LibraryImport.MAX_IMPORT_ENTRIES] voci si importa il prefisso. Ritorna il numero di voci importate.
+     *
+     * @throws VaultFormatException working illeggibile (niente scritto)
+     */
+    fun importEntries(items: List<ImportedEntry>): Int = synchronized(store.lock) {
+        val result = LibraryImport.apply(
+            working = VaultCodec.parseVault(store.readWorking(now())), items = items, newUuid = newUuid, now = now(),
+        )
+        if (result.imported > 0) write(result.state)
+        result.imported
     }
 
     /** Crea una sezione in coda; la modifica parte col prossimo sync. */
