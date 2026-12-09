@@ -277,7 +277,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
   verify: test JVM deleteSection + createSection + sync: resta la sezione nuova con le sue voci; rosso prima
 - [x] B11 Confronto dei nomi di sezione diverso dal desktop: `lowercase(Locale.ROOT)` contro `str.casefold` ("Straße"/"STRASSE", sigma finale) (CR-D10) | dip: B10
   verify: vector condiviso Python/Kotlin sul confronto dei nomi; rosso in Kotlin prima
-- [ ] B12 Il limite di 10.000 voci si applica dopo la normalizzazione, il desktop tronca la lista grezza prima (CR-D11) | dip: B11
+- [x] B12 Il limite di 10.000 voci si applica dopo la normalizzazione, il desktop tronca la lista grezza prima (CR-D11). Scartata: falso positivo, il percorso reale del desktop (`ui/library_actions.py:106-111`) chiama `parse_import` che scarta le invalide e poi `import_entries` tronca le valide, come il telefono | dip: B11
   verify: vector library_io con voci invalide intercalate oltre il limite, stesso conteggio sui due lati; rosso prima
 - [ ] B13 L'import legge l'intero file senza tetto: un file enorme dà OutOfMemoryError, che `LibraryTransfer` non cattura e chiude l'app (CR-D12) | dip: B12
   verify: test JVM: stream oltre il limite → errore di lettura localizzato, nessuna scrittura; rosso prima
