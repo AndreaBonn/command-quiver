@@ -271,6 +271,23 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 - [x] B9 `LanguageTest` non è isolato: se l'app sul dispositivo è già collegata a un repository, `choosingEnglish_switchesTheScreenAndSurvivesRestart` va rosso (osservato due volte stanotte, dopo il click-through di T019 e di T039) | dip: T012
   verify: il test azzera anche `SyncSettings` prima e dopo; `connectedDebugAndroidTest` classe `LanguageTest` verde
 
+### Difetti della review finale (0df1194..f4f8a)
+
+- [ ] B10 `adoptSameNameSections` adotta l'omonima remota anche quando il working ha la sua tombstone: sezione eliminata e ricreata con lo stesso nome prima del sync sparisce e le voci cadono in Generale (CR-D9, riprodotto) | dip: B9
+  verify: test JVM deleteSection + createSection + sync: resta la sezione nuova con le sue voci; rosso prima
+- [ ] B11 Confronto dei nomi di sezione diverso dal desktop: `lowercase(Locale.ROOT)` contro `str.casefold` ("Straße"/"STRASSE", sigma finale) (CR-D10) | dip: B10
+  verify: vector condiviso Python/Kotlin sul confronto dei nomi; rosso in Kotlin prima
+- [ ] B12 Il limite di 10.000 voci si applica dopo la normalizzazione, il desktop tronca la lista grezza prima (CR-D11) | dip: B11
+  verify: vector library_io con voci invalide intercalate oltre il limite, stesso conteggio sui due lati; rosso prima
+- [ ] B13 L'import legge l'intero file senza tetto: un file enorme dà OutOfMemoryError, che `LibraryTransfer` non cattura e chiude l'app (CR-D12) | dip: B12
+  verify: test JVM: stream oltre il limite → errore di lettura localizzato, nessuna scrittura; rosso prima
+- [ ] B14 L'export include la voce ancora nella finestra di Annulla (CR-D14) | dip: B13
+  verify: test JVM: elimina, esporta subito, la voce non è nel file; rosso prima
+- [ ] B15 Una scrittura di sezione in corso durante una rotazione chiama la callback della composizione vecchia: il dialog nuovo resta aperto e un secondo Salva dà "duplicato" (CR-D16, da riprodurre) | dip: B14
+  verify: test strumentale con recreate durante il salvataggio, o dichiarato non riproducibile con l'evidenza
+- [ ] B16 Limiti dimensionali sul codice nuovo: classe `LibraryViewModel` oltre 200 righe, `LibraryContent` e `SectionsScreen` oltre 30 righe per funzione (CR-D15) | dip: B15
+  verify: conteggi sotto soglia, suite JVM e strumentale verdi con lo stesso numero di test
+
 ## Chiusura
 
 - [x] T039 Prova a due dispositivi senza GitHub: `uv run python scripts/e2e_android.py serve --port 8799`, APK (Sera: default, prove su AVD presenze-e2e con finto GitHub locale) | dip: T038
