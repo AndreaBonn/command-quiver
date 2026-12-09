@@ -273,7 +273,7 @@ Ogni fase termina con la suite intera verde (pytest + `testDebugUnitTest lintDeb
 
 ### Difetti della review finale (0df1194..f4f8a)
 
-- [ ] B10 `adoptSameNameSections` adotta l'omonima remota anche quando il working ha la sua tombstone: sezione eliminata e ricreata con lo stesso nome prima del sync sparisce e le voci cadono in Generale (CR-D9, riprodotto) | dip: B9
+- [x] B10 `adoptSameNameSections` adotta l'omonima remota anche quando il working ha la sua tombstone: sezione eliminata e ricreata con lo stesso nome prima del sync sparisce e le voci cadono in Generale (CR-D9, riprodotto) | dip: B9
   verify: test JVM deleteSection + createSection + sync: resta la sezione nuova con le sue voci; rosso prima
 - [ ] B11 Confronto dei nomi di sezione diverso dal desktop: `lowercase(Locale.ROOT)` contro `str.casefold` ("Straße"/"STRASSE", sigma finale) (CR-D10) | dip: B10
   verify: vector condiviso Python/Kotlin sul confronto dei nomi; rosso in Kotlin prima
