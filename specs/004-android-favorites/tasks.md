@@ -48,7 +48,7 @@ Comandi (redirect, poi grep del marcatore):
   verify: strumentale `com.github.commandquiver.android.ui.FavoritesScreenTest` rosso prima (nodo assente),
   verde dopo; `wc -l A/ui/EntryCard.kt A/MainActivity.kt` sotto 300 | livello e2e (Compose) | dip T003, T004 |
   par seq | rollback revert | R1
-- [ ] T006 `AI/FavoritesPersistenceTest.kt` (schema di `OrderPersistenceTest`): stella su 2 voci, nuova Activity, | dip: T005
+- [x] T006 `AI/FavoritesPersistenceTest.kt` (schema di `OrderPersistenceTest`): stella su 2 voci, nuova Activity, | dip: T005
   le stesse 2 piene; byte di `working.json` e `vault.json` identici prima e dopo i tocchi. 20m.
   verify: strumentale `com.github.commandquiver.android.FavoritesPersistenceTest` verde; mutazione "toggle non
   scrive il file" lo fa fallire | livello e2e | dip T005 | par seq | rollback revert | R2, I2
