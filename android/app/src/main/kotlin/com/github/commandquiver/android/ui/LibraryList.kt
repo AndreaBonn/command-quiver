@@ -66,8 +66,9 @@ private fun rememberVisibleEntries(state: LibraryUiState, prefs: ListPrefs): Vis
 // Si scorre quando compare davvero in testa, cioè dopo il ricaricamento che segue il salvataggio
 @Composable
 private fun ScrollToPinned(pinnedUuid: String?, visible: List<Entry>, listState: LazyListState) {
-    val pinnedOnTop = pinnedUuid != null && visible.firstOrNull()?.uuid == pinnedUuid
-    LaunchedEffect(pinnedUuid, pinnedOnTop) { if (pinnedOnTop) listState.scrollToItem(0) }
+    // Con dei preferiti la voce nuova sta in cima alle altre, sotto i preferiti: si scorre fino a lei, non alla riga 0
+    val pinnedIndex = if (pinnedUuid == null) -1 else visible.indexOfFirst { it.uuid == pinnedUuid }
+    LaunchedEffect(pinnedUuid, pinnedIndex >= 0) { if (pinnedIndex >= 0) listState.scrollToItem(pinnedIndex) }
 }
 
 /** Ciò che ogni riga della lista legge dalla schermata; [dragged] si rilegge al rilascio del trascinamento. */
@@ -105,7 +106,10 @@ private fun ReorderableEntries(input: EntryRowsInput, listState: LazyListState, 
         val target = GroupMove.clampToGroup(visible = ids, favorites = favorites, uuid = ids[from.index], targetIndex = to.index)
         if (target != from.index) dragged = dragged.toMutableList().apply { add(target, removeAt(from.index)) }
     }
-    val rows = EntryRows(state, input.favorites, actions, canReorder, visible.map { it.uuid }) { dragged }
+    val rows = EntryRows(
+        state = state, favorites = input.favorites, actions = actions, canReorder = canReorder,
+        visibleUuids = visible.map { it.uuid }, dragged = { dragged },
+    )
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
