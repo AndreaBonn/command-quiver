@@ -121,7 +121,7 @@ Comandi (redirect, poi grep del marcatore):
   verify: JVM `*LibraryViewTest*` rosso prima (oggi `favorites` è vuota per All), verde dopo;
   `*LocalOrderTest*` e `*LibraryFilterTest*` verdi senza modifiche | livello unit | dip T012 | par seq |
   rollback revert | R8, R11, R13
-- [ ] T014 `A/core/GroupMove.kt`: `groupOf(groups: EntryGroups, uuid): List<String>` (uuid del gruppo della voce), | dip: T013
+- [x] T014 `A/core/GroupMove.kt`: `groupOf(groups: EntryGroups, uuid): List<String>` (uuid del gruppo della voce), | dip: T013
   `canMove(groups, uuid, up): Boolean`, `targetInGroup(groups, uuid, targetIndex: Int): Int?` (indice nella lista
   intera → indice nel gruppo, null se fuori dal gruppo). Test `AT/core/GroupMoveTest.kt`: ultimo preferito non
   scende, prima non preferita non sale, destinazione oltre il confine → null, dentro il gruppo → indice tradotto,
