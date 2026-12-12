@@ -113,7 +113,8 @@ fun SectionChips(
     modifier: Modifier = Modifier,
     favoriteCount: Int? = null,
 ) {
-    if (state.library.sections.isEmpty()) return
+    // Senza sezioni la riga serve comunque per i Preferiti; senza nemmeno quelli non avrebbe niente da filtrare
+    if (state.library.sections.isEmpty() && favoriteCount == null) return
     val counts = LibraryOverview.sectionCounts(state.library)
     Row(
         modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),

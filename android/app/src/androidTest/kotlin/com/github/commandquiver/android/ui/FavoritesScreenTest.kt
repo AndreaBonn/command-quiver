@@ -144,4 +144,11 @@ class FavoritesScreenTest {
         compose.onNodeWithText("Generale").assertIsDisplayed()
         compose.onAllNodesWithText("Preferiti", substring = true).assertCountEquals(0)
     }
+
+    @Test
+    fun chips_shownWithoutSectionsBecauseOfFavorites() {
+        show(state = LibraryUiState(loaded = true, library = library.copy(sections = emptyList())))
+        compose.onNodeWithText("Preferiti  0").assertIsDisplayed()
+        compose.onNodeWithText("Tutte  2").assertIsDisplayed()
+    }
 }
