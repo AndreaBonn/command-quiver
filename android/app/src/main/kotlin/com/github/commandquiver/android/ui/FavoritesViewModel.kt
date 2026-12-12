@@ -29,7 +29,7 @@ data class FavoritesState(val loaded: Boolean = false, val uuids: Set<String> = 
 class FavoritesViewModel(
     private val store: FileStore,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val onWriteError: (IOException) -> Unit = { Log.w(LOG_TAG, "Preferiti non salvati: ${it.message}") },
+    private val onStorageError: (IOException) -> Unit = { Log.w(LOG_TAG, "Preferiti non letti o non salvati: ${it.message}") },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FavoritesState())
@@ -39,7 +39,13 @@ class FavoritesViewModel(
 
     init {
         viewModelScope.launch(io) {
-            val saved = store.readFavorites()
+            // Un file illeggibile non deve chiudere l'app né lasciare la lista in caricamento: si parte senza stelle
+            val saved = try {
+                store.readFavorites()
+            } catch (error: IOException) {
+                onStorageError(error)
+                emptySet()
+            }
             _state.update { FavoritesState(loaded = true, uuids = saved) }
         }
     }
@@ -71,7 +77,7 @@ class FavoritesViewModel(
             try {
                 writeMutex.withLock { store.writeFavorites(_state.value.uuids) }
             } catch (error: IOException) {
-                onWriteError(error)
+                onStorageError(error)
             }
         }
     }

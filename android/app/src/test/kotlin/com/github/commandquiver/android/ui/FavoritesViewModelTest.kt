@@ -116,7 +116,7 @@ class FavoritesViewModelTest {
         val blocked = Files.createTempFile("favorites-blocked", ".tmp").toFile()
         val uncaught = mutableListOf<Throwable>()
         val reported = mutableListOf<java.io.IOException>()
-        val vm = FavoritesViewModel(store = FileStore(blocked), io = Dispatchers.Unconfined, onWriteError = { reported += it })
+        val vm = FavoritesViewModel(store = FileStore(blocked), io = Dispatchers.Unconfined, onStorageError = { reported += it })
         val thread = Thread.currentThread()
         val previous = thread.uncaughtExceptionHandler
         // Su Android un'eccezione non gestita in viewModelScope chiude l'app: qui la si raccoglie
@@ -138,5 +138,24 @@ class FavoritesViewModelTest {
         // Caso appaiato del precedente: con una cartella vera la scrittura avviene
         viewModel().toggle("a")
         assertTrue(favoritesFile.exists())
+    }
+
+    @Test
+    fun init_whenTheFileCannotBeRead_loadsEmptyWithoutCrashing() {
+        favoritesFile.mkdirs() // una cartella al posto del file: readText fallisce con IOException
+        val uncaught = mutableListOf<Throwable>()
+        val reported = mutableListOf<java.io.IOException>()
+        val thread = Thread.currentThread()
+        val previous = thread.uncaughtExceptionHandler
+        thread.uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, error -> uncaught += error }
+        val state = try {
+            FavoritesViewModel(store = store, io = Dispatchers.Unconfined, onStorageError = { reported += it }).state.value
+        } finally {
+            thread.uncaughtExceptionHandler = previous
+        }
+
+        assertEquals(emptyList<Throwable>(), uncaught)
+        assertEquals(FavoritesState(loaded = true, uuids = emptySet()), state)
+        assertEquals(1, reported.size)
     }
 }
