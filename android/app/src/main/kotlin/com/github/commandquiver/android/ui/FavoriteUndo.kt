@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.github.commandquiver.android.R
@@ -25,12 +26,15 @@ internal fun favoriteUndoActions(state: LibraryUiState, prefs: ListPrefs, action
     var unstarred by remember { mutableStateOf<Unstarred?>(null) }
     val message = stringResource(R.string.favorite_removed)
     val undoLabel = stringResource(R.string.action_undo)
+    val onAdd by rememberUpdatedState(actions.onAddFavorite)
+    val deletePending = state.pendingDeleteUuid != null
     LaunchedEffect(unstarred) {
         val removed = unstarred ?: return@LaunchedEffect
-        // showSnackbar si serializza: un avviso precedente farebbe aspettare l'Annulla
-        snackbar.currentSnackbarData?.dismiss()
+        // showSnackbar si serializza: si chiude l'avviso precedente, ma mai l'Annulla di un'eliminazione ancora in
+        // attesa, che non ricomparirebbe più; in quel caso questo avviso aspetta il suo turno
+        if (!deletePending) snackbar.currentSnackbarData?.dismiss()
         val result = snackbar.showSnackbar(message = message, actionLabel = undoLabel, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) actions.onAddFavorite(removed.uuid)
+        if (result == SnackbarResult.ActionPerformed) onAdd(removed.uuid)
     }
     return actions.copy(onToggleFavorite = { uuid ->
         if (state.selection == LibrarySelection.Favorites && uuid in prefs.favorites.uuids) {

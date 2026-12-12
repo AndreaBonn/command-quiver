@@ -229,4 +229,27 @@ class FavoritesScreenTest {
         // Gamma sale sopra Alfa ma non sopra Beta, il preferito
         assertEquals(Triple(listOf("a", "c"), "c", 0), seen)
     }
+
+    @Test
+    fun unstarWhileADeleteCanBeUndone_keepsTheDeleteUndoOnScreen() {
+        // Gamma è eliminata ma ancora annullabile: il suo «Annulla» non deve sparire per una stella tolta
+        show(
+            initial = setOf("a"),
+            state = LibraryUiState(loaded = true, library = library, selection = LibrarySelection.Favorites, pendingDeleteUuid = "c"),
+        )
+        compose.onNodeWithText("Eliminata").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Togli Alfa dai preferiti").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Eliminata").assertIsDisplayed()
+    }
+
+    @Test
+    fun unstarWithoutAPendingDelete_showsItsOwnUndo() {
+        // Caso appaiato: senza eliminazioni in corso l'avviso della stella compare subito
+        show(initial = setOf("a"), state = LibraryUiState(loaded = true, library = library, selection = LibrarySelection.Favorites))
+        compose.onNodeWithContentDescription("Togli Alfa dai preferiti").performClick()
+        compose.onNodeWithText("Tolta dai preferiti").assertIsDisplayed()
+    }
 }
