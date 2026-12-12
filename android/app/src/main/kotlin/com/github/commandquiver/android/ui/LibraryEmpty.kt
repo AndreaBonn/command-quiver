@@ -34,16 +34,7 @@ fun NoEntries(state: LibraryUiState, actions: LibraryActions) {
     val query = state.query.trim()
     val inSection = state.selection is LibrarySelection.Section
     when {
-        query.isNotEmpty() -> EmptyState(
-            title = stringResource(R.string.empty_search_title, query),
-            body = stringResource(if (inSection) R.string.empty_search_body_section else R.string.empty_search_body),
-            action = if (inSection) {
-                EmptyAction(stringResource(R.string.action_search_all)) { actions.onSection(LibrarySelection.All) }
-            } else {
-                EmptyAction(stringResource(R.string.action_create_from_query, query)) { actions.onNewEntryWith(query) }
-            },
-            secondary = EmptyAction(stringResource(R.string.action_clear_search)) { actions.onQuery("") },
-        )
+        query.isNotEmpty() -> NoSearchResults(query = query, inSection = inSection, actions = actions)
         state.selection == LibrarySelection.Favorites -> EmptyState(
             title = stringResource(R.string.empty_favorites_title),
             body = stringResource(R.string.empty_favorites_body),
@@ -62,6 +53,19 @@ fun NoEntries(state: LibraryUiState, actions: LibraryActions) {
         )
     }
 }
+
+/** Ricerca senza risultati: in una sezione si propone di cercare ovunque, altrove di creare la voce cercata. */
+@Composable
+private fun NoSearchResults(query: String, inSection: Boolean, actions: LibraryActions) = EmptyState(
+    title = stringResource(R.string.empty_search_title, query),
+    body = stringResource(if (inSection) R.string.empty_search_body_section else R.string.empty_search_body),
+    action = if (inSection) {
+        EmptyAction(stringResource(R.string.action_search_all)) { actions.onSection(LibrarySelection.All) }
+    } else {
+        EmptyAction(stringResource(R.string.action_create_from_query, query)) { actions.onNewEntryWith(query) }
+    },
+    secondary = EmptyAction(stringResource(R.string.action_clear_search)) { actions.onQuery("") },
+)
 
 /** Primo avvio: cosa fa l'app in tre passi. Sparisce da sola appena la libreria ha una voce. */
 @Composable

@@ -161,7 +161,7 @@ Comandi (redirect, poi grep del marcatore):
 
 ## F5 Chiusura
 
-- [ ] T018 Limiti e invarianti: `wc -l` dei file Kotlin toccati (< 300), classi < 200, funzioni < 30 righe di | dip: T017
+- [x] T018 Limiti e invarianti: `wc -l` dei file Kotlin toccati (< 300), classi < 200, funzioni < 30 righe di | dip: T017
   codice (metrica del progetto: righe di codice, docstring e commenti esclusi); estrazione se un file sfora.
   `git diff --stat main -- tests/ command_quiver/ AT/core/DesktopContractTest.kt AT/core/SyncMergeVectorTest.kt AT/core/LibraryFilterTest.kt AT/core/ReorderingTest.kt AT/ui/OrderViewModelTest.kt`
   vuoto. Suite intere: JVM + `lintDebug`, strumentali, `uv run pytest`. 20m.
