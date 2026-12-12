@@ -110,4 +110,33 @@ class FavoritesViewModelTest {
         viewModel().prune(existing = emptySet())
         assertTrue(favoritesFile.lastModified() != 1_000L)
     }
+
+    @Test
+    fun toggle_whenTheFileCannotBeWritten_keepsTheStarInMemoryWithoutCrashing() {
+        val blocked = Files.createTempFile("favorites-blocked", ".tmp").toFile()
+        val uncaught = mutableListOf<Throwable>()
+        val reported = mutableListOf<java.io.IOException>()
+        val vm = FavoritesViewModel(store = FileStore(blocked), io = Dispatchers.Unconfined, onWriteError = { reported += it })
+        val thread = Thread.currentThread()
+        val previous = thread.uncaughtExceptionHandler
+        // Su Android un'eccezione non gestita in viewModelScope chiude l'app: qui la si raccoglie
+        thread.uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, error -> uncaught += error }
+        try {
+            vm.toggle("a")
+        } finally {
+            thread.uncaughtExceptionHandler = previous
+            blocked.delete()
+        }
+
+        assertEquals(emptyList<Throwable>(), uncaught)
+        assertEquals(1, reported.size)
+        assertEquals(setOf("a"), vm.state.value.uuids)
+    }
+
+    @Test
+    fun toggle_whenTheFileCanBeWritten_persists() {
+        // Caso appaiato del precedente: con una cartella vera la scrittura avviene
+        viewModel().toggle("a")
+        assertTrue(favoritesFile.exists())
+    }
 }

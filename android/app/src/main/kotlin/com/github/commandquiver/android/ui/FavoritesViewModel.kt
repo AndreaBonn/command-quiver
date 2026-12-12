@@ -1,6 +1,7 @@
 package com.github.commandquiver.android.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.commandquiver.android.sync.FileStore
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+private const val LOG_TAG = "CommandQuiver"
+
 /** Preferiti del telefono; [loaded] resta falso finché `favorites.json` non è stato letto. */
 data class FavoritesState(val loaded: Boolean = false, val uuids: Set<String> = emptySet())
 
@@ -25,6 +29,7 @@ data class FavoritesState(val loaded: Boolean = false, val uuids: Set<String> = 
 class FavoritesViewModel(
     private val store: FileStore,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val onWriteError: (IOException) -> Unit = { Log.w(LOG_TAG, "Preferiti non salvati: ${it.message}") },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FavoritesState())
@@ -49,14 +54,25 @@ class FavoritesViewModel(
     fun prune(existing: Set<String>) = change { current -> current.filterTo(LinkedHashSet()) { it in existing } }
 
     private fun change(transform: (Set<String>) -> Set<String>) {
-        val before = _state.value
-        if (!before.loaded) return
-        val after = transform(before.uuids)
-        if (after == before.uuids) return
-        _state.update { it.copy(uuids = transform(it.uuids)) }
-        // Si scrive sempre l'ultimo stato: due scritture che si accavallano non possono lasciare il file vecchio
+        var changed = false
+        // Un solo calcolo dentro update: il confronto e il valore salvato partono dalla stessa base
+        _state.update { current ->
+            val next = if (current.loaded) transform(current.uuids) else current.uuids
+            changed = next != current.uuids
+            current.copy(uuids = next)
+        }
+        if (changed) persist()
+    }
+
+    // Si scrive sempre l'ultimo stato: due scritture che si accavallano non possono lasciare il file vecchio.
+    // Un disco pieno o non scrivibile non chiude l'app: la stella resta in memoria e l'errore va nel log
+    private fun persist() {
         viewModelScope.launch(io) {
-            writeMutex.withLock { store.writeFavorites(_state.value.uuids) }
+            try {
+                writeMutex.withLock { store.writeFavorites(_state.value.uuids) }
+            } catch (error: IOException) {
+                onWriteError(error)
+            }
         }
     }
 
