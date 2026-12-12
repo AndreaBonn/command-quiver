@@ -252,4 +252,36 @@ class FavoritesScreenTest {
         compose.onNodeWithContentDescription("Togli Alfa dai preferiti").performClick()
         compose.onNodeWithText("Tolta dai preferiti").assertIsDisplayed()
     }
+
+    private val withGamma get() = library.copy(entries = library.entries + entry("c", "Gamma"))
+
+    @Test
+    fun searchFromFavorites_showsFavoritesThenOtherEntriesUnderHeaders() {
+        show(initial = setOf("b"), state = LibraryUiState(loaded = true, library = withGamma, selection = LibrarySelection.Favorites, query = "a"))
+
+        compose.onNodeWithText("Preferiti").assertIsDisplayed()
+        compose.onNodeWithText("Altre voci").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Togli Beta dai preferiti").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Aggiungi Alfa ai preferiti").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Aggiungi Gamma ai preferiti").assertCountEquals(1)
+        val favoritesTop = compose.onNodeWithText("Preferiti").getBoundsInRoot().top
+        val othersTop = compose.onNodeWithText("Altre voci").getBoundsInRoot().top
+        assertTrue(favoritesTop < othersTop)
+    }
+
+    @Test
+    fun searchFromFavorites_withOnlyOtherMatches_showsOnlyTheOthersHeader() {
+        show(initial = setOf("b"), state = LibraryUiState(loaded = true, library = withGamma, selection = LibrarySelection.Favorites, query = "gam"))
+
+        compose.onNodeWithText("Altre voci").assertIsDisplayed()
+        compose.onAllNodesWithText("Preferiti").assertCountEquals(0)
+    }
+
+    @Test
+    fun searchInASection_hasNoHeaders() {
+        show(initial = setOf("b"), state = LibraryUiState(loaded = true, library = withGamma, selection = LibrarySelection.Section("s-1"), query = "a"))
+
+        compose.onNodeWithText("Gamma").assertIsDisplayed()
+        compose.onAllNodesWithText("Altre voci").assertCountEquals(0)
+    }
 }

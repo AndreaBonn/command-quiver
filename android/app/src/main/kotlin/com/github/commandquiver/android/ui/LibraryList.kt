@@ -34,7 +34,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 internal fun LibraryContent(state: LibraryUiState, prefs: ListPrefs, actions: LibraryActions, listState: LazyListState) {
     val order = prefs.order
-    val visible = rememberVisibleEntries(state = state, prefs = prefs)
+    val shown = rememberVisibleEntries(state = state, prefs = prefs)
+    val visible = shown.rows
     ScrollToPinned(pinnedUuid = state.pinnedUuid, visible = visible, listState = listState)
     when {
         !state.loaded -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
@@ -44,21 +45,20 @@ internal fun LibraryContent(state: LibraryUiState, prefs: ListPrefs, actions: Li
             action = EmptyAction(stringResource(R.string.action_retry), actions.onSync),
         )
         visible.isEmpty() -> NoEntries(state = state, actions = actions)
+        shown.headed -> FavoritesSearchList(EntryRowsInput(state, order, prefs.favorites, actions), rows = visible, listState = listState)
         else -> ReorderableEntries(EntryRowsInput(state, order, prefs.favorites, actions), listState = listState, visible = visible)
     }
 }
 
 @Composable
-private fun rememberVisibleEntries(state: LibraryUiState, prefs: ListPrefs): List<Entry> {
+private fun rememberVisibleEntries(state: LibraryUiState, prefs: ListPrefs): VisibleEntries {
     val order = prefs.order
     // In ordine personale la voce appena creata non sale in cima: lo spostamento deve vedere la lista com'è
     val personal = order.sort == SortMode.PERSONAL
     return remember(state.library, state.query, state.selection, state.pinnedUuid, order, prefs.favorites.uuids) {
         val request = ListRequest(query = state.query, selection = state.selection, sort = order.sort, positions = order.positions)
-        LibraryView.visible(
-            groups = LibraryView.groups(library = state.library, request = request, favorites = prefs.favorites.uuids),
-            pinned = state.pinnedUuid.takeUnless { personal },
-        )
+        val groups = LibraryView.groups(library = state.library, request = request, favorites = prefs.favorites.uuids)
+        VisibleEntries(rows = LibraryView.visible(groups = groups, pinned = state.pinnedUuid.takeUnless { personal }), headed = groups.headed)
     }
 }
 
@@ -83,8 +83,11 @@ private class EntryRows(
 /** Preferenze locali della lista: ordinamento e preferiti, entrambi solo sul telefono. */
 data class ListPrefs(val order: OrderState = OrderState(), val favorites: FavoritesState = FavoritesState())
 
-/** Stato della schermata che la lista riordinabile legge. */
-private class EntryRowsInput(val state: LibraryUiState, val order: OrderState, val favorites: FavoritesState, val actions: LibraryActions)
+/** Righe a schermo; [headed] = ricerca dai Preferiti, in due gruppi con intestazione. */
+private class VisibleEntries(val rows: List<Entry>, val headed: Boolean)
+
+/** Stato della schermata che la lista legge. */
+internal class EntryRowsInput(val state: LibraryUiState, val order: OrderState, val favorites: FavoritesState, val actions: LibraryActions)
 
 @Composable
 private fun ReorderableEntries(input: EntryRowsInput, listState: LazyListState, visible: List<Entry>) {
@@ -132,22 +135,26 @@ private fun ReorderableCollectionItemScope.EntryRow(entry: Entry, rows: EntryRow
             },
         ),
         entry = entry,
-        info = EntryCardInfo(
-            // Dentro una sezione filtrata il nome della sezione ripeterebbe il filtro
-            sectionName = if (state.selection.sectionUuid == null) LibraryFilter.sectionName(state.library, entry.sectionUuid) else "",
-            pending = entry.uuid in state.pending,
-            pinned = entry.uuid == state.pinnedUuid,
-            copied = entry.uuid == state.copiedUuid,
+        info = entryCardInfo(entry = entry, state = state, favorites = rows.favorites).copy(
             canMoveUp = rows.canReorder && GroupMove.canMove(visibleUuids, favorites, entry.uuid, up = true),
             canMoveDown = rows.canReorder && GroupMove.canMove(visibleUuids, favorites, entry.uuid, up = false),
-            favorite = entry.uuid in rows.favorites.uuids,
-            showFavorite = rows.favorites.loaded && !state.showingDemo,
         ),
         actions = entryCardActions(entry = entry, actions = rows.actions, groupUuids = GroupMove.groupOf(visibleUuids, favorites, entry.uuid)),
     )
 }
 
-private fun entryCardActions(entry: Entry, actions: LibraryActions, groupUuids: List<String>) = EntryCardActions(
+/** Come la card si presenta fuori dal riordino; gli spostamenti li aggiunge la lista riordinabile. */
+internal fun entryCardInfo(entry: Entry, state: LibraryUiState, favorites: FavoritesState) = EntryCardInfo(
+    // Dentro una sezione filtrata il nome della sezione ripeterebbe il filtro
+    sectionName = if (state.selection.sectionUuid == null) LibraryFilter.sectionName(state.library, entry.sectionUuid) else "",
+    pending = entry.uuid in state.pending,
+    pinned = entry.uuid == state.pinnedUuid,
+    copied = entry.uuid == state.copiedUuid,
+    favorite = entry.uuid in favorites.uuids,
+    showFavorite = favorites.loaded && !state.showingDemo,
+)
+
+internal fun entryCardActions(entry: Entry, actions: LibraryActions, groupUuids: List<String>) = EntryCardActions(
     onCopy = { actions.onCopy(entry) },
     onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) },
     onEdit = { actions.onEdit(entry) },

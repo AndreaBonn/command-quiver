@@ -149,7 +149,7 @@ Comandi (redirect, poi grep del marcatore):
   di `apply`), ogni gruppo nell'ordine scelto, ricerca `#tag`, ricerca in una `Section` con `headed = false` e
   stesse voci di `apply` (R13). 20m.
   verify: JVM `*LibraryViewTest*` rosso prima, verde dopo | livello unit | dip T015 | par seq | rollback revert | R10, R13
-- [ ] T017 `A/ui/FavoritesSearchList.kt`: con `groups.headed` la lista è un `LazyColumn` senza riordino (in | dip: T016
+- [x] T017 `A/ui/FavoritesSearchList.kt`: con `groups.headed` la lista è un `LazyColumn` senza riordino (in | dip: T016
   ricerca il riordino è già spento) con intestazione «Preferiti» e «Altre voci» (`Modifier.semantics { heading() }`),
   un gruppo vuoto senza intestazione; entrambi vuoti → `NoEntries` col caso ricerca globale (corpo
   `empty_search_body`, azione «Crea da query»). `LibraryContent` sceglie fra questa lista e

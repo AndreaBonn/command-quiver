@@ -24,6 +24,8 @@
     <string name="search_hint">Cerca per nome, contenuto o tag</string>
     <string name="section_all">Tutte</string>
     <string name="section_favorites">Preferiti</string>
+    <string name="header_favorites">Preferiti</string>
+    <string name="header_others">Altre voci</string>
     <string name="empty_favorites_title">Nessun preferito</string>
     <string name="empty_favorites_body">Tocca la stella su una voce per trovarla qui</string>
     <string name="action_show_all">Mostra tutte</string>
