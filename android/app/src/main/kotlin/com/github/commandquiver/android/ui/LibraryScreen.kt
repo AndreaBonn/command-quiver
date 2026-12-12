@@ -64,11 +64,19 @@ data class LibraryActions(
     val onMove: (visible: List<String>, uuid: String, up: Boolean) -> Unit = { _, _, _ -> },
     /** Fine del trascinamento: porta [uuid] sulla riga [targetIndex] della lista mostrata [visible]. */
     val onDragTo: (visible: List<String>, uuid: String, targetIndex: Int) -> Unit = { _, _, _ -> },
+    /** Accende o spegne la stella della voce [uuid]: preferiti solo locali. */
+    val onToggleFavorite: (uuid: String) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: Boolean, order: OrderState = OrderState()) {
+fun LibraryScreen(
+    state: LibraryUiState,
+    actions: LibraryActions,
+    showCopyHint: Boolean,
+    order: OrderState = OrderState(),
+    favorites: FavoritesState = FavoritesState(),
+) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -113,7 +121,7 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
                 onRefresh = actions.onSync,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                LibraryContent(state = state, order = order, actions = actions, listState = listState)
+                LibraryContent(state = state, order = order, favorites = favorites, actions = actions, listState = listState)
             }
         }
     }

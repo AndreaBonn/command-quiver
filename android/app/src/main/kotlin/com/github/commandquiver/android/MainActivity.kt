@@ -34,6 +34,7 @@ import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
+import com.github.commandquiver.android.ui.FavoritesViewModel
 import com.github.commandquiver.android.ui.OrderViewModel
 import com.github.commandquiver.android.ui.SectionsActions
 import com.github.commandquiver.android.ui.SectionsScreen
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
     private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.factory(application) }
     private val orderViewModel: OrderViewModel by viewModels { OrderViewModel.factory(application) }
+    private val favoritesViewModel: FavoritesViewModel by viewModels { FavoritesViewModel.factory(application) }
 
     // Il selettore di sistema: un risultato nullo è «annulla» e non dice niente all'utente
     private val pickImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -85,6 +87,7 @@ class MainActivity : ComponentActivity() {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
         val order by orderViewModel.state.collectAsStateWithLifecycle()
+        val favorites by favoritesViewModel.state.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
         var editorContent by rememberSaveable { mutableStateOf("") }
         // Uuid della voce in modifica, stringa vuota per una voce nuova: sopravvive a rotazione e morte del processo
@@ -147,9 +150,11 @@ class MainActivity : ComponentActivity() {
                     onSort = orderViewModel::setSort,
                     onMove = { visible, uuid, up -> orderViewModel.moveEntry(visible = visible, uuid = uuid, up = up) },
                     onDragTo = { visible, uuid, target -> orderViewModel.moveEntryTo(visible = visible, uuid = uuid, targetIndex = target) },
+                    onToggleFavorite = favoritesViewModel::toggle,
                 ),
                 showCopyHint = !hasCopied,
                 order = order,
+                favorites = favorites,
             )
             Screen.EDITOR -> if (editingUuid.isEmpty() || editingEntry != null) {
                 // key: aprire un'altra voce riparte da campi nuovi invece di riusare lo stato dell'editor precedente

@@ -28,7 +28,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
-internal fun LibraryContent(state: LibraryUiState, order: OrderState, actions: LibraryActions, listState: LazyListState) {
+internal fun LibraryContent(state: LibraryUiState, order: OrderState, favorites: FavoritesState, actions: LibraryActions, listState: LazyListState) {
     val visible = rememberVisibleEntries(state = state, order = order)
     ScrollToPinned(pinnedUuid = state.pinnedUuid, visible = visible, listState = listState)
     when {
@@ -39,7 +39,7 @@ internal fun LibraryContent(state: LibraryUiState, order: OrderState, actions: L
             action = EmptyAction(stringResource(R.string.action_retry), actions.onSync),
         )
         visible.isEmpty() -> NoEntries(state = state, actions = actions)
-        else -> ReorderableEntries(state = state, order = order, actions = actions, listState = listState, visible = visible)
+        else -> ReorderableEntries(EntryRowsInput(state, order, favorites, actions), listState = listState, visible = visible)
     }
 }
 
@@ -69,14 +69,21 @@ private fun ScrollToPinned(pinnedUuid: String?, visible: List<Entry>, listState:
 /** Ciò che ogni riga della lista legge dalla schermata; [dragged] si rilegge al rilascio del trascinamento. */
 private class EntryRows(
     val state: LibraryUiState,
+    val favorites: FavoritesState,
     val actions: LibraryActions,
     val canReorder: Boolean,
     val visibleUuids: List<String>,
     val dragged: () -> List<Entry>,
 )
 
+/** Stato della schermata che la lista riordinabile legge. */
+private class EntryRowsInput(val state: LibraryUiState, val order: OrderState, val favorites: FavoritesState, val actions: LibraryActions)
+
 @Composable
-private fun ReorderableEntries(state: LibraryUiState, order: OrderState, actions: LibraryActions, listState: LazyListState, visible: List<Entry>) {
+private fun ReorderableEntries(input: EntryRowsInput, listState: LazyListState, visible: List<Entry>) {
+    val state = input.state
+    val order = input.order
+    val actions = input.actions
     // Sposta su/giù solo in ordine personale, senza ricerca (la lista filtrata non è l'ordine vero) e non sugli esempi
     val canReorder = order.sort == SortMode.PERSONAL && state.query.isBlank() && !state.showingDemo
     // Durante il trascinamento la lista si riordina qui; l'ordine vero si salva solo al rilascio
@@ -84,7 +91,7 @@ private fun ReorderableEntries(state: LibraryUiState, order: OrderState, actions
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         dragged = dragged.toMutableList().apply { add(to.index, removeAt(from.index)) }
     }
-    val rows = EntryRows(state, actions, canReorder, visible.map { it.uuid }) { dragged }
+    val rows = EntryRows(state, input.favorites, actions, canReorder, visible.map { it.uuid }) { dragged }
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -120,6 +127,8 @@ private fun ReorderableCollectionItemScope.EntryRow(entry: Entry, index: Int, la
             copied = entry.uuid == state.copiedUuid,
             canMoveUp = rows.canReorder && index > 0,
             canMoveDown = rows.canReorder && index < lastIndex,
+            favorite = entry.uuid in rows.favorites.uuids,
+            showFavorite = rows.favorites.loaded && !state.showingDemo,
         ),
         actions = entryCardActions(entry = entry, actions = rows.actions, visibleUuids = visibleUuids),
     )
@@ -132,4 +141,5 @@ private fun entryCardActions(entry: Entry, actions: LibraryActions, visibleUuids
     onDelete = { actions.onDelete(entry) },
     onMoveUp = { actions.onMove(visibleUuids, entry.uuid, true) },
     onMoveDown = { actions.onMove(visibleUuids, entry.uuid, false) },
+    onToggleFavorite = { actions.onToggleFavorite(entry.uuid) },
 )

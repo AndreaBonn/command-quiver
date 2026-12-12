@@ -38,7 +38,7 @@ Comandi (redirect, poi grep del marcatore):
   `action_favorite_remove` («Togli %1$s dai preferiti» / «Remove %1$s from favorites»). 10m.
   verify: `StringsParityTest` rosso con la chiave solo in `values/` (prova a metà), verde con entrambe; `lintDebug`
   senza warning nuovi | livello unit | dip - | par ok | rollback revert | R1
-- [ ] T005 Stella sulla card: `EntryCardInfo.favorite: Boolean` e `showFavorite: Boolean`, | dip: T003,T004
+- [x] T005 Stella sulla card: `EntryCardInfo.favorite: Boolean` e `showFavorite: Boolean`, | dip: T003,T004
   `EntryCardActions.onToggleFavorite`; `IconToggleButton` da 48 dp come primo elemento di `ManageButtons`
   (`A/ui/EntryCard.kt`), `checked = favorite`, descrizione dalle stringhe di T004. `LibraryActions.onToggleFavorite: (String) -> Unit`,
   `LibraryScreen`/`LibraryContent` ricevono `favorites: FavoritesState` (come `order`); `showFavorite = favorites.loaded && !state.showingDemo`.
