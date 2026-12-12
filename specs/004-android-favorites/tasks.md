@@ -33,7 +33,7 @@ Comandi (redirect, poi grep del marcatore):
   prune toglie solo gli orfani e non scrive se non ce ne sono. 30m.
   verify: JVM `*FavoritesViewModelTest*` rosso prima, verde dopo | livello integrazione (ViewModel + FileStore
   vero) | dip T001, T002 | par seq | rollback revert | R1, R2, R3
-- [ ] T004 Risorse: `res/drawable/ic_star.xml`, `ic_star_border.xml` (24 dp, stesso stile degli altri `ic_*`); | dip: -
+- [x] T004 Risorse: `res/drawable/ic_star.xml`, `ic_star_border.xml` (24 dp, stesso stile degli altri `ic_*`); | dip: -
   stringhe it/en `action_favorite_add` («Aggiungi %1$s ai preferiti» / «Add %1$s to favorites»),
   `action_favorite_remove` («Togli %1$s dai preferiti» / «Remove %1$s from favorites»). 10m.
   verify: `StringsParityTest` rosso con la chiave solo in `values/` (prova a metà), verde con entrambe; `lintDebug`

@@ -91,6 +91,8 @@
     <string name="entry_gone_elsewhere">Questa voce è stata eliminata su un altro dispositivo</string>
     <string name="action_edit_entry">Modifica %1$s</string>
     <string name="action_delete_entry">Elimina %1$s</string>
+    <string name="action_favorite_add">Aggiungi %1$s ai preferiti</string>
+    <string name="action_favorite_remove">Togli %1$s dai preferiti</string>
     <string name="editor_edit_title">Modifica voce</string>
     <string name="editor_discard_edit_title">Scartare le modifiche?</string>
     <string name="editor_discard_edit_body">Se esci senza salvare, le modifiche si perdono.</string>
