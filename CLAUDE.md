@@ -102,6 +102,8 @@ copia, crea, modifica ed elimina le voci; non esegue comandi.
   `DesktopContractTest.kt` sul file `tests/fixtures/android/vault_with_phone_entry.json`
   (rigenerarlo con `CQ_UPDATE_GOLDEN=1`): un cambio al formato va su entrambi i lati
 - Timestamp scritti con `+00:00`, mai `Z` (Python 3.10 non legge `Z`)
+- Preferiti solo locali in `favorites.json`, come l'ordine personale in `order.json`: fuori da
+  `working.json` e dal vault, mai nel sync. "Preferiti" è una vista (`LibrarySelection.Favorites`), non una sezione
 - Prova end-to-end senza GitHub: `scripts/e2e_android.py` (finto Contents API per l'emulatore)
 - Guida: android/README.md
 

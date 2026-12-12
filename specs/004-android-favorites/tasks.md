@@ -186,7 +186,7 @@ Comandi (redirect, poi grep del marcatore):
   Controlli mai azionati si dichiarano non verificati. 30m.
   verify: 10 esiti registrati e screenshot salvati; `adb shell run-as com.github.commandquiver.android cat files/vault/favorites.json`
   mostra gli uuid stellati | livello e2e | dip T018 | par seq | rollback - | R1-R10
-- [ ] T020 Documentazione: in `android/README.md` un paragrafo «Preferiti» (solo sul telefono, non sincronizzati, | dip: T019
+- [x] T020 Documentazione: in `android/README.md` un paragrafo «Preferiti» (solo sul telefono, non sincronizzati, | dip: T019
   persi con la reinstallazione); in `CLAUDE.md` § App Android una riga su `favorites.json` locale come
   `order.json`. 10m.
   verify: `grep -n "favorites.json" CLAUDE.md android/README.md` trova entrambe le righe (oggi niente) | livello - |
