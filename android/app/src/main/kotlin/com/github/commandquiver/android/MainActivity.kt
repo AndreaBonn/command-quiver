@@ -35,6 +35,7 @@ import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
 import com.github.commandquiver.android.ui.FavoritesViewModel
+import com.github.commandquiver.android.ui.ListPrefs
 import com.github.commandquiver.android.ui.OrderViewModel
 import com.github.commandquiver.android.ui.SectionsActions
 import com.github.commandquiver.android.ui.SectionsScreen
@@ -153,8 +154,7 @@ class MainActivity : ComponentActivity() {
                     onToggleFavorite = favoritesViewModel::toggle,
                 ),
                 showCopyHint = !hasCopied,
-                order = order,
-                favorites = favorites,
+                prefs = ListPrefs(order = order, favorites = favorites),
             )
             Screen.EDITOR -> if (editingUuid.isEmpty() || editingEntry != null) {
                 // key: aprire un'altra voce riparte da campi nuovi invece di riusare lo stato dell'editor precedente

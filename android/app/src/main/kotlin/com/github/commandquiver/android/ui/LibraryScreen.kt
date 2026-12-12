@@ -74,8 +74,7 @@ fun LibraryScreen(
     state: LibraryUiState,
     actions: LibraryActions,
     showCopyHint: Boolean,
-    order: OrderState = OrderState(),
-    favorites: FavoritesState = FavoritesState(),
+    prefs: ListPrefs = ListPrefs(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
@@ -110,7 +109,7 @@ fun LibraryScreen(
             if (state.showingDemo) DemoBanner(onConfigure = actions.onSettings)
             if (!empty) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SortMenu(current = order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
+                    SortMenu(current = prefs.order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
                     SectionChips(state = state, onSection = actions.onSection, modifier = Modifier.weight(1f))
                     TransferMenu(canExport = !state.showingDemo, onImport = actions.onImport, onExport = actions.onExport)
                 }
@@ -121,7 +120,7 @@ fun LibraryScreen(
                 onRefresh = actions.onSync,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                LibraryContent(state = state, order = order, favorites = favorites, actions = actions, listState = listState)
+                LibraryContent(state = state, prefs = prefs, actions = actions, listState = listState)
             }
         }
     }

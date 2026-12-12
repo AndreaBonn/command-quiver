@@ -4,7 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -34,9 +37,13 @@ class FavoritesScreenTest {
 
     private var copies = 0
 
-    private fun show(initial: Set<String> = emptySet(), state: LibraryUiState = LibraryUiState(loaded = true, library = library)) =
+    private fun show(
+        initial: Set<String> = emptySet(),
+        state: LibraryUiState = LibraryUiState(loaded = true, library = library),
+        loaded: Boolean = true,
+    ) =
         compose.setItalianContent {
-            var favorites by remember { mutableStateOf(FavoritesState(loaded = true, uuids = initial)) }
+            var favorites by remember { mutableStateOf(FavoritesState(loaded = loaded, uuids = initial)) }
             LibraryScreen(
                 state = state,
                 actions = LibraryActions(
@@ -47,7 +54,7 @@ class FavoritesScreenTest {
                     },
                 ),
                 showCopyHint = false,
-                favorites = favorites,
+                prefs = ListPrefs(favorites = favorites),
             )
         }
 
@@ -68,8 +75,15 @@ class FavoritesScreenTest {
     }
 
     @Test
-    fun star_presentOutsideDemoMode() {
+    fun star_presentOutsideDemoModeWithA48dpTarget() {
         show()
         compose.onNodeWithContentDescription("Aggiungi Alfa ai preferiti").assertIsDisplayed()
+            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun star_absentUntilFavoritesAreRead() {
+        show(loaded = false)
+        compose.onAllNodesWithContentDescription("Aggiungi Alfa ai preferiti").assertCountEquals(0)
     }
 }

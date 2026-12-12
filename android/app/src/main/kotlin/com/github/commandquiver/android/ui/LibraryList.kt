@@ -28,7 +28,8 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
-internal fun LibraryContent(state: LibraryUiState, order: OrderState, favorites: FavoritesState, actions: LibraryActions, listState: LazyListState) {
+internal fun LibraryContent(state: LibraryUiState, prefs: ListPrefs, actions: LibraryActions, listState: LazyListState) {
+    val order = prefs.order
     val visible = rememberVisibleEntries(state = state, order = order)
     ScrollToPinned(pinnedUuid = state.pinnedUuid, visible = visible, listState = listState)
     when {
@@ -39,7 +40,7 @@ internal fun LibraryContent(state: LibraryUiState, order: OrderState, favorites:
             action = EmptyAction(stringResource(R.string.action_retry), actions.onSync),
         )
         visible.isEmpty() -> NoEntries(state = state, actions = actions)
-        else -> ReorderableEntries(EntryRowsInput(state, order, favorites, actions), listState = listState, visible = visible)
+        else -> ReorderableEntries(EntryRowsInput(state, order, prefs.favorites, actions), listState = listState, visible = visible)
     }
 }
 
@@ -75,6 +76,9 @@ private class EntryRows(
     val visibleUuids: List<String>,
     val dragged: () -> List<Entry>,
 )
+
+/** Preferenze locali della lista: ordinamento e preferiti, entrambi solo sul telefono. */
+data class ListPrefs(val order: OrderState = OrderState(), val favorites: FavoritesState = FavoritesState())
 
 /** Stato della schermata che la lista riordinabile legge. */
 private class EntryRowsInput(val state: LibraryUiState, val order: OrderState, val favorites: FavoritesState, val actions: LibraryActions)
