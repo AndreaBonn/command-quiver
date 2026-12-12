@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -58,7 +59,7 @@ class LibraryViewModel(
 
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
 
-    fun setSection(sectionUuid: String?) = _state.update { it.copy(sectionUuid = sectionUuid) }
+    fun setSelection(selection: LibrarySelection) = _state.update { it.copy(selection = selection) }
 
     /** Impostazioni salvate e verificate: la libreria risulta collegata e il sync parte. */
     fun onConfigured() {
@@ -86,7 +87,7 @@ class LibraryViewModel(
     /** Voci di esempio in memoria, solo finché non c'è né un collegamento né una voce vera. */
     fun showDemo() = _state.update {
         if (it.configured || it.library.entries.isNotEmpty()) it
-        else it.copy(showingDemo = true, library = DemoLibrary.library, sectionUuid = null)
+        else it.copy(showingDemo = true, library = DemoLibrary.library, selection = LibrarySelection.All)
     }
 
     /**

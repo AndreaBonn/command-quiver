@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.sectionUuid
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,10 +49,10 @@ internal fun LibraryContent(state: LibraryUiState, prefs: ListPrefs, actions: Li
 private fun rememberVisibleEntries(state: LibraryUiState, order: OrderState): List<Entry> {
     // In ordine personale la voce appena creata non sale in cima: lo spostamento deve vedere la lista com'è
     val personal = order.sort == SortMode.PERSONAL
-    return remember(state.library, state.query, state.sectionUuid, state.pinnedUuid, order) {
+    return remember(state.library, state.query, state.selection, state.pinnedUuid, order) {
         LibraryOverview.pinnedFirst(
             LibraryFilter.apply(
-                library = state.library, query = state.query, sectionUuid = state.sectionUuid,
+                library = state.library, query = state.query, sectionUuid = state.selection.sectionUuid,
                 sort = order.sort, positions = order.positions,
             ),
             pinned = state.pinnedUuid.takeUnless { personal },
@@ -125,7 +126,7 @@ private fun ReorderableCollectionItemScope.EntryRow(entry: Entry, index: Int, la
         entry = entry,
         info = EntryCardInfo(
             // Dentro una sezione filtrata il nome della sezione ripeterebbe il filtro
-            sectionName = if (state.sectionUuid == null) LibraryFilter.sectionName(state.library, entry.sectionUuid) else "",
+            sectionName = if (state.selection.sectionUuid == null) LibraryFilter.sectionName(state.library, entry.sectionUuid) else "",
             pending = entry.uuid in state.pending,
             pinned = entry.uuid == state.pinnedUuid,
             copied = entry.uuid == state.copiedUuid,

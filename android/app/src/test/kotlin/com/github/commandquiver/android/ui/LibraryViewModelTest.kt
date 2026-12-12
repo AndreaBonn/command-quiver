@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import androidx.lifecycle.viewModelScope
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.EntryType
@@ -290,27 +291,27 @@ class LibraryViewModelTest {
     fun sync_selectedSectionRemovedOnPc_fallsBackToAll() {
         val vm = newViewModel(FakeSettings(savedConfig))
         settle()
-        vm.setSection("s-2")
-        assertEquals("s-2", vm.state.value.sectionUuid)
+        vm.setSelection(LibrarySelection.Section("s-2"))
+        assertEquals(LibrarySelection.Section("s-2"), vm.state.value.selection)
 
         github.write("vault.json", vaultJson(sections = listOf("s-1" to "Generale")))
         vm.sync()
         settle()
 
-        assertNull(vm.state.value.sectionUuid)
+        assertEquals(LibrarySelection.All, vm.state.value.selection)
     }
 
     @Test
     fun sync_selectedSectionStillPresent_staysSelected() {
         val vm = newViewModel(FakeSettings(savedConfig))
         settle()
-        vm.setSection("s-2")
+        vm.setSelection(LibrarySelection.Section("s-2"))
 
         github.write("vault.json", vaultJson(sections = listOf("s-1" to "Generale", "s-2" to "Rete")))
         vm.sync()
         settle()
 
-        assertEquals("s-2", vm.state.value.sectionUuid)
+        assertEquals(LibrarySelection.Section("s-2"), vm.state.value.selection)
     }
 
     // --- addEntry ---

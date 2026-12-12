@@ -55,7 +55,7 @@ Comandi (redirect, poi grep del marcatore):
 
 ## F2 Selezione tipizzata, chip Preferiti, avvio
 
-- [ ] T007 Refactor senza cambio di comportamento: `A/core/LibrarySelection.kt` con | dip: T006
+- [x] T007 Refactor senza cambio di comportamento: `A/core/LibrarySelection.kt` con | dip: T006
   `sealed interface LibrarySelection { data object All; data object Favorites; data class Section(val uuid: String) }`;
   `LibraryUiState.selection: LibrarySelection = All` al posto di `sectionUuid`; `LibraryViewModel.setSelection`
   al posto di `setSection`; adattati `LibraryReload.kt` (sezione sparita → `All`, I6), `LibraryParts.kt`,

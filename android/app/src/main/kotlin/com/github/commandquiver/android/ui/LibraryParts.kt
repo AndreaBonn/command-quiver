@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -106,7 +107,7 @@ fun ageText(age: Age): String = when (age) {
 
 /** Filtri per sezione col numero di voci; le sezioni vuote in fondo e attenuate. */
 @Composable
-fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit, modifier: Modifier = Modifier) {
+fun SectionChips(state: LibraryUiState, onSection: (LibrarySelection) -> Unit, modifier: Modifier = Modifier) {
     if (state.library.sections.isEmpty()) return
     val counts = LibraryOverview.sectionCounts(state.library)
     Row(
@@ -114,15 +115,15 @@ fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit, modifier: 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(
-            selected = state.sectionUuid == null,
-            onClick = { onSection(null) },
+            selected = state.selection == LibrarySelection.All,
+            onClick = { onSection(LibrarySelection.All) },
             label = { Text(stringResource(R.string.section_all) + "  " + state.library.entries.size) },
         )
         LibraryOverview.orderedSections(state.library).forEach { section ->
             val count = counts[section.uuid] ?: 0
             FilterChip(
-                selected = state.sectionUuid == section.uuid,
-                onClick = { onSection(section.uuid) },
+                selected = state.selection == LibrarySelection.Section(section.uuid),
+                onClick = { onSection(LibrarySelection.Section(section.uuid)) },
                 label = { Text(section.name + "  " + count) },
                 modifier = if (count == 0) Modifier.alpha(EMPTY_SECTION_ALPHA) else Modifier,
             )

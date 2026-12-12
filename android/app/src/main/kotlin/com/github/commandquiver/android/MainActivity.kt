@@ -1,5 +1,7 @@
 package com.github.commandquiver.android
 
+import com.github.commandquiver.android.core.sectionUuid
+import com.github.commandquiver.android.core.LibrarySelection
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -131,7 +133,7 @@ class MainActivity : ComponentActivity() {
                 state = state,
                 actions = LibraryActions(
                     onQuery = viewModel::setQuery,
-                    onSection = viewModel::setSection,
+                    onSection = viewModel::setSelection,
                     onSync = { viewModel.sync() },
                     onCopy = ::copy,
                     onNewEntry = { openEditor("") },
@@ -161,7 +163,7 @@ class MainActivity : ComponentActivity() {
                 key(editingUuid) {
                     EntryEditorScreen(
                         library = state.library,
-                        start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent, entry = editingEntry),
+                        start = EditorStart(sectionUuid = state.selection.sectionUuid, content = editorContent, entry = editingEntry),
                         saving = state.editorSave != EditorSave.IDLE,
                         onSave = { draft ->
                             savedSession = editorSession
@@ -178,7 +180,7 @@ class MainActivity : ComponentActivity() {
                     onRename = { uuid, name, done -> viewModel.renameSection(uuid, name, onSaved = { done(null) }, onError = { done(it) }) },
                     onDelete = { uuid, done ->
                         // Un filtro su una sezione che sparisce mostrerebbe una lista vuota
-                        if (state.sectionUuid == uuid) viewModel.setSection(null)
+                        if (state.selection == LibrarySelection.Section(uuid)) viewModel.setSelection(LibrarySelection.All)
                         viewModel.deleteSection(uuid, onSaved = { done(null) }, onError = { done(it) })
                     },
                     onBack = { screen = Screen.LIBRARY },

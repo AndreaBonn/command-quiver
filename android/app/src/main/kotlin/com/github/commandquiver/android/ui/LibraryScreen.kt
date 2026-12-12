@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -45,7 +46,7 @@ private const val SLOW_SYNC_MS = 15_000L
 /** Azioni della schermata principale, raccolte per non superare quattro parametri. */
 data class LibraryActions(
     val onQuery: (String) -> Unit,
-    val onSection: (String?) -> Unit,
+    val onSection: (LibrarySelection) -> Unit,
     val onSync: () -> Unit,
     val onCopy: (Entry) -> Unit,
     val onNewEntry: () -> Unit,
@@ -86,7 +87,7 @@ fun LibraryScreen(
     }
     UndoDeleteSnackbar(snackbar = snackbar, pendingUuid = state.pendingDeleteUuid, onUndo = actions.onUndoDelete)
     val listState = rememberLazyListState()
-    val fabVisible = rememberFabVisibility(listState, resetKey = state.query to state.sectionUuid)
+    val fabVisible = rememberFabVisibility(listState, resetKey = state.query to state.selection)
     // Libreria vuota e niente da cercare: ricerca e filtri distrarrebbero dall'unica azione utile
     val empty = state.loaded && state.loadError == null && state.library.entries.isEmpty() && state.query.isBlank()
     Scaffold(
