@@ -20,7 +20,7 @@ Comandi (redirect, poi grep del marcatore):
   (caso positivo appaiato: `writeWorking` invece li cambia). 25m.
   verify: JVM `*FileStoreTest*` rosso prima (metodi assenti), verde dopo; mutazione "scrive in working.json" fa
   fallire il confronto dei byte | livello unit | dip - | par ok | rollback revert | R2, R3, I2
-- [ ] T002 `A/core/Favorites.kt`: `present(favorites: Set<String>, library: Library): Set<String>` (solo uuid | dip: -
+- [x] T002 `A/core/Favorites.kt`: `present(favorites: Set<String>, library: Library): Set<String>` (solo uuid | dip: -
   di voci esistenti; `startSelection` si aggiunge in T010, dopo il tipo di T007). Test `AT/core/FavoritesTest.kt`: orfani ignorati, insieme vuoto, libreria vuota. 15m.
   verify: JVM `*FavoritesTest*` rosso prima, verde dopo | livello unit | dip - | par ok | rollback revert | R3
 - [ ] T003 `A/ui/FavoritesViewModel.kt`: `FavoritesState(loaded: Boolean = false, uuids: Set<String> = emptySet())`; | dip: T001,T002
