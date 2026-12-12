@@ -65,7 +65,7 @@ Comandi (redirect, poi grep del marcatore):
   verify: `grep -rn "sectionUuid" A/ui/LibraryState.kt A/ui/LibraryViewModel.kt` vuoto (oggi 2 righe); JVM e
   strumentali interi verdi con lo stesso numero di test di prima del task | livello integrazione | dip T006 |
   par seq | rollback revert | I6, R13
-- [ ] T008 `A/core/LibraryView.kt`: `data class EntryGroups(val favorites: List<Entry>, val others: List<Entry>, val headed: Boolean)` | dip: T007
+- [x] T008 `A/core/LibraryView.kt`: `data class EntryGroups(val favorites: List<Entry>, val others: List<Entry>, val headed: Boolean)` | dip: T007
   e `LibraryView.groups(library, query, selection, favorites, sort, positions): EntryGroups`. In questa fase:
   `All`/`Section` → `others = LibraryFilter.apply(...)` com'è oggi, `favorites` vuota; `Favorites` → le voci
   presenti con la stella, filtrate dalla query e ordinate, `others` vuota; `headed = false`. Costruito sopra
