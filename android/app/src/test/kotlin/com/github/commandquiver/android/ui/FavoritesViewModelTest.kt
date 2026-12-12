@@ -158,4 +158,17 @@ class FavoritesViewModelTest {
         assertEquals(FavoritesState(loaded = true, uuids = emptySet()), state)
         assertEquals(1, reported.size)
     }
+
+    @Test
+    fun toggle_afterAFailedRead_staysInMemoryAndNeverOverwritesTheFile() {
+        favoritesFile.mkdirs() // illeggibile: una scrittura qui cancellerebbe le stelle salvate se il guasto passa
+        val reported = mutableListOf<java.io.IOException>()
+        val vm = FavoritesViewModel(store = store, io = Dispatchers.Unconfined, onStorageError = { reported += it })
+
+        vm.toggle("a")
+
+        assertEquals(setOf("a"), vm.state.value.uuids)
+        assertEquals(1, reported.size)
+        assertTrue(favoritesFile.isDirectory)
+    }
 }

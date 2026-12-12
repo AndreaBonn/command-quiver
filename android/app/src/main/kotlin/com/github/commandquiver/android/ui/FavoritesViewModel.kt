@@ -37,12 +37,17 @@ class FavoritesViewModel(
 
     private val writeMutex = Mutex()
 
+    // Dopo una lettura fallita le stelle restano solo in memoria: scrivere sul file che non si è riusciti a
+    // leggere cancellerebbe quelle salvate, se il guasto era passeggero
+    @Volatile private var readFailed = false
+
     init {
         viewModelScope.launch(io) {
             // Un file illeggibile non deve chiudere l'app né lasciare la lista in caricamento: si parte senza stelle
             val saved = try {
                 store.readFavorites()
             } catch (error: IOException) {
+                readFailed = true
                 onStorageError(error)
                 emptySet()
             }
@@ -67,7 +72,7 @@ class FavoritesViewModel(
             changed = next != current.uuids
             current.copy(uuids = next)
         }
-        if (changed) persist()
+        if (changed && !readFailed) persist()
     }
 
     // Si scrive sempre l'ultimo stato: due scritture che si accavallano non possono lasciare il file vecchio.
