@@ -26,6 +26,9 @@ import androidx.compose.ui.test.assertIsSelected
 import com.github.commandquiver.android.core.LibrarySelection
 import com.github.commandquiver.android.core.Section
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.center
+import com.github.commandquiver.android.core.SortMode
 import org.junit.Rule
 import org.junit.Test
 
@@ -172,5 +175,58 @@ class FavoritesScreenTest {
 
         compose.onNodeWithContentDescription("Aggiungi Alfa ai preferiti").assertIsOff()
         compose.onAllNodesWithText("Tolta dai preferiti").assertCountEquals(0)
+    }
+
+    // Ordine personale a, b, c con la stella su Beta: a schermo Beta, poi Alfa e Gamma
+    private fun showPersonal(
+        onMove: (List<String>, String, Boolean) -> Unit = { _, _, _ -> },
+        onDragTo: (List<String>, String, Int) -> Unit = { _, _, _ -> },
+    ) = compose.setItalianContent {
+        LibraryScreen(
+            state = LibraryUiState(loaded = true, library = library.copy(entries = library.entries + entry("c", "Gamma"))),
+            actions = LibraryActions(
+                onQuery = {}, onSection = {}, onSync = {}, onCopy = {}, onNewEntry = {}, onNewEntryWith = {},
+                onSettings = {}, onDemo = {}, onMessageShown = {}, onMove = onMove, onDragTo = onDragTo,
+            ),
+            showCopyHint = false,
+            prefs = ListPrefs(
+                order = OrderState(sort = SortMode.PERSONAL, positions = mapOf("a" to 0, "b" to 1, "c" to 2)),
+                favorites = FavoritesState(loaded = true, uuids = setOf("b")),
+            ),
+        )
+    }
+
+    @Test
+    fun personalOrder_moveButtonsStopAtTheFavoritesBoundary() {
+        showPersonal()
+        compose.onAllNodesWithContentDescription("Sposta giù Beta").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Sposta su Alfa").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Sposta giù Alfa").assertIsDisplayed()
+    }
+
+    @Test
+    fun personalOrder_moveReportsOnlyTheEntryGroup() {
+        var seen: Triple<List<String>, String, Boolean>? = null
+        showPersonal(onMove = { visible, uuid, up -> seen = Triple(visible, uuid, up) })
+
+        compose.onNodeWithContentDescription("Sposta giù Alfa").performClick()
+
+        assertEquals(Triple(listOf("a", "c"), "a", false), seen)
+    }
+
+    @Test
+    fun personalOrder_dragStopsAtTheFavoritesBoundary() {
+        var seen: Triple<List<String>, String, Int>? = null
+        showPersonal(onDragTo = { visible, uuid, target -> seen = Triple(visible, uuid, target) })
+        compose.onNodeWithText("Gamma").performTouchInput {
+            down(center)
+            advanceEventTime(800)
+            moveBy(androidx.compose.ui.geometry.Offset(0f, -2 * height.toFloat()), delayMillis = 500)
+            up()
+        }
+        compose.waitForIdle()
+
+        // Gamma sale sopra Alfa ma non sopra Beta, il preferito
+        assertEquals(Triple(listOf("a", "c"), "c", 0), seen)
     }
 }

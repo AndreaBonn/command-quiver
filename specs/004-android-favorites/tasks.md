@@ -128,7 +128,7 @@ Comandi (redirect, poi grep del marcatore):
   gruppo dei preferiti vuoto. 20m.
   verify: JVM `*GroupMoveTest*` rosso prima, verde dopo | livello unit | dip T013 | par ok (con T013 già chiuso)
   | rollback revert | R9
-- [ ] T015 Riordino per gruppo in `A/ui/LibraryList.kt`. Primo passo: context7 su `sh.calvin.reorderable` 3.1.0 | dip: T014
+- [x] T015 Riordino per gruppo in `A/ui/LibraryList.kt`. Primo passo: context7 su `sh.calvin.reorderable` 3.1.0 | dip: T014
   per il comportamento quando la lambda di `onMove` non sposta l'elemento (annotare la fonte nel commit). Poi:
   `canMoveUp/Down` da `GroupMove.canMove`; `onMove` riceve `GroupMove.groupOf(...)` invece di tutti gli uuid; la
   lambda di `rememberReorderableLazyListState` non sposta `dragged` se `from` e `to` sono in gruppi diversi; al

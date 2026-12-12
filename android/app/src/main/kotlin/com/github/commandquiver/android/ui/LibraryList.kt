@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.LibraryFilter
+import com.github.commandquiver.android.core.GroupMove
 import com.github.commandquiver.android.core.LibraryOverview
 import com.github.commandquiver.android.core.LibraryView
 import com.github.commandquiver.android.core.ListRequest
@@ -94,8 +95,12 @@ private fun ReorderableEntries(input: EntryRowsInput, listState: LazyListState, 
     val canReorder = order.sort == SortMode.PERSONAL && state.query.isBlank() && !state.showingDemo
     // Durante il trascinamento la lista si riordina qui; l'ordine vero si salva solo al rilascio
     var dragged by remember(visible) { mutableStateOf(visible) }
+    val favorites = input.favorites.uuids
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-        dragged = dragged.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        val ids = dragged.map { it.uuid }
+        // Il confine fra preferiti e altre voci non si attraversa: oltre il confine la riga si ferma al bordo del suo gruppo
+        val target = GroupMove.clampToGroup(visible = ids, favorites = favorites, uuid = ids[from.index], targetIndex = to.index)
+        if (target != from.index) dragged = dragged.toMutableList().apply { add(target, removeAt(from.index)) }
     }
     val rows = EntryRows(state, input.favorites, actions, canReorder, visible.map { it.uuid }) { dragged }
     LazyColumn(
@@ -104,24 +109,26 @@ private fun ReorderableEntries(input: EntryRowsInput, listState: LazyListState, 
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        itemsIndexed(dragged, key = { _, entry -> entry.uuid }) { index, entry ->
+        items(dragged, key = { entry -> entry.uuid }) { entry ->
             ReorderableItem(reorderState, key = entry.uuid) {
-                EntryRow(entry = entry, index = index, lastIndex = dragged.lastIndex, rows = rows)
+                EntryRow(entry = entry, rows = rows)
             }
         }
     }
 }
 
 @Composable
-private fun ReorderableCollectionItemScope.EntryRow(entry: Entry, index: Int, lastIndex: Int, rows: EntryRows) {
+private fun ReorderableCollectionItemScope.EntryRow(entry: Entry, rows: EntryRows) {
     val state = rows.state
     val visibleUuids = rows.visibleUuids
+    val favorites = rows.favorites.uuids
     EntryCard(
         modifier = Modifier.longPressDraggableHandle(
             enabled = rows.canReorder,
             onDragStopped = {
-                val target = rows.dragged().indexOfFirst { it.uuid == entry.uuid }
-                rows.actions.onDragTo(visibleUuids, entry.uuid, target)
+                // Indice nel gruppo della voce, lo stesso gruppo che riceve onDragTo
+                val draggedGroup = GroupMove.groupOf(rows.dragged().map { it.uuid }, favorites, entry.uuid)
+                rows.actions.onDragTo(GroupMove.groupOf(visibleUuids, favorites, entry.uuid), entry.uuid, draggedGroup.indexOf(entry.uuid))
             },
         ),
         entry = entry,
@@ -131,21 +138,21 @@ private fun ReorderableCollectionItemScope.EntryRow(entry: Entry, index: Int, la
             pending = entry.uuid in state.pending,
             pinned = entry.uuid == state.pinnedUuid,
             copied = entry.uuid == state.copiedUuid,
-            canMoveUp = rows.canReorder && index > 0,
-            canMoveDown = rows.canReorder && index < lastIndex,
+            canMoveUp = rows.canReorder && GroupMove.canMove(visibleUuids, favorites, entry.uuid, up = true),
+            canMoveDown = rows.canReorder && GroupMove.canMove(visibleUuids, favorites, entry.uuid, up = false),
             favorite = entry.uuid in rows.favorites.uuids,
             showFavorite = rows.favorites.loaded && !state.showingDemo,
         ),
-        actions = entryCardActions(entry = entry, actions = rows.actions, visibleUuids = visibleUuids),
+        actions = entryCardActions(entry = entry, actions = rows.actions, groupUuids = GroupMove.groupOf(visibleUuids, favorites, entry.uuid)),
     )
 }
 
-private fun entryCardActions(entry: Entry, actions: LibraryActions, visibleUuids: List<String>) = EntryCardActions(
+private fun entryCardActions(entry: Entry, actions: LibraryActions, groupUuids: List<String>) = EntryCardActions(
     onCopy = { actions.onCopy(entry) },
     onTag = { tag -> actions.onQuery(LibraryFilter.TAG_PREFIX + tag) },
     onEdit = { actions.onEdit(entry) },
     onDelete = { actions.onDelete(entry) },
-    onMoveUp = { actions.onMove(visibleUuids, entry.uuid, true) },
-    onMoveDown = { actions.onMove(visibleUuids, entry.uuid, false) },
+    onMoveUp = { actions.onMove(groupUuids, entry.uuid, true) },
+    onMoveDown = { actions.onMove(groupUuids, entry.uuid, false) },
     onToggleFavorite = { actions.onToggleFavorite(entry.uuid) },
 )

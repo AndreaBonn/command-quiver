@@ -19,10 +19,11 @@ object GroupMove {
         return index >= 0 && (if (up) index > 0 else index < group.lastIndex)
     }
 
-    /** La riga [targetIndex] della lista intera tradotta in indice nel gruppo di [uuid]; null se è fuori dal gruppo. */
-    fun targetInGroup(visible: List<String>, favorites: Set<String>, uuid: String, targetIndex: Int): Int? {
-        val target = visible.getOrNull(targetIndex) ?: return null
-        val group = groupOf(visible, favorites, uuid)
-        return group.indexOf(target).takeIf { it >= 0 }
+    /** La riga [targetIndex] della lista intera, riportata dentro il gruppo di [uuid]: oltre il confine si ferma al bordo. */
+    fun clampToGroup(visible: List<String>, favorites: Set<String>, uuid: String, targetIndex: Int): Int {
+        val starred = uuid in favorites
+        val first = visible.indexOfFirst { (it in favorites) == starred }
+        val last = visible.indexOfLast { (it in favorites) == starred }
+        return targetIndex.coerceIn(first, last)
     }
 }
