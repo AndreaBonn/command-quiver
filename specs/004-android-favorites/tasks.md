@@ -23,7 +23,7 @@ Comandi (redirect, poi grep del marcatore):
 - [x] T002 `A/core/Favorites.kt`: `present(favorites: Set<String>, library: Library): Set<String>` (solo uuid | dip: -
   di voci esistenti; `startSelection` si aggiunge in T010, dopo il tipo di T007). Test `AT/core/FavoritesTest.kt`: orfani ignorati, insieme vuoto, libreria vuota. 15m.
   verify: JVM `*FavoritesTest*` rosso prima, verde dopo | livello unit | dip - | par ok | rollback revert | R3
-- [ ] T003 `A/ui/FavoritesViewModel.kt`: `FavoritesState(loaded: Boolean = false, uuids: Set<String> = emptySet())`; | dip: T001,T002
+- [x] T003 `A/ui/FavoritesViewModel.kt`: `FavoritesState(loaded: Boolean = false, uuids: Set<String> = emptySet())`; | dip: T001,T002
   `init` legge `store.readFavorites()` su `io` e mette `loaded = true`; `toggle(uuid)` e `add(uuid)` ignorati
   finché `loaded` è falso (Assunzioni del plan), aggiornano lo `StateFlow` in modo sincrono e scrivono l'ultimo
   stato sotto `Mutex` (come `OrderViewModel.save`); `prune(present: Set<String>)` scrive solo se cambia qualcosa;
