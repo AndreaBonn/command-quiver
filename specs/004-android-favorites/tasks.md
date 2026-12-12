@@ -72,7 +72,7 @@ Comandi (redirect, poi grep del marcatore):
   `LibraryFilter.apply`, che non cambia (I4). Test `AT/core/LibraryViewTest.kt` con valori concreti. 25m.
   verify: JVM `*LibraryViewTest*` rosso prima, verde dopo; `*LibraryFilterTest*` verde senza modifiche
   (`git diff --stat -- AT/core/LibraryFilterTest.kt` vuoto) | livello unit | dip T007 | par seq | rollback revert | R4, I4
-- [ ] T009 Chip e stato vuoto: in `SectionChips` (`A/ui/LibraryParts.kt:116`) un `FilterChip` «Preferiti  N» con | dip: T005,T008
+- [x] T009 Chip e stato vuoto: in `SectionChips` (`A/ui/LibraryParts.kt:116`) un `FilterChip` «Preferiti  N» con | dip: T005,T008
   `leadingIcon` `ic_star`, prima di «Tutte», `N = Favorites.present(...).size`, attenuato con `EMPTY_SECTION_ALPHA`
   se 0, assente in modalità esempi; `LibraryList.rememberVisibleEntries` usa `LibraryView.groups` (concatena
   `favorites + others`). In `NoEntries` (`A/ui/LibraryEmpty.kt`) il caso `Favorites` senza query: titolo

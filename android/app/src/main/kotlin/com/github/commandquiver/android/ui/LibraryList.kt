@@ -23,6 +23,8 @@ import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.LibraryFilter
 import com.github.commandquiver.android.core.LibraryOverview
+import com.github.commandquiver.android.core.LibraryView
+import com.github.commandquiver.android.core.ListRequest
 import com.github.commandquiver.android.core.SortMode
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
@@ -31,7 +33,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 internal fun LibraryContent(state: LibraryUiState, prefs: ListPrefs, actions: LibraryActions, listState: LazyListState) {
     val order = prefs.order
-    val visible = rememberVisibleEntries(state = state, order = order)
+    val visible = rememberVisibleEntries(state = state, prefs = prefs)
     ScrollToPinned(pinnedUuid = state.pinnedUuid, visible = visible, listState = listState)
     when {
         !state.loaded -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
@@ -46,15 +48,14 @@ internal fun LibraryContent(state: LibraryUiState, prefs: ListPrefs, actions: Li
 }
 
 @Composable
-private fun rememberVisibleEntries(state: LibraryUiState, order: OrderState): List<Entry> {
+private fun rememberVisibleEntries(state: LibraryUiState, prefs: ListPrefs): List<Entry> {
+    val order = prefs.order
     // In ordine personale la voce appena creata non sale in cima: lo spostamento deve vedere la lista com'è
     val personal = order.sort == SortMode.PERSONAL
-    return remember(state.library, state.query, state.selection, state.pinnedUuid, order) {
+    return remember(state.library, state.query, state.selection, state.pinnedUuid, order, prefs.favorites.uuids) {
+        val request = ListRequest(query = state.query, selection = state.selection, sort = order.sort, positions = order.positions)
         LibraryOverview.pinnedFirst(
-            LibraryFilter.apply(
-                library = state.library, query = state.query, sectionUuid = state.selection.sectionUuid,
-                sort = order.sort, positions = order.positions,
-            ),
+            LibraryView.groups(library = state.library, request = request, favorites = prefs.favorites.uuids).all,
             pinned = state.pinnedUuid.takeUnless { personal },
         )
     }

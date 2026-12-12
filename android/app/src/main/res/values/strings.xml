@@ -23,6 +23,10 @@
 
     <string name="search_hint">Cerca per nome, contenuto o tag</string>
     <string name="section_all">Tutte</string>
+    <string name="section_favorites">Preferiti</string>
+    <string name="empty_favorites_title">Nessun preferito</string>
+    <string name="empty_favorites_body">Tocca la stella su una voce per trovarla qui</string>
+    <string name="action_show_all">Mostra tutte</string>
     <string name="type_prompt">Prompt</string>
     <string name="type_shell">Comando</string>
     <string name="badge_shell">&gt;_ Comando</string>

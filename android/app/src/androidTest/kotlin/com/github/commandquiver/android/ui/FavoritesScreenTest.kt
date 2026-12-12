@@ -19,6 +19,13 @@ import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.EntryType
 import com.github.commandquiver.android.core.Library
 import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.assertIsSelected
+import com.github.commandquiver.android.core.LibrarySelection
+import com.github.commandquiver.android.core.Section
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -30,10 +37,13 @@ class FavoritesScreenTest {
 
     private fun entry(uuid: String, name: String) = Entry(
         uuid = uuid, name = name, content = "", type = EntryType.PROMPT, tags = "",
-        sectionUuid = "", createdAt = "", updatedAt = "",
+        sectionUuid = "s-1", createdAt = "", updatedAt = "",
     )
 
-    private val library = Library(sections = emptyList(), entries = listOf(entry("a", "Alfa"), entry("b", "Beta")))
+    private val library = Library(
+        sections = listOf(Section("s-1", "Generale", 0, true)),
+        entries = listOf(entry("a", "Alfa"), entry("b", "Beta")),
+    )
 
     private var copies = 0
 
@@ -44,10 +54,11 @@ class FavoritesScreenTest {
     ) =
         compose.setItalianContent {
             var favorites by remember { mutableStateOf(FavoritesState(loaded = loaded, uuids = initial)) }
+            var selection by remember { mutableStateOf(state.selection) }
             LibraryScreen(
-                state = state,
+                state = state.copy(selection = selection),
                 actions = LibraryActions(
-                    onQuery = {}, onSection = {}, onSync = {}, onCopy = { copies++ }, onNewEntry = {}, onNewEntryWith = {},
+                    onQuery = {}, onSection = { selection = it }, onSync = {}, onCopy = { copies++ }, onNewEntry = {}, onNewEntryWith = {},
                     onSettings = {}, onDemo = {}, onMessageShown = {},
                     onToggleFavorite = { uuid ->
                         favorites = favorites.copy(uuids = if (uuid in favorites.uuids) favorites.uuids - uuid else favorites.uuids + uuid)
@@ -85,5 +96,52 @@ class FavoritesScreenTest {
     fun star_absentUntilFavoritesAreRead() {
         show(loaded = false)
         compose.onAllNodesWithContentDescription("Aggiungi Alfa ai preferiti").assertCountEquals(0)
+    }
+
+    @Test
+    fun chip_isFirstAndShowsOnlyStarredEntries() {
+        show(initial = setOf("b"))
+        val chip = compose.onNodeWithText("Preferiti  1")
+        val chipLeft = chip.getBoundsInRoot().left
+        val allLeft = compose.onNodeWithText("Tutte  2").getBoundsInRoot().left
+        assertTrue(chipLeft < allLeft)
+
+        chip.performClick()
+
+        compose.onNodeWithText("Beta").assertIsDisplayed()
+        compose.onAllNodesWithText("Alfa").assertCountEquals(0)
+    }
+
+    @Test
+    fun favoritesView_withoutStars_explainsAndShowAllGoesBackToEverything() {
+        show(state = LibraryUiState(loaded = true, library = library, selection = LibrarySelection.Favorites))
+        compose.onNodeWithText("Nessun preferito").assertIsDisplayed()
+        compose.onNodeWithText("Tocca la stella su una voce per trovarla qui").assertIsDisplayed()
+
+        compose.onNodeWithText("Mostra tutte").performClick()
+
+        compose.onNodeWithText("Tutte  2").assertIsSelected()
+        compose.onNodeWithText("Alfa").assertIsDisplayed()
+    }
+
+    @Test
+    fun chip_absentInDemoModeAndPresentOutside() {
+        show(state = LibraryUiState(loaded = true, library = library, showingDemo = true))
+        compose.onAllNodesWithText("Preferiti  0").assertCountEquals(0)
+    }
+
+    @Test
+    fun chip_withoutStarsIsShown() {
+        show()
+        compose.onNodeWithText("Preferiti  0").assertIsDisplayed()
+    }
+
+    @Test
+    fun sectionsScreen_doesNotListFavorites() {
+        compose.setItalianContent {
+            SectionsScreen(library = library, actions = SectionsActions(onCreate = { _, _ -> }, onRename = { _, _, _ -> }, onDelete = { _, _ -> }, onBack = {}))
+        }
+        compose.onNodeWithText("Generale").assertIsDisplayed()
+        compose.onAllNodesWithText("Preferiti", substring = true).assertCountEquals(0)
     }
 }

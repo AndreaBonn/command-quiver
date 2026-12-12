@@ -44,6 +44,11 @@ fun NoEntries(state: LibraryUiState, actions: LibraryActions) {
             },
             secondary = EmptyAction(stringResource(R.string.action_clear_search)) { actions.onQuery("") },
         )
+        state.selection == LibrarySelection.Favorites -> EmptyState(
+            title = stringResource(R.string.empty_favorites_title),
+            body = stringResource(R.string.empty_favorites_body),
+            action = EmptyAction(stringResource(R.string.action_show_all)) { actions.onSection(LibrarySelection.All) },
+        )
         inSection -> EmptyState(
             title = stringResource(R.string.empty_section_title),
             body = stringResource(R.string.empty_synced_body),

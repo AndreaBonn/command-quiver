@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.Favorites
 import com.github.commandquiver.android.core.LibrarySelection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
@@ -111,7 +112,14 @@ fun LibraryScreen(
             if (!empty) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SortMenu(current = prefs.order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
-                    SectionChips(state = state, onSection = actions.onSection, modifier = Modifier.weight(1f))
+                    SectionChips(
+                        state = state,
+                        onSection = actions.onSection,
+                        // Senza preferiti letti o sugli esempi la chip non c'è: una stella non si potrebbe accendere
+                        favoriteCount = Favorites.present(prefs.favorites.uuids, state.library).size
+                            .takeIf { prefs.favorites.loaded && !state.showingDemo },
+                        modifier = Modifier.weight(1f),
+                    )
                     TransferMenu(canExport = !state.showingDemo, onImport = actions.onImport, onExport = actions.onExport)
                 }
             }

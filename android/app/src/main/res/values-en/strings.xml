@@ -23,6 +23,10 @@
 
     <string name="search_hint">Search names, content and tags</string>
     <string name="section_all">All</string>
+    <string name="section_favorites">Favorites</string>
+    <string name="empty_favorites_title">No favorites yet</string>
+    <string name="empty_favorites_body">Tap the star on an entry to find it here</string>
+    <string name="action_show_all">Show all</string>
     <string name="type_prompt">Prompt</string>
     <string name="type_shell">Command</string>
     <string name="badge_shell">&gt;_ Command</string>
