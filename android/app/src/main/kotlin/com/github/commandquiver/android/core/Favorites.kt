@@ -8,4 +8,8 @@ object Favorites {
         val existing = library.entries.mapTo(HashSet()) { it.uuid }
         return favorites.filterTo(LinkedHashSet()) { it in existing }
     }
+
+    /** Vista di avvio: i Preferiti se almeno una stella è su una voce esistente ([present]), altrimenti Tutte. */
+    fun startSelection(present: Set<String>): LibrarySelection =
+        if (present.isEmpty()) LibrarySelection.All else LibrarySelection.Favorites
 }

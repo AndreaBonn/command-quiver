@@ -39,6 +39,7 @@ class LibraryViewModel(
     private var resyncRequested = false
     private val reloadMutex = Mutex()
     private var copiedJob: Job? = null
+    private var startApplied = false
     private val transfer = LibraryTransfer(repository = repository, texts = texts)
     private val pendingDeletion: PendingDeletion = PendingDeletion(
         scope = viewModelScope, state = _state, repository = repository, texts = texts,
@@ -60,6 +61,15 @@ class LibraryViewModel(
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
 
     fun setSelection(selection: LibrarySelection) = _state.update { it.copy(selection = selection) }
+
+    /** Una volta sola, a libreria caricata: apre i Preferiti se c'è una stella; restituisce gli uuid per ripulirle, o null. */
+    fun applyStartSelection(favorites: Set<String>): Set<String>? {
+        if (startApplied || !_state.value.loaded) return null
+        startApplied = true
+        val choice = _state.value.startChoice(favorites)
+        _state.update { it.copy(selection = choice.selection) }
+        return choice.existing
+    }
 
     /** Impostazioni salvate e verificate: la libreria risulta collegata e il sync parte. */
     fun onConfigured() {

@@ -36,6 +36,7 @@ import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
+import com.github.commandquiver.android.ui.FavoritesState
 import com.github.commandquiver.android.ui.FavoritesViewModel
 import com.github.commandquiver.android.ui.ListPrefs
 import com.github.commandquiver.android.ui.OrderViewModel
@@ -85,6 +86,14 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { App() } }
     }
 
+    /** Al primo caricamento di libreria e stelle sceglie la vista di avvio, poi toglie le stelle di voci sparite. */
+    @Composable
+    private fun ApplyStartSelection(loaded: Boolean, favorites: FavoritesState) {
+        LaunchedEffect(loaded, favorites.loaded) {
+            if (loaded && favorites.loaded) viewModel.applyStartSelection(favorites.uuids)?.let { favoritesViewModel.prune(existing = it) }
+        }
+    }
+
     @Composable
     private fun App() {
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -126,11 +135,13 @@ class MainActivity : ComponentActivity() {
                 viewModel.editorClosed()
             }
         }
+        ApplyStartSelection(loaded = state.loaded, favorites = favorites)
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         SideEffect { settingsViewModel.setFormVisible(screen == Screen.SETTINGS) }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
-                state = state,
+                // Finché le stelle non sono lette la lista resta in caricamento: si aprirebbe su Tutte e poi salterebbe
+                state = if (favorites.loaded) state else state.copy(loaded = false),
                 actions = LibraryActions(
                     onQuery = viewModel::setQuery,
                     onSection = viewModel::setSelection,

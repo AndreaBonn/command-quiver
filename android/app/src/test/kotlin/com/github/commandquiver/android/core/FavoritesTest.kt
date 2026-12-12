@@ -26,4 +26,14 @@ class FavoritesTest {
     fun present_emptyLibraryDropsEveryFavorite() {
         assertEquals(emptySet<String>(), Favorites.present(favorites = setOf("a"), library = Library.EMPTY))
     }
+
+    @Test
+    fun startSelection_isFavoritesWithAtLeastOneStar() {
+        assertEquals(LibrarySelection.Favorites, Favorites.startSelection(present = setOf("a")))
+    }
+
+    @Test
+    fun startSelection_isAllWithoutStars() {
+        assertEquals(LibrarySelection.All, Favorites.startSelection(present = emptySet()))
+    }
 }

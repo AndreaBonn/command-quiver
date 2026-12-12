@@ -4,6 +4,10 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.commandquiver.android.core.EntryDraft
@@ -60,5 +64,27 @@ class FavoritesPersistenceTest {
         assertEquals(2, FileStore(dir).readFavorites().size)
         assertArrayEquals(workingBefore, bytes(FileStore.WORKING_FILE))
         assertArrayEquals(vaultBefore, bytes(FileStore.VAULT_FILE))
+    }
+
+    @Test
+    fun launch_withAStar_opensOnFavorites_andWithoutStars_onAll() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Tutte  3").assertIsSelected()
+            compose.onNodeWithContentDescription("Aggiungi Beta ai preferiti").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) { FileStore(dir).readFavorites().size == 1 }
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Preferiti  1").assertIsSelected()
+            compose.onAllNodesWithText("Alfa").assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun launch_dropsStarsOfEntriesThatNoLongerExist() {
+        FileStore(dir).writeFavorites(setOf("deleted-on-pc"))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Tutte  3").assertIsSelected()
+            compose.waitUntil(timeoutMillis = 5_000) { FileStore(dir).readFavorites().isEmpty() }
+        }
     }
 }

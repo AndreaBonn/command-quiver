@@ -82,7 +82,7 @@ Comandi (redirect, poi grep del marcatore):
   stato vuoto e «Mostra tutte» seleziona Tutte; il chip non compare in `SectionsScreen`. 30m.
   verify: strumentale `FavoritesScreenTest` rosso prima, verde dopo; `StringsParityTest` verde | livello e2e |
   dip T005, T008 | par seq | rollback revert | R4, R6 (stato vuoto)
-- [ ] T010 Avvio su Preferiti e pulizia: `Favorites.startSelection(present)` (`Favorites` se non vuoto, altrimenti | dip: T009
+- [x] T010 Avvio su Preferiti e pulizia: `Favorites.startSelection(present)` (`Favorites` se non vuoto, altrimenti | dip: T009
   `All`); `LibraryViewModel.applyStartSelection(favorites: Set<String>): Set<String>?` agisce una volta per
   istanza (flag privato), imposta la selezione e restituisce l'insieme dei presenti da usare per `prune` solo se
   `loadError == null` e non si vedono gli esempi, altrimenti null; la libreria usata è quella del repository
