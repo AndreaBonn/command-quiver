@@ -24,12 +24,60 @@ class LibraryViewTest {
     private fun names(entries: List<Entry>) = entries.map { it.name }
 
     @Test
-    fun all_listsEveryEntryAsTodayWithNoFavoritesGroup() {
+    fun all_putsFavoritesFirstEachGroupInTheChosenOrder() {
         val groups = LibraryView.groups(library, ListRequest(query = "", selection = LibrarySelection.All), favorites = setOf("z"))
 
-        assertEquals(emptyList<String>(), names(groups.favorites))
-        assertEquals(listOf("awk", "bash", "curl", "zsh"), names(groups.others))
+        assertEquals(listOf("zsh"), names(groups.favorites))
+        assertEquals(listOf("awk", "bash", "curl"), names(groups.others))
+        assertEquals(listOf("zsh", "awk", "bash", "curl"), names(groups.all))
         assertFalse(groups.headed)
+    }
+
+    @Test
+    fun all_withoutFavorites_listsEverythingAsLibraryFilter() {
+        val groups = LibraryView.groups(library, ListRequest(query = "", selection = LibrarySelection.All), favorites = emptySet())
+
+        assertEquals(names(LibraryFilter.apply(library, query = "", sectionUuid = null)), names(groups.all))
+    }
+
+    @Test
+    fun section_favoritesFirstOnlyAmongItsEntries() {
+        val request = ListRequest(query = "", selection = LibrarySelection.Section("s-2"), sort = SortMode.NAME_DESC)
+
+        val groups = LibraryView.groups(library, request, favorites = setOf("b", "z"))
+
+        assertEquals(listOf("bash", "curl"), names(groups.all))
+    }
+
+    @Test
+    fun recent_sortsInsideEachGroup() {
+        val dated = Library(
+            sections = library.sections,
+            entries = listOf(
+                entry("1", "old-fav").copy(createdAt = "2026-12-01T10:00:00+00:00"),
+                entry("2", "new-fav").copy(createdAt = "2026-12-03T10:00:00+00:00"),
+                entry("3", "newest").copy(createdAt = "2026-12-04T10:00:00+00:00"),
+                entry("4", "oldest").copy(createdAt = "2026-11-01T10:00:00+00:00"),
+            ),
+        )
+        val request = ListRequest(query = "", selection = LibrarySelection.All, sort = SortMode.RECENT)
+
+        assertEquals(listOf("new-fav", "old-fav", "newest", "oldest"), names(LibraryView.groups(dated, request, favorites = setOf("1", "2")).all))
+    }
+
+    @Test
+    fun personal_aNonFavoriteAtPositionZeroStaysBelowTheFavorites() {
+        val request = ListRequest(query = "", selection = LibrarySelection.All, sort = SortMode.PERSONAL, positions = mapOf("a" to 0, "c" to 1, "z" to 2))
+
+        assertEquals(listOf("curl", "zsh", "awk", "bash"), names(LibraryView.groups(library, request, favorites = setOf("c", "z")).all))
+    }
+
+    @Test
+    fun visible_pinnedNewEntryRisesOnlyInsideItsGroup() {
+        val groups = LibraryView.groups(library, ListRequest(query = "", selection = LibrarySelection.All), favorites = setOf("z"))
+
+        assertEquals(listOf("zsh", "curl", "awk", "bash"), names(LibraryView.visible(groups, pinned = "c")))
+        assertEquals(listOf("zsh", "awk", "bash", "curl"), names(LibraryView.visible(groups, pinned = null)))
     }
 
     @Test

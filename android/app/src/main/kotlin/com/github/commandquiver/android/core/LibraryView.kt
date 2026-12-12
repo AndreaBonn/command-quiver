@@ -21,9 +21,15 @@ object LibraryView {
             library = library, query = request.query, sectionUuid = request.selection.sectionUuid,
             sort = request.sort, positions = request.positions,
         )
+        // partition conserva l'ordine: ogni gruppo resta ordinato come ha deciso LibraryFilter
+        val (starred, rest) = found.partition { it.uuid in favorites }
         return when (request.selection) {
-            LibrarySelection.Favorites -> EntryGroups(favorites = found.filter { it.uuid in favorites }, others = emptyList(), headed = false)
-            else -> EntryGroups(favorites = emptyList(), others = found, headed = false)
+            LibrarySelection.Favorites -> EntryGroups(favorites = starred, others = emptyList(), headed = false)
+            else -> EntryGroups(favorites = starred, others = rest, headed = false)
         }
     }
+
+    /** Righe a schermo: la voce appena creata ([pinned]) sale in cima al suo gruppo, mai sopra i preferiti. */
+    fun visible(groups: EntryGroups, pinned: String?): List<Entry> =
+        LibraryOverview.pinnedFirst(groups.favorites, pinned) + LibraryOverview.pinnedFirst(groups.others, pinned)
 }

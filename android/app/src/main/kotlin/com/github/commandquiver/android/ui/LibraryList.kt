@@ -54,8 +54,8 @@ private fun rememberVisibleEntries(state: LibraryUiState, prefs: ListPrefs): Lis
     val personal = order.sort == SortMode.PERSONAL
     return remember(state.library, state.query, state.selection, state.pinnedUuid, order, prefs.favorites.uuids) {
         val request = ListRequest(query = state.query, selection = state.selection, sort = order.sort, positions = order.positions)
-        LibraryOverview.pinnedFirst(
-            LibraryView.groups(library = state.library, request = request, favorites = prefs.favorites.uuids).all,
+        LibraryView.visible(
+            groups = LibraryView.groups(library = state.library, request = request, favorites = prefs.favorites.uuids),
             pinned = state.pinnedUuid.takeUnless { personal },
         )
     }

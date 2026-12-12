@@ -113,7 +113,7 @@ Comandi (redirect, poi grep del marcatore):
 
 ## F3 Preferiti in testa e riordino dentro il gruppo
 
-- [ ] T013 `LibraryView.groups` per `All` e `Section`: le voci di `LibraryFilter.apply` divise in stellate e no, | dip: T012
+- [x] T013 `LibraryView.groups` per `All` e `Section`: le voci di `LibraryFilter.apply` divise in stellate e no, | dip: T012
   ordine relativo conservato (quindi ciascun gruppo è ordinato da `LocalOrder.sort`); `pinnedFirst` applicato a
   ciascun gruppo, non alla lista intera. Test in `LibraryViewTest`: A-Z con «zsh» stellata → zsh, awk, bash;
   RECENT; PERSONAL con posizioni (una voce non stellata con posizione 0 resta sotto i preferiti); voce appena
