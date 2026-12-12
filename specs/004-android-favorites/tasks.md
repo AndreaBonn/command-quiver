@@ -167,7 +167,7 @@ Comandi (redirect, poi grep del marcatore):
   vuoto. Suite intere: JVM + `lintDebug`, strumentali, `uv run pytest`. 20m.
   verify: i tre comandi `BUILD SUCCESSFUL` / pytest verde; il `git diff --stat` stampa niente | livello
   integrazione | dip T017 | par seq | rollback - | I1, I3, I4, I5
-- [ ] T019 Verifica su emulatore (AVD `presenze-e2e`, dati demo con `scripts/e2e_android.py serve --port 8799` e | dip: T018
+- [x] T019 Verifica su emulatore (AVD `presenze-e2e`, dati demo con `scripts/e2e_android.py serve --port 8799` e | dip: T018
   APK con `-PcqApiBase=http://10.0.2.2:8799`, vedi `android/README.md`). Larghezza ~375 dp:
   `~/Android/Sdk/platform-tools/adb shell wm density 461` (1080 px / (461/160) = 374,8 dp), alla fine
   `adb shell wm density reset`. Screenshot con `adb exec-out screencap -p > <scratchpad>/004-<passo>.png` a ogni
