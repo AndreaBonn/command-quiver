@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -28,6 +29,9 @@ internal fun FavoritesSearchList(input: EntryRowsInput, rows: List<Entry>, listS
     val (starred, others) = rows.partition { it.uuid in input.favorites.uuids }
     val favoritesHeader = stringResource(R.string.header_favorites)
     val othersHeader = stringResource(R.string.header_others)
+    // La lista tiene la posizione per chiave: passando dai Preferiti alla ricerca la prima voce resterebbe in
+    // cima e l'intestazione «Preferiti» sopra, fuori schermo. Ogni ricerca riparte dall'inizio
+    LaunchedEffect(input.state.query) { listState.scrollToItem(0) }
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
