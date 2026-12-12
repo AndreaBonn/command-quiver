@@ -103,7 +103,7 @@ Comandi (redirect, poi grep del marcatore):
   piena. 30m.
   verify: JVM e strumentale rossi prima, verdi dopo | livello integrazione + e2e | dip T010 | par seq |
   rollback revert | R7
-- [ ] T012 Annulla della stella in Preferiti: togliendo una stella con `selection == Favorites` compare lo | dip: T011
+- [x] T012 Annulla della stella in Preferiti: togliendo una stella con `selection == Favorites` compare lo | dip: T011
   snackbar «Tolta dai preferiti» con «Annulla» (schema di `UndoDeleteSnackbar` in `A/ui/LibraryScreen.kt:176`,
   stato dell'ultima voce tolta in `FavoritesState.lastRemoved` o nel chiamante); Annulla → `add(uuid)`. Tolta
   l'ultima: si resta su Preferiti con lo stato vuoto di T009. Stringa `favorite_removed` it/en. Caso in

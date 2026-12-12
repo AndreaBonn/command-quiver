@@ -63,6 +63,7 @@ class FavoritesScreenTest {
                     onToggleFavorite = { uuid ->
                         favorites = favorites.copy(uuids = if (uuid in favorites.uuids) favorites.uuids - uuid else favorites.uuids + uuid)
                     },
+                    onAddFavorite = { uuid -> favorites = favorites.copy(uuids = favorites.uuids + uuid) },
                 ),
                 showCopyHint = false,
                 prefs = ListPrefs(favorites = favorites),
@@ -150,5 +151,26 @@ class FavoritesScreenTest {
         show(state = LibraryUiState(loaded = true, library = library.copy(sections = emptyList())))
         compose.onNodeWithText("Preferiti  0").assertIsDisplayed()
         compose.onNodeWithText("Tutte  2").assertIsDisplayed()
+    }
+
+    @Test
+    fun unstarInFavorites_offersUndoThatBringsTheEntryBack() {
+        show(initial = setOf("a"), state = LibraryUiState(loaded = true, library = library, selection = LibrarySelection.Favorites))
+        compose.onNodeWithContentDescription("Togli Alfa dai preferiti").performClick()
+
+        compose.onNodeWithText("Nessun preferito").assertIsDisplayed()
+        compose.onNodeWithText("Tolta dai preferiti").assertIsDisplayed()
+        compose.onNodeWithText("Annulla").performClick()
+
+        compose.onNodeWithContentDescription("Togli Alfa dai preferiti").assertIsOn()
+    }
+
+    @Test
+    fun unstarOutsideFavorites_showsNoUndo() {
+        show(initial = setOf("a"))
+        compose.onNodeWithContentDescription("Togli Alfa dai preferiti").performClick()
+
+        compose.onNodeWithContentDescription("Aggiungi Alfa ai preferiti").assertIsOff()
+        compose.onAllNodesWithText("Tolta dai preferiti").assertCountEquals(0)
     }
 }

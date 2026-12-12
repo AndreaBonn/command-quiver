@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
                     onMove = { visible, uuid, up -> orderViewModel.moveEntry(visible = visible, uuid = uuid, up = up) },
                     onDragTo = { visible, uuid, target -> orderViewModel.moveEntryTo(visible = visible, uuid = uuid, targetIndex = target) },
                     onToggleFavorite = favoritesViewModel::toggle,
+                    onAddFavorite = favoritesViewModel::add,
                 ),
                 showCopyHint = !hasCopied,
                 prefs = ListPrefs(order = order, favorites = favorites),

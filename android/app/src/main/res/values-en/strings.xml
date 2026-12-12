@@ -97,6 +97,7 @@
     <string name="action_delete_entry">Delete %1$s</string>
     <string name="action_favorite_add">Add %1$s to favorites</string>
     <string name="action_favorite_remove">Remove %1$s from favorites</string>
+    <string name="favorite_removed">Removed from favorites</string>
     <string name="editor_edit_title">Edit entry</string>
     <string name="editor_discard_edit_title">Discard the changes?</string>
     <string name="editor_discard_edit_body">If you leave without saving, your changes are lost.</string>

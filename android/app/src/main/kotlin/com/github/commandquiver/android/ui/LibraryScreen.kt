@@ -68,6 +68,8 @@ data class LibraryActions(
     val onDragTo: (visible: List<String>, uuid: String, targetIndex: Int) -> Unit = { _, _, _ -> },
     /** Accende o spegne la stella della voce [uuid]: preferiti solo locali. */
     val onToggleFavorite: (uuid: String) -> Unit = {},
+    /** Rimette la stella su [uuid]: l'Annulla dopo averla tolta nella vista Preferiti. */
+    val onAddFavorite: (uuid: String) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +89,7 @@ fun LibraryScreen(
         }
     }
     UndoDeleteSnackbar(snackbar = snackbar, pendingUuid = state.pendingDeleteUuid, onUndo = actions.onUndoDelete)
+    val listActions = favoriteUndoActions(state = state, prefs = prefs, actions = actions, snackbar = snackbar)
     val listState = rememberLazyListState()
     val fabVisible = rememberFabVisibility(listState, resetKey = state.query to state.selection)
     // Libreria vuota e niente da cercare: ricerca e filtri distrarrebbero dall'unica azione utile
@@ -129,7 +132,7 @@ fun LibraryScreen(
                 onRefresh = actions.onSync,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                LibraryContent(state = state, prefs = prefs, actions = actions, listState = listState)
+                LibraryContent(state = state, prefs = prefs, actions = listActions, listState = listState)
             }
         }
     }
