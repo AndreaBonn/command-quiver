@@ -13,7 +13,7 @@ Comandi (redirect, poi grep del marcatore):
 
 ## F1 Stella e file dei preferiti (nessun cambio di filtro o ordine)
 
-- [ ] T001 `A/sync/FileStore.kt`: `readFavorites(): Set<String>` e `writeFavorites(uuids: Set<String>)` su | dip: -
+- [x] T001 `A/sync/FileStore.kt`: `readFavorites(): Set<String>` e `writeFavorites(uuids: Set<String>)` su | dip: -
   `favorites.json` (array JSON di stringhe, scritto ordinato, `writeAtomically` sotto `lock` come `order.json`);
   file assente, JSON rotto, non-array = insieme vuoto; elementi non stringa saltati. Test in `AT/sync/FileStoreTest.kt`:
   roundtrip, assente, rotto, array misto, e `working.json`/`vault.json` con gli stessi byte dopo `writeFavorites`

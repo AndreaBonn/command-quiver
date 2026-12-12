@@ -125,4 +125,49 @@ class FileStoreTest {
         assertEquals(emptyList<Throwable>(), errors.toList())
         assertEquals(299, JSONObject(File(dir, "working.json").readText()).getInt("n"))
     }
+
+    @Test
+    fun favorites_roundTripIsSortedAndAtomic() {
+        store.writeFavorites(setOf("b-2", "a-1"))
+
+        assertEquals(setOf("a-1", "b-2"), store.readFavorites())
+        assertEquals("[\"a-1\",\"b-2\"]", File(dir, "favorites.json").readText())
+        assertFalse(File(dir, "favorites.json.tmp").exists())
+    }
+
+    @Test
+    fun favorites_missingFileIsEmpty() {
+        assertEquals(emptySet<String>(), store.readFavorites())
+    }
+
+    @Test
+    fun favorites_brokenOrNonArrayFileIsEmpty() {
+        File(dir, "favorites.json").writeText("[broken")
+        assertEquals(emptySet<String>(), store.readFavorites())
+        File(dir, "favorites.json").writeText("{\"a-1\": 1}")
+        assertEquals(emptySet<String>(), store.readFavorites())
+    }
+
+    @Test
+    fun favorites_nonStringElementsAreSkipped() {
+        File(dir, "favorites.json").writeText("[\"a-1\", 3, null, {\"x\": 1}, \"b-2\"]")
+
+        assertEquals(setOf("a-1", "b-2"), store.readFavorites())
+    }
+
+    @Test
+    fun favorites_writeLeavesVaultAndWorkingBytesUntouched() {
+        store.writeVault(baseVault)
+        store.writeWorking(baseVault)
+        val vaultBefore = File(dir, "vault.json").readBytes()
+        val workingBefore = File(dir, "working.json").readBytes()
+
+        store.writeFavorites(setOf("pc-1"))
+
+        assertTrue(vaultBefore.contentEquals(File(dir, "vault.json").readBytes()))
+        assertTrue(workingBefore.contentEquals(File(dir, "working.json").readBytes()))
+        // Caso appaiato: una scrittura del working cambia davvero quei byte, quindi il confronto può fallire
+        store.writeWorking("{}")
+        assertFalse(workingBefore.contentEquals(File(dir, "working.json").readBytes()))
+    }
 }
