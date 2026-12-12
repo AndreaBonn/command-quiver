@@ -107,8 +107,11 @@ class MainActivity : ComponentActivity() {
         // Ogni editor aperto ha la sua sessione: un salvataggio finito tardi chiude solo l'editor che l'ha chiesto
         var editorSession by rememberSaveable { mutableIntStateOf(0) }
         var savedSession by rememberSaveable { mutableIntStateOf(-1) }
+        // Una voce nuova aperta dalla vista Preferiti nasce già con la stella, altrimenti sparirebbe dalla vista
+        var editorStarsNew by rememberSaveable { mutableStateOf(false) }
         val openEditor = { content: String ->
             editorContent = content
+            editorStarsNew = state.selection == LibrarySelection.Favorites
             editingUuid = ""
             editorSession += 1
             screen = Screen.EDITOR
@@ -178,7 +181,11 @@ class MainActivity : ComponentActivity() {
                         saving = state.editorSave != EditorSave.IDLE,
                         onSave = { draft ->
                             savedSession = editorSession
-                            if (editingEntry == null) viewModel.addEntry(draft) else viewModel.saveEdit(editingEntry.uuid, draft)
+                            if (editingEntry == null) {
+                                viewModel.addEntry(draft, onCreated = { if (editorStarsNew) favoritesViewModel.add(it) })
+                            } else {
+                                viewModel.saveEdit(editingEntry.uuid, draft)
+                            }
                         },
                         onBack = { screen = Screen.LIBRARY },
                     )

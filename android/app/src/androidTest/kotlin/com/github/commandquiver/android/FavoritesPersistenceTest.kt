@@ -8,6 +8,14 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.github.commandquiver.android.core.EntryDraft
@@ -86,5 +94,23 @@ class FavoritesPersistenceTest {
             compose.onNodeWithText("Tutte  3").assertIsSelected()
             compose.waitUntil(timeoutMillis = 5_000) { FileStore(dir).readFavorites().isEmpty() }
         }
+    }
+
+    @Test
+    fun newEntryFromFavorites_isStarredAndShownThere() {
+        FileStore(dir).writeFavorites(setOf(VaultRepository(store = FileStore(dir), connect = { null }, target = { null }).library().entries.first().uuid))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Preferiti  1").assertIsSelected()
+            compose.onNodeWithText("Nuova voce", useUnmergedTree = true).performClick()
+            compose.onNode(hasText("Contenuto") and hasSetTextAction()).performTextInput("docker ps")
+            // Come in EntryEditorScreenTest: tastiera chiusa e «Salva» in fondo al modulo, dopo lo scroll
+            Espresso.closeSoftKeyboard()
+            compose.waitForIdle()
+            compose.onNode(hasText("Salva") and hasAnyAncestor(hasScrollAction())).performScrollTo().performClick()
+
+            compose.waitUntil(timeoutMillis = 5_000) { compose.onAllNodesWithContentDescription("Togli docker ps dai preferiti").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Preferiti  2").assertIsSelected()
+        }
+        assertEquals(2, FileStore(dir).readFavorites().size)
     }
 }

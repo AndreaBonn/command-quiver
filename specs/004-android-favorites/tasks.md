@@ -93,7 +93,7 @@ Comandi (redirect, poi grep del marcatore):
   null (niente pulizia); elimina + Annulla mantiene la stella (I7, scritto per primo). 30m.
   verify: JVM `*LibraryViewModelFavoritesTest*` rosso prima, verde dopo; `wc -l A/ui/LibraryViewModel.kt` e
   righe della classe sotto 200 | livello integrazione | dip T009 | par seq | rollback revert | R5, R3, I7
-- [ ] T011 Voce nuova da Preferiti: `LibraryViewModel.addEntry(draft, onCreated: (String) -> Unit = {})` chiama | dip: T010
+- [x] T011 Voce nuova da Preferiti: `LibraryViewModel.addEntry(draft, onCreated: (String) -> Unit = {})` chiama | dip: T010
   `onCreated(entry.uuid)` subito dopo `repository.addEntry` e prima di `reload()`; `MainActivity` memorizza
   all'apertura dell'editor `editorStarsNew` (`rememberSaveable`, vero se `selection == Favorites`) e in `onSave`
   passa `onCreated = { if (editorStarsNew) favoritesViewModel.add(it) }`. Test JVM in

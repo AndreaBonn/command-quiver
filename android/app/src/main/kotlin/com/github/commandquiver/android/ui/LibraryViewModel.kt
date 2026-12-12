@@ -135,9 +135,13 @@ class LibraryViewModel(
         }
     }
 
-    /** Salva la voce nuova; l'esito arriva in [LibraryUiState.editorSave], così un errore non fa perdere il testo. */
-    fun addEntry(draft: EntryDraft) = saveDraft {
+    /**
+     * Salva la voce nuova; l'esito arriva in [LibraryUiState.editorSave], così un errore non fa perdere il testo.
+     * [onCreated] riceve l'uuid appena scritto, prima che la lista la mostri (la stella c'è già al primo frame).
+     */
+    fun addEntry(draft: EntryDraft, onCreated: (String) -> Unit = {}) = saveDraft {
         val entry = repository.addEntry(draft)
+        onCreated(entry.uuid)
         _state.update { it.copy(pinnedUuid = entry.uuid) }
     }
 

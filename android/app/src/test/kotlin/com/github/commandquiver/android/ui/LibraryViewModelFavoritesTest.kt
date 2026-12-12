@@ -115,4 +115,34 @@ class LibraryViewModelFavoritesTest {
 
         assertEquals(true, existing!!.contains(alfa))
     }
+
+    private val draft = EntryDraft(name = "Nuova", content = "y", type = EntryType.PROMPT, tags = "", sectionUuid = "")
+
+    @Test
+    fun addEntry_reportsTheNewUuidBeforeTheListShowsIt() {
+        val vm = viewModel()
+        var created: String? = null
+        var listedWhenReported: Boolean? = null
+
+        vm.addEntry(draft, onCreated = { uuid ->
+            created = uuid
+            listedWhenReported = vm.state.value.library.entries.any { it.uuid == uuid }
+        })
+
+        val saved = vm.state.value.library.entries.single { it.name == "Nuova" }
+        assertEquals(saved.uuid, created)
+        assertEquals(false, listedWhenReported)
+    }
+
+    @Test
+    fun addEntry_failedSave_doesNotReport() {
+        val vm = viewModel()
+        File(dir, FileStore.WORKING_FILE).writeText("{broken")
+        var created: String? = null
+
+        vm.addEntry(draft, onCreated = { created = it })
+
+        assertNull(created)
+        assertEquals(EditorSave.IDLE, vm.state.value.editorSave)
+    }
 }
