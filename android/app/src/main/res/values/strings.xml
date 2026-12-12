@@ -23,6 +23,12 @@
 
     <string name="search_hint">Cerca per nome, contenuto o tag</string>
     <string name="section_all">Tutte</string>
+    <string name="section_favorites">Preferiti</string>
+    <string name="header_favorites">Preferiti</string>
+    <string name="header_others">Altre voci</string>
+    <string name="empty_favorites_title">Nessun preferito</string>
+    <string name="empty_favorites_body">Tocca la stella su una voce per trovarla qui</string>
+    <string name="action_show_all">Mostra tutte</string>
     <string name="type_prompt">Prompt</string>
     <string name="type_shell">Comando</string>
     <string name="badge_shell">&gt;_ Comando</string>
@@ -91,6 +97,9 @@
     <string name="entry_gone_elsewhere">Questa voce è stata eliminata su un altro dispositivo</string>
     <string name="action_edit_entry">Modifica %1$s</string>
     <string name="action_delete_entry">Elimina %1$s</string>
+    <string name="action_favorite_add">Aggiungi %1$s ai preferiti</string>
+    <string name="action_favorite_remove">Togli %1$s dai preferiti</string>
+    <string name="favorite_removed">Tolta dai preferiti</string>
     <string name="editor_edit_title">Modifica voce</string>
     <string name="editor_discard_edit_title">Scartare le modifiche?</string>
     <string name="editor_discard_edit_body">Se esci senza salvare, le modifiche si perdono.</string>

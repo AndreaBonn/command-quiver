@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -106,28 +107,47 @@ fun ageText(age: Age): String = when (age) {
 
 /** Filtri per sezione col numero di voci; le sezioni vuote in fondo e attenuate. */
 @Composable
-fun SectionChips(state: LibraryUiState, onSection: (String?) -> Unit, modifier: Modifier = Modifier) {
-    if (state.library.sections.isEmpty()) return
+fun SectionChips(
+    state: LibraryUiState,
+    onSection: (LibrarySelection) -> Unit,
+    modifier: Modifier = Modifier,
+    favoriteCount: Int? = null,
+) {
+    // Senza sezioni la riga serve comunque per i Preferiti; senza nemmeno quelli non avrebbe niente da filtrare
+    if (state.library.sections.isEmpty() && favoriteCount == null) return
     val counts = LibraryOverview.sectionCounts(state.library)
     Row(
         modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (favoriteCount != null) FavoritesChip(selected = state.selection == LibrarySelection.Favorites, count = favoriteCount, onSection = onSection)
         FilterChip(
-            selected = state.sectionUuid == null,
-            onClick = { onSection(null) },
+            selected = state.selection == LibrarySelection.All,
+            onClick = { onSection(LibrarySelection.All) },
             label = { Text(stringResource(R.string.section_all) + "  " + state.library.entries.size) },
         )
         LibraryOverview.orderedSections(state.library).forEach { section ->
             val count = counts[section.uuid] ?: 0
             FilterChip(
-                selected = state.sectionUuid == section.uuid,
-                onClick = { onSection(section.uuid) },
+                selected = state.selection == LibrarySelection.Section(section.uuid),
+                onClick = { onSection(LibrarySelection.Section(section.uuid)) },
                 label = { Text(section.name + "  " + count) },
                 modifier = if (count == 0) Modifier.alpha(EMPTY_SECTION_ALPHA) else Modifier,
             )
         }
     }
+}
+
+/** Vista locale dei preferiti, prima di «Tutte»; attenuata finché non c'è una stella. */
+@Composable
+private fun FavoritesChip(selected: Boolean, count: Int, onSection: (LibrarySelection) -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = { onSection(LibrarySelection.Favorites) },
+        label = { Text(stringResource(R.string.section_favorites) + "  " + count) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_star), contentDescription = null) },
+        modifier = if (count == 0) Modifier.alpha(EMPTY_SECTION_ALPHA) else Modifier,
+    )
 }
 
 /** Riga d'aiuto sopra la lista; la schermata la mostra solo finché l'utente non ha mai copiato. */

@@ -11,6 +11,7 @@ App companion di Command Quiver. Mostra sul telefono la stessa libreria di promp
 | Crea, modifica, elimina voci | sì | "Annulla" per 5 secondi dopo un'eliminazione, come sul PC; tutto arriva al PC al sync successivo |
 | Sezioni | sì | icona a forma di cartella (`ui/SectionsScreen.kt`): crea, rinomina, elimina; le voci di una sezione eliminata passano in Generale, che non si elimina |
 | Ordinamento | sì, solo locale | A-Z, Z-A, più recenti, più vecchie, personale; l'ordine personale si cambia con "Sposta su/giù" o tenendo premuta una voce e trascinandola. Ordine e modo restano sul telefono e non si sincronizzano, come sul PC |
+| Preferiti | sì, solo sul telefono | la stella su una voce la mette nei Preferiti, la prima chip in alto. Con almeno un preferito l'app si apre lì. In ogni lista i preferiti stanno in testa; cercando dai Preferiti compaiono prima i preferiti che combaciano, poi le altre voci. Non si sincronizzano con il PC (`favorites.json` resta sul telefono) e si perdono reinstallando l'app |
 | Import ed export | sì | menu ⋮ accanto ai filtri: stesso formato del PC (`command-quiver-export.json`); le voci importate sono copie nuove, oltre 10.000 voci il resto viene ignorato come sul PC |
 | Lingua | italiano, inglese | al primo avvio segue la lingua del telefono, poi si sceglie dalle impostazioni |
 | Esecuzione dei comandi | no, per scelta | il telefono copia i comandi, non li esegue |

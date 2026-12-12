@@ -16,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -56,6 +57,10 @@ data class EntryCardInfo(
     /** Spostamenti possibili in ordine personale; false altrove e al bordo della lista. */
     val canMoveUp: Boolean = false,
     val canMoveDown: Boolean = false,
+    /** Stella accesa: la voce è un preferito del telefono. */
+    val favorite: Boolean = false,
+    /** La stella si mostra solo a preferiti letti e fuori dagli esempi. */
+    val showFavorite: Boolean = false,
 )
 
 /** Azioni della card: copiare, modificare o eliminare la voce, filtrare la lista per uno dei suoi tag. */
@@ -66,6 +71,7 @@ data class EntryCardActions(
     val onDelete: () -> Unit = {},
     val onMoveUp: () -> Unit = {},
     val onMoveDown: () -> Unit = {},
+    val onToggleFavorite: () -> Unit = {},
 )
 
 /** Voce della lista: il tocco la copia, «Mostra tutto» la apre per leggerla intera. */
@@ -103,6 +109,7 @@ private fun ManageButtons(entryName: String, info: EntryCardInfo, actions: Entry
     val editDescription = stringResource(R.string.action_edit_entry, entryName)
     val deleteDescription = stringResource(R.string.action_delete_entry, entryName)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (info.showFavorite) FavoriteToggle(entryName = entryName, favorite = info.favorite, onToggle = actions.onToggleFavorite)
         OutlinedButton(
             onClick = actions.onEdit,
             contentPadding = PaddingValues(horizontal = 12.dp),
@@ -119,6 +126,19 @@ private fun ManageButtons(entryName: String, info: EntryCardInfo, actions: Entry
         if (info.canMoveDown) {
             MoveButton(icon = R.drawable.ic_arrow_down, description = stringResource(R.string.action_move_down_entry, entryName), onClick = actions.onMoveDown)
         }
+    }
+}
+
+/** Stella da 48 dp: annuncia lo stato (attiva/non attiva) e l'azione col nome della voce. */
+@Composable
+private fun FavoriteToggle(entryName: String, favorite: Boolean, onToggle: () -> Unit) {
+    val description = stringResource(if (favorite) R.string.action_favorite_remove else R.string.action_favorite_add, entryName)
+    IconToggleButton(checked = favorite, onCheckedChange = { onToggle() }, modifier = Modifier.size(MIN_TOUCH_TARGET)) {
+        Icon(
+            painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_border),
+            contentDescription = description,
+            tint = if (favorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

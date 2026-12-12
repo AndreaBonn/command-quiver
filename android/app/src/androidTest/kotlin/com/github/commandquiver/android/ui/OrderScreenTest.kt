@@ -46,7 +46,7 @@ class OrderScreenTest {
                 onSettings = {}, onDemo = {}, onMessageShown = {}, onSort = onSort, onMove = onMove, onDragTo = onDragTo,
             ),
             showCopyHint = false,
-            order = OrderState(sort = sort, positions = mapOf("a" to 0, "b" to 1, "c" to 2)),
+            prefs = ListPrefs(order = OrderState(sort = sort, positions = mapOf("a" to 0, "b" to 1, "c" to 2))),
         )
     }
 

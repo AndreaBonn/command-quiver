@@ -4,6 +4,7 @@ import com.github.commandquiver.android.core.Entry
 import com.github.commandquiver.android.core.Timestamps
 import com.github.commandquiver.android.core.VaultCodec
 import java.io.File
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.FileOutputStream
@@ -69,6 +70,23 @@ class FileStore(private val dir: File) {
         writeAtomically(name = ORDER_FILE, text = JSONObject(positions).toString())
 
     /**
+     * Voci preferite del telefono (uuid). Vivono in `favorites.json`, come [readOrder] fuori dal vault:
+     * non si sincronizzano. Assente, illeggibile o non un array = nessun preferito; elementi non stringa saltati.
+     */
+    fun readFavorites(): Set<String> = synchronized(lock) {
+        val text = File(dir, FAVORITES_FILE).takeIf { it.exists() }?.readText() ?: return emptySet()
+        try {
+            JSONArray(text).let { array -> (0 until array.length()).mapNotNull { array.opt(it) as? String }.toSet() }
+        } catch (_: JSONException) {
+            emptySet()
+        }
+    }
+
+    /** Scrive [uuids] ordinati, così lo stesso insieme dà sempre gli stessi byte. */
+    fun writeFavorites(uuids: Set<String>) =
+        writeAtomically(name = FAVORITES_FILE, text = JSONArray(uuids.sorted()).toString())
+
+    /**
      * Sposta un working illeggibile in [CORRUPT_WORKING_FILE], sostituendo una copia precedente:
      * i byte restano per un recupero a mano e il prossimo [readWorking] lo ricava da base e coda.
      */
@@ -107,6 +125,7 @@ class FileStore(private val dir: File) {
         const val PENDING_FILE = "pending.json"
         const val CORRUPT_WORKING_FILE = "working.json.corrupt"
         const val ORDER_FILE = "order.json"
+        const val FAVORITES_FILE = "favorites.json"
         const val LAST_SYNC_FILE = "last_sync.txt"
         private val LOCKS = ConcurrentHashMap<String, Any>()
         private val SYNC_LOCKS = ConcurrentHashMap<String, Any>()

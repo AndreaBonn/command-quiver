@@ -1,5 +1,7 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.Favorites
+import com.github.commandquiver.android.core.LibrarySelection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -45,7 +47,7 @@ private const val SLOW_SYNC_MS = 15_000L
 /** Azioni della schermata principale, raccolte per non superare quattro parametri. */
 data class LibraryActions(
     val onQuery: (String) -> Unit,
-    val onSection: (String?) -> Unit,
+    val onSection: (LibrarySelection) -> Unit,
     val onSync: () -> Unit,
     val onCopy: (Entry) -> Unit,
     val onNewEntry: () -> Unit,
@@ -64,11 +66,20 @@ data class LibraryActions(
     val onMove: (visible: List<String>, uuid: String, up: Boolean) -> Unit = { _, _, _ -> },
     /** Fine del trascinamento: porta [uuid] sulla riga [targetIndex] della lista mostrata [visible]. */
     val onDragTo: (visible: List<String>, uuid: String, targetIndex: Int) -> Unit = { _, _, _ -> },
+    /** Accende o spegne la stella della voce [uuid]: preferiti solo locali. */
+    val onToggleFavorite: (uuid: String) -> Unit = {},
+    /** Rimette la stella su [uuid]: l'Annulla dopo averla tolta nella vista Preferiti. */
+    val onAddFavorite: (uuid: String) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: Boolean, order: OrderState = OrderState()) {
+fun LibraryScreen(
+    state: LibraryUiState,
+    actions: LibraryActions,
+    showCopyHint: Boolean,
+    prefs: ListPrefs = ListPrefs(),
+) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -78,8 +89,9 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
         }
     }
     UndoDeleteSnackbar(snackbar = snackbar, pendingUuid = state.pendingDeleteUuid, onUndo = actions.onUndoDelete)
+    val listActions = favoriteUndoActions(state = state, prefs = prefs, actions = actions, snackbar = snackbar)
     val listState = rememberLazyListState()
-    val fabVisible = rememberFabVisibility(listState, resetKey = state.query to state.sectionUuid)
+    val fabVisible = rememberFabVisibility(listState, resetKey = state.query to state.selection)
     // Libreria vuota e niente da cercare: ricerca e filtri distrarrebbero dall'unica azione utile
     val empty = state.loaded && state.loadError == null && state.library.entries.isEmpty() && state.query.isBlank()
     Scaffold(
@@ -102,8 +114,15 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
             if (state.showingDemo) DemoBanner(onConfigure = actions.onSettings)
             if (!empty) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SortMenu(current = order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
-                    SectionChips(state = state, onSection = actions.onSection, modifier = Modifier.weight(1f))
+                    SortMenu(current = prefs.order.sort, onSort = actions.onSort, modifier = Modifier.padding(start = 8.dp))
+                    SectionChips(
+                        state = state,
+                        onSection = actions.onSection,
+                        // Senza preferiti letti o sugli esempi la chip non c'è: una stella non si potrebbe accendere
+                        favoriteCount = Favorites.present(prefs.favorites.uuids, state.library).size
+                            .takeIf { prefs.favorites.loaded && !state.showingDemo },
+                        modifier = Modifier.weight(1f),
+                    )
                     TransferMenu(canExport = !state.showingDemo, onImport = actions.onImport, onExport = actions.onExport)
                 }
             }
@@ -113,7 +132,7 @@ fun LibraryScreen(state: LibraryUiState, actions: LibraryActions, showCopyHint: 
                 onRefresh = actions.onSync,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                LibraryContent(state = state, order = order, actions = actions, listState = listState)
+                LibraryContent(state = state, prefs = prefs, actions = listActions, listState = listState)
             }
         }
     }

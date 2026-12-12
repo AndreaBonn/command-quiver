@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import android.content.Context
 import android.util.Log
 import com.github.commandquiver.android.R
@@ -18,7 +19,7 @@ data class LibraryUiState(
     val library: Library = Library.EMPTY,
     val pending: Set<String> = emptySet(),
     val query: String = "",
-    val sectionUuid: String? = null,
+    val selection: LibrarySelection = LibrarySelection.All,
     val configured: Boolean = false,
     val syncing: Boolean = false,
     val loadError: String? = null,

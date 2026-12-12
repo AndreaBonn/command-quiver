@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import com.github.commandquiver.android.R
 import com.github.commandquiver.android.core.DemoLibrary
 import com.github.commandquiver.android.core.Library
@@ -13,10 +14,10 @@ internal fun LibraryUiState.withSnapshot(snap: Snapshot, hidden: Set<String>): L
     val demo = showingDemo && !snap.configured && snap.library.entries.isEmpty()
     val library = if (demo) DemoLibrary.library else snap.library.without(hidden)
     // Una sezione cancellata sul PC non resta come filtro che svuota la lista
-    val section = sectionUuid?.takeIf { uuid -> library.sections.any { it.uuid == uuid } }
+    val gone = selection is LibrarySelection.Section && library.sections.none { it.uuid == selection.uuid }
     return copy(
         loaded = true, library = library, pending = snap.pending, configured = snap.configured,
-        lastSyncAt = snap.lastSyncAt, loadError = null, sectionUuid = section, showingDemo = demo,
+        lastSyncAt = snap.lastSyncAt, loadError = null, selection = if (gone) LibrarySelection.All else selection, showingDemo = demo,
     )
 }
 

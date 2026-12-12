@@ -23,6 +23,12 @@
 
     <string name="search_hint">Search names, content and tags</string>
     <string name="section_all">All</string>
+    <string name="section_favorites">Favorites</string>
+    <string name="header_favorites">Favorites</string>
+    <string name="header_others">Other entries</string>
+    <string name="empty_favorites_title">No favorites yet</string>
+    <string name="empty_favorites_body">Tap the star on an entry to find it here</string>
+    <string name="action_show_all">Show all</string>
     <string name="type_prompt">Prompt</string>
     <string name="type_shell">Command</string>
     <string name="badge_shell">&gt;_ Command</string>
@@ -91,6 +97,9 @@
     <string name="entry_gone_elsewhere">This entry was deleted on another device</string>
     <string name="action_edit_entry">Edit %1$s</string>
     <string name="action_delete_entry">Delete %1$s</string>
+    <string name="action_favorite_add">Add %1$s to favorites</string>
+    <string name="action_favorite_remove">Remove %1$s from favorites</string>
+    <string name="favorite_removed">Removed from favorites</string>
     <string name="editor_edit_title">Edit entry</string>
     <string name="editor_discard_edit_title">Discard the changes?</string>
     <string name="editor_discard_edit_body">If you leave without saving, your changes are lost.</string>

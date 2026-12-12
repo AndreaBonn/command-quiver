@@ -1,5 +1,7 @@
 package com.github.commandquiver.android
 
+import com.github.commandquiver.android.core.sectionUuid
+import com.github.commandquiver.android.core.LibrarySelection
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -34,6 +36,9 @@ import com.github.commandquiver.android.ui.EntryEditorScreen
 import com.github.commandquiver.android.ui.LibraryActions
 import com.github.commandquiver.android.ui.LibraryScreen
 import com.github.commandquiver.android.ui.LibraryViewModel
+import com.github.commandquiver.android.ui.FavoritesState
+import com.github.commandquiver.android.ui.FavoritesViewModel
+import com.github.commandquiver.android.ui.ListPrefs
 import com.github.commandquiver.android.ui.OrderViewModel
 import com.github.commandquiver.android.ui.SectionsActions
 import com.github.commandquiver.android.ui.SectionsScreen
@@ -55,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: LibraryViewModel by viewModels { LibraryViewModel.factory(application) }
     private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.factory(application) }
     private val orderViewModel: OrderViewModel by viewModels { OrderViewModel.factory(application) }
+    private val favoritesViewModel: FavoritesViewModel by viewModels { FavoritesViewModel.factory(application) }
 
     // Il selettore di sistema: un risultato nullo è «annulla» e non dice niente all'utente
     private val pickImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -80,11 +86,20 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { App() } }
     }
 
+    /** Al primo caricamento di libreria e stelle sceglie la vista di avvio, poi toglie le stelle di voci sparite. */
+    @Composable
+    private fun ApplyStartSelection(loaded: Boolean, favorites: FavoritesState) {
+        LaunchedEffect(loaded, favorites.loaded) {
+            if (loaded && favorites.loaded) viewModel.applyStartSelection(favorites.uuids)?.let { favoritesViewModel.prune(existing = it) }
+        }
+    }
+
     @Composable
     private fun App() {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
         val order by orderViewModel.state.collectAsStateWithLifecycle()
+        val favorites by favoritesViewModel.state.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
         var editorContent by rememberSaveable { mutableStateOf("") }
         // Uuid della voce in modifica, stringa vuota per una voce nuova: sopravvive a rotazione e morte del processo
@@ -92,8 +107,11 @@ class MainActivity : ComponentActivity() {
         // Ogni editor aperto ha la sua sessione: un salvataggio finito tardi chiude solo l'editor che l'ha chiesto
         var editorSession by rememberSaveable { mutableIntStateOf(0) }
         var savedSession by rememberSaveable { mutableIntStateOf(-1) }
+        // Una voce nuova aperta dalla vista Preferiti nasce già con la stella, altrimenti sparirebbe dalla vista
+        var editorStarsNew by rememberSaveable { mutableStateOf(false) }
         val openEditor = { content: String ->
             editorContent = content
+            editorStarsNew = state.selection == LibrarySelection.Favorites
             editingUuid = ""
             editorSession += 1
             screen = Screen.EDITOR
@@ -120,14 +138,16 @@ class MainActivity : ComponentActivity() {
                 viewModel.editorClosed()
             }
         }
+        ApplyStartSelection(loaded = state.loaded, favorites = favorites)
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         SideEffect { settingsViewModel.setFormVisible(screen == Screen.SETTINGS) }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
-                state = state,
+                // Finché le stelle non sono lette la lista resta in caricamento: si aprirebbe su Tutte e poi salterebbe
+                state = if (favorites.loaded) state else state.copy(loaded = false),
                 actions = LibraryActions(
                     onQuery = viewModel::setQuery,
-                    onSection = viewModel::setSection,
+                    onSection = viewModel::setSelection,
                     onSync = { viewModel.sync() },
                     onCopy = ::copy,
                     onNewEntry = { openEditor("") },
@@ -147,20 +167,26 @@ class MainActivity : ComponentActivity() {
                     onSort = orderViewModel::setSort,
                     onMove = { visible, uuid, up -> orderViewModel.moveEntry(visible = visible, uuid = uuid, up = up) },
                     onDragTo = { visible, uuid, target -> orderViewModel.moveEntryTo(visible = visible, uuid = uuid, targetIndex = target) },
+                    onToggleFavorite = favoritesViewModel::toggle,
+                    onAddFavorite = favoritesViewModel::add,
                 ),
                 showCopyHint = !hasCopied,
-                order = order,
+                prefs = ListPrefs(order = order, favorites = favorites),
             )
             Screen.EDITOR -> if (editingUuid.isEmpty() || editingEntry != null) {
                 // key: aprire un'altra voce riparte da campi nuovi invece di riusare lo stato dell'editor precedente
                 key(editingUuid) {
                     EntryEditorScreen(
                         library = state.library,
-                        start = EditorStart(sectionUuid = state.sectionUuid, content = editorContent, entry = editingEntry),
+                        start = EditorStart(sectionUuid = state.selection.sectionUuid, content = editorContent, entry = editingEntry),
                         saving = state.editorSave != EditorSave.IDLE,
                         onSave = { draft ->
                             savedSession = editorSession
-                            if (editingEntry == null) viewModel.addEntry(draft) else viewModel.saveEdit(editingEntry.uuid, draft)
+                            if (editingEntry == null) {
+                                viewModel.addEntry(draft, onCreated = { if (editorStarsNew) favoritesViewModel.add(it) })
+                            } else {
+                                viewModel.saveEdit(editingEntry.uuid, draft)
+                            }
                         },
                         onBack = { screen = Screen.LIBRARY },
                     )
@@ -173,7 +199,7 @@ class MainActivity : ComponentActivity() {
                     onRename = { uuid, name, done -> viewModel.renameSection(uuid, name, onSaved = { done(null) }, onError = { done(it) }) },
                     onDelete = { uuid, done ->
                         // Un filtro su una sezione che sparisce mostrerebbe una lista vuota
-                        if (state.sectionUuid == uuid) viewModel.setSection(null)
+                        if (state.selection == LibrarySelection.Section(uuid)) viewModel.setSelection(LibrarySelection.All)
                         viewModel.deleteSection(uuid, onSaved = { done(null) }, onError = { done(it) })
                     },
                     onBack = { screen = Screen.LIBRARY },

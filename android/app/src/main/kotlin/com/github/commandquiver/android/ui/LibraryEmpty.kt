@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,18 +32,15 @@ import com.github.commandquiver.android.R
 @Composable
 fun NoEntries(state: LibraryUiState, actions: LibraryActions) {
     val query = state.query.trim()
+    val inSection = state.selection is LibrarySelection.Section
     when {
-        query.isNotEmpty() -> EmptyState(
-            title = stringResource(R.string.empty_search_title, query),
-            body = stringResource(if (state.sectionUuid != null) R.string.empty_search_body_section else R.string.empty_search_body),
-            action = if (state.sectionUuid != null) {
-                EmptyAction(stringResource(R.string.action_search_all)) { actions.onSection(null) }
-            } else {
-                EmptyAction(stringResource(R.string.action_create_from_query, query)) { actions.onNewEntryWith(query) }
-            },
-            secondary = EmptyAction(stringResource(R.string.action_clear_search)) { actions.onQuery("") },
+        query.isNotEmpty() -> NoSearchResults(query = query, inSection = inSection, actions = actions)
+        state.selection == LibrarySelection.Favorites -> EmptyState(
+            title = stringResource(R.string.empty_favorites_title),
+            body = stringResource(R.string.empty_favorites_body),
+            action = EmptyAction(stringResource(R.string.action_show_all)) { actions.onSection(LibrarySelection.All) },
         )
-        state.sectionUuid != null -> EmptyState(
+        inSection -> EmptyState(
             title = stringResource(R.string.empty_section_title),
             body = stringResource(R.string.empty_synced_body),
             action = EmptyAction(stringResource(R.string.action_new_entry), actions.onNewEntry),
@@ -55,6 +53,19 @@ fun NoEntries(state: LibraryUiState, actions: LibraryActions) {
         )
     }
 }
+
+/** Ricerca senza risultati: in una sezione si propone di cercare ovunque, altrove di creare la voce cercata. */
+@Composable
+private fun NoSearchResults(query: String, inSection: Boolean, actions: LibraryActions) = EmptyState(
+    title = stringResource(R.string.empty_search_title, query),
+    body = stringResource(if (inSection) R.string.empty_search_body_section else R.string.empty_search_body),
+    action = if (inSection) {
+        EmptyAction(stringResource(R.string.action_search_all)) { actions.onSection(LibrarySelection.All) }
+    } else {
+        EmptyAction(stringResource(R.string.action_create_from_query, query)) { actions.onNewEntryWith(query) }
+    },
+    secondary = EmptyAction(stringResource(R.string.action_clear_search)) { actions.onQuery("") },
+)
 
 /** Primo avvio: cosa fa l'app in tre passi. Sparisce da sola appena la libreria ha una voce. */
 @Composable

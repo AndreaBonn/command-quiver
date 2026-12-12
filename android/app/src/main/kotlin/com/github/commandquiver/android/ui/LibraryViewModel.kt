@@ -1,5 +1,6 @@
 package com.github.commandquiver.android.ui
 
+import com.github.commandquiver.android.core.LibrarySelection
 import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -38,6 +39,7 @@ class LibraryViewModel(
     private var resyncRequested = false
     private val reloadMutex = Mutex()
     private var copiedJob: Job? = null
+    private var startApplied = false
     private val transfer = LibraryTransfer(repository = repository, texts = texts)
     private val pendingDeletion: PendingDeletion = PendingDeletion(
         scope = viewModelScope, state = _state, repository = repository, texts = texts,
@@ -58,7 +60,16 @@ class LibraryViewModel(
 
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
 
-    fun setSection(sectionUuid: String?) = _state.update { it.copy(sectionUuid = sectionUuid) }
+    fun setSelection(selection: LibrarySelection) = _state.update { it.copy(selection = selection) }
+
+    /** Una volta sola, a libreria caricata: apre i Preferiti se c'è una stella; restituisce gli uuid per ripulirle, o null. */
+    fun applyStartSelection(favorites: Set<String>): Set<String>? {
+        if (startApplied || !_state.value.loaded) return null
+        startApplied = true
+        val choice = _state.value.startChoice(favorites)
+        _state.update { it.copy(selection = choice.selection) }
+        return choice.existing
+    }
 
     /** Impostazioni salvate e verificate: la libreria risulta collegata e il sync parte. */
     fun onConfigured() {
@@ -86,7 +97,7 @@ class LibraryViewModel(
     /** Voci di esempio in memoria, solo finché non c'è né un collegamento né una voce vera. */
     fun showDemo() = _state.update {
         if (it.configured || it.library.entries.isNotEmpty()) it
-        else it.copy(showingDemo = true, library = DemoLibrary.library, sectionUuid = null)
+        else it.copy(showingDemo = true, library = DemoLibrary.library, selection = LibrarySelection.All)
     }
 
     /**
@@ -124,9 +135,13 @@ class LibraryViewModel(
         }
     }
 
-    /** Salva la voce nuova; l'esito arriva in [LibraryUiState.editorSave], così un errore non fa perdere il testo. */
-    fun addEntry(draft: EntryDraft) = saveDraft {
+    /**
+     * Salva la voce nuova; l'esito arriva in [LibraryUiState.editorSave], così un errore non fa perdere il testo.
+     * [onCreated] riceve l'uuid appena scritto, prima che la lista la mostri (la stella c'è già al primo frame).
+     */
+    fun addEntry(draft: EntryDraft, onCreated: (String) -> Unit = {}) = saveDraft {
         val entry = repository.addEntry(draft)
+        onCreated(entry.uuid)
         _state.update { it.copy(pinnedUuid = entry.uuid) }
     }
 
