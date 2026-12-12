@@ -2,6 +2,7 @@ package com.github.commandquiver.android.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryViewTest {
@@ -105,9 +106,46 @@ class LibraryViewTest {
     }
 
     @Test
-    fun favorites_queryFiltersTheStarredEntries() {
-        val request = ListRequest(query = "#rete", selection = LibrarySelection.Favorites)
+    fun favoritesSearch_returnsStarredMatchesThenTheOtherMatches() {
+        val request = ListRequest(query = "a", selection = LibrarySelection.Favorites)
 
-        assertEquals(listOf("curl"), names(LibraryView.groups(library, request, favorites = setOf("a", "c")).favorites))
+        val groups = LibraryView.groups(library, request, favorites = setOf("b"))
+
+        assertEquals(listOf("bash"), names(groups.favorites))
+        assertEquals(listOf("awk"), names(groups.others))
+        assertTrue(groups.headed)
+    }
+
+    @Test
+    fun favoritesSearch_searchesEverySectionWithoutDuplicates() {
+        val request = ListRequest(query = "", selection = LibrarySelection.Favorites)
+        val searched = request.copy(query = "s")
+        val everywhere = LibraryFilter.apply(library, query = "s", sectionUuid = null)
+
+        val groups = LibraryView.groups(library, searched, favorites = setOf("z"))
+
+        assertEquals(names(everywhere).sorted(), names(groups.all).sorted())
+        assertEquals(groups.all.size, groups.all.map { it.uuid }.toSet().size)
+        assertEquals(listOf("zsh"), names(LibraryView.groups(library, request, favorites = setOf("z")).all))
+    }
+
+    @Test
+    fun favoritesSearch_tagQueryAndSortApplyToEachGroup() {
+        val request = ListRequest(query = "#rete", selection = LibrarySelection.Favorites, sort = SortMode.NAME_DESC)
+
+        val groups = LibraryView.groups(library, request, favorites = setOf("a", "c"))
+
+        assertEquals(listOf("curl"), names(groups.favorites))
+        assertEquals(emptyList<String>(), names(groups.others))
+    }
+
+    @Test
+    fun sectionSearch_hasNoHeadersAndTheSameEntriesAsLibraryFilter() {
+        val request = ListRequest(query = "a", selection = LibrarySelection.Section("s-2"))
+
+        val groups = LibraryView.groups(library, request, favorites = setOf("b"))
+
+        assertFalse(groups.headed)
+        assertEquals(names(LibraryFilter.apply(library, query = "a", sectionUuid = "s-2")).sorted(), names(groups.all).sorted())
     }
 }

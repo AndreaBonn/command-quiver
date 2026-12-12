@@ -143,7 +143,7 @@ Comandi (redirect, poi grep del marcatore):
 
 ## F4 Ricerca in Preferiti a due liste
 
-- [ ] T016 `LibraryView.groups` per `Favorites` con query non vuota: `favorites` = risultati di | dip: T015
+- [x] T016 `LibraryView.groups` per `Favorites` con query non vuota: `favorites` = risultati di | dip: T015
   `LibraryFilter.apply(sectionUuid = null)` con la stella, `others` = gli altri risultati, `headed = true`;
   senza query resta il comportamento di T008. Test in `LibraryViewTest`: nessun doppione (unione = risultati
   di `apply`), ogni gruppo nell'ordine scelto, ricerca `#tag`, ricerca in una `Section` con `headed = false` e

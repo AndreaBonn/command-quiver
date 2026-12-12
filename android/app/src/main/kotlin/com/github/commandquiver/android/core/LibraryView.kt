@@ -23,8 +23,11 @@ object LibraryView {
         )
         // partition conserva l'ordine: ogni gruppo resta ordinato come ha deciso LibraryFilter
         val (starred, rest) = found.partition { it.uuid in favorites }
-        return when (request.selection) {
-            LibrarySelection.Favorites -> EntryGroups(favorites = starred, others = emptyList(), headed = false)
+        val searching = request.query.isNotBlank()
+        return when {
+            // Cercando dai Preferiti si cerca ovunque: prima i preferiti che combaciano, poi tutte le altre voci
+            request.selection == LibrarySelection.Favorites && searching -> EntryGroups(favorites = starred, others = rest, headed = true)
+            request.selection == LibrarySelection.Favorites -> EntryGroups(favorites = starred, others = emptyList(), headed = false)
             else -> EntryGroups(favorites = starred, others = rest, headed = false)
         }
     }
