@@ -204,4 +204,9 @@
     <string name="import_error_no_entries">Il file non contiene voci con nome e contenuto</string>
     <string name="import_error_read">Impossibile leggere il file</string>
     <string name="export_error">Impossibile scrivere il file</string>
+    <string name="update_title">Disponibile la versione %1$s</string>
+    <string name="update_message">Scarica l\'APK e aprilo per installare l\'aggiornamento. Le voci restano sul telefono.</string>
+    <string name="update_download">Scarica</string>
+    <string name="update_later">Più tardi</string>
+    <string name="update_no_browser">Nessun browser per scaricare l\'aggiornamento</string>
 </resources>

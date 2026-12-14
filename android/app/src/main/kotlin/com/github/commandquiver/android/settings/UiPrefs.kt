@@ -5,11 +5,13 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.core.content.edit
 import com.github.commandquiver.android.core.SortMode
+import com.github.commandquiver.android.update.UpdateCheckStore
 import java.util.Locale
 
 private const val UI_PREFS = "ui"
 private const val KEY_LANGUAGE = "language"
 private const val KEY_SORT = "sort_mode"
+private const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"
 
 const val LANGUAGE_IT = "it"
 const val LANGUAGE_EN = "en"
@@ -31,7 +33,7 @@ interface SortPreference {
 }
 
 /** Preferenze dell'interfaccia in SharedPreferences `ui` (le stesse di `has_copied`). */
-class UiPrefs(context: Context) : SortPreference {
+class UiPrefs(context: Context) : SortPreference, UpdateCheckStore {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
 
@@ -46,6 +48,11 @@ class UiPrefs(context: Context) : SortPreference {
     override var sortMode: SortMode
         get() = SortMode.fromName(prefs.getString(KEY_SORT, null))
         set(value) = prefs.edit { putString(KEY_SORT, value.name) }
+
+    /** Ultimo controllo aggiornamenti riuscito, in ms epoch; 0 se mai fatto. */
+    override var lastCheckMs: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) = prefs.edit { putLong(KEY_LAST_UPDATE_CHECK, value) }
 
     fun language(systemTag: String): String = resolveLanguage(saved = savedLanguage, systemTag = systemTag)
 }

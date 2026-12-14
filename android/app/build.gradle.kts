@@ -19,6 +19,8 @@ val projectVersionCode: Int = projectVersion.split(".").map(String::toInt).let {
 // emulator can talk to the local fake GitHub server used by the end-to-end test (scripts/fake_github.py).
 val githubApiBase = "https://api.github.com"
 val debugApiBase = (findProperty("cqApiBase") as String?) ?: githubApiBase
+// The update check runs in release only; -PcqUpdateCheck=true turns it on in a debug build to try the dialog.
+val debugUpdateCheck = (findProperty("cqUpdateCheck") as String?).toBoolean()
 
 // Release signing comes from Gradle properties or the environment, never from the repository.
 fun signingValue(name: String): String? = (findProperty(name) as String?) ?: System.getenv(name)
@@ -60,9 +62,11 @@ android {
             // https://developer.android.com/studio/test/coverage-report
             enableUnitTestCoverage = true
             buildConfigField("String", "GITHUB_API_BASE", "\"$debugApiBase\"")
+            buildConfigField("boolean", "UPDATE_CHECK", "$debugUpdateCheck")
         }
         release {
             buildConfigField("String", "GITHUB_API_BASE", "\"$githubApiBase\"")
+            buildConfigField("boolean", "UPDATE_CHECK", "true")
             optimization {
                 enable = true
             }
