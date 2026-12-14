@@ -204,4 +204,9 @@
     <string name="import_error_no_entries">The file has no entries with a name and content</string>
     <string name="import_error_read">Could not read the file</string>
     <string name="export_error">Could not write the file</string>
+    <string name="update_title">Version %1$s is available</string>
+    <string name="update_message">Download the APK and open it to install the update. Your entries stay on the phone.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_no_browser">No browser available to download the update</string>
 </resources>

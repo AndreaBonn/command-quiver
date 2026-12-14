@@ -2,9 +2,11 @@ package com.github.commandquiver.android
 
 import com.github.commandquiver.android.core.sectionUuid
 import com.github.commandquiver.android.core.LibrarySelection
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -45,6 +47,8 @@ import com.github.commandquiver.android.ui.SectionsScreen
 import com.github.commandquiver.android.ui.SettingsActions
 import com.github.commandquiver.android.ui.SettingsScreen
 import com.github.commandquiver.android.ui.SettingsViewModel
+import com.github.commandquiver.android.ui.UpdateDialog
+import com.github.commandquiver.android.ui.UpdateViewModel
 import com.github.commandquiver.android.ui.closesEditorAfterSave
 import java.io.IOException
 
@@ -61,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.factory(application) }
     private val orderViewModel: OrderViewModel by viewModels { OrderViewModel.factory(application) }
     private val favoritesViewModel: FavoritesViewModel by viewModels { FavoritesViewModel.factory(application) }
+    private val updateViewModel: UpdateViewModel by viewModels { UpdateViewModel.factory(application) }
 
     // Il selettore di sistema: un risultato nullo è «annulla» e non dice niente all'utente
     private val pickImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -100,6 +105,7 @@ class MainActivity : ComponentActivity() {
         val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
         val order by orderViewModel.state.collectAsStateWithLifecycle()
         val favorites by favoritesViewModel.state.collectAsStateWithLifecycle()
+        val update by updateViewModel.available.collectAsStateWithLifecycle()
         var screen by rememberSaveable { mutableStateOf(Screen.LIBRARY) }
         var editorContent by rememberSaveable { mutableStateOf("") }
         // Uuid della voce in modifica, stringa vuota per una voce nuova: sopravvive a rotazione e morte del processo
@@ -141,6 +147,7 @@ class MainActivity : ComponentActivity() {
         ApplyStartSelection(loaded = state.loaded, favorites = favorites)
         BackHandler(enabled = screen != Screen.LIBRARY) { screen = Screen.LIBRARY }
         SideEffect { settingsViewModel.setFormVisible(screen == Screen.SETTINGS) }
+        update?.let { UpdateDialog(release = it, onDownload = { openDownload(it.apkUrl) }, onDismiss = updateViewModel::dismiss) }
         when (screen) {
             Screen.LIBRARY -> LibraryScreen(
                 // Finché le stelle non sono lette la lista resta in caricamento: si aprirebbe su Tutte e poi salterebbe
@@ -242,6 +249,16 @@ class MainActivity : ComponentActivity() {
     private fun writeText(uri: Uri, text: String) {
         (contentResolver.openOutputStream(uri, "wt") ?: throw IOException("flusso non disponibile"))
             .bufferedWriter(Charsets.UTF_8).use { it.write(text) }
+    }
+
+    // Il browser scarica l'APK; toccando il download Android chiede di installarlo sopra la versione attuale
+    private fun openDownload(url: String) {
+        updateViewModel.dismiss()
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            viewModel.showMessage(getString(R.string.update_no_browser))
+        }
     }
 
     private fun changeLanguage(language: String) {
